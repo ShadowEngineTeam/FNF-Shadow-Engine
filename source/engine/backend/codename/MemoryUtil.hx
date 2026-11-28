@@ -115,7 +115,7 @@ final class MemoryUtil
 		if (sysctlbyname("vm.swapusage", &swapInfo, &size, nullptr, 0) != 0)
 		{
 			perror("sysctlbyname");
-			return 1;
+			return -1;
 		}
 
 		return swapInfo.xsu_total / 1024 / 1024;
@@ -188,10 +188,14 @@ final class MemoryUtil
 			"Get-CimInstance Win32_PhysicalMemory | Select-Object -ExpandProperty SMBIOSMemoryType"
 		]);
 		if (process.exitCode() == 0)
-			memoryOutput = Std.int(Std.parseFloat(process.stdout.readAll().toString().trim().split("\n")[1]));
+		{
+			var type:Null<Int> = Std.parseInt(process.stdout.readAll().toString().trim().split("\n")[0].trim());
+			if (type != null)
+				memoryOutput = type;
+		}
 		if (memoryOutput != -1)
 			return memoryMap[memoryOutput] == null ? 'Unknown ($memoryOutput)' : memoryMap[memoryOutput];
-		#elseif (mac || ios)
+		#elseif mac
 		var process = new Process("system_profiler", ["SPMemoryDataType"]);
 		var reg = ~/Type: (.+)/;
 		reg.match(process.stdout.readAll().toString());

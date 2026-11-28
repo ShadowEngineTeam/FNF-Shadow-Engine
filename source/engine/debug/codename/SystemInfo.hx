@@ -22,6 +22,8 @@ using StringTools;
 @:cppFileCode('#include <windows.h>')
 #elseif (mac || ios)
 @:cppFileCode('#include <mach-o/arch.h>')
+#elseif webassembly
+@:cppFileCode('#include <sys/utsname.h>\n#include <emscripten.h>')
 #else
 @:headerInclude('sys/utsname.h')
 #end
@@ -42,42 +44,29 @@ class SystemInfo extends FramerateCategory
 		Log.throwErrors = false;
 
 		#if linux
-		var process = new Process("cat", ["/etc/os-release"]);
-		if (process.exitCode() != 0)
-			Log.error('Unable to grab OS Label');
-		else
+		try
 		{
-			var osName = "";
-			var osVersion = "";
-			for (line in process.stdout.readAll().toString().split("\n"))
+			var fields:Map<String, String> = [];
+			for (line in sys.io.File.getContent("/etc/os-release").split("\n"))
 			{
-				if (line.startsWith("NAME="))
-				{
-					var index = line.indexOf('"');
-					if (index != -1)
-						osName = line.substring(index + 1, line.lastIndexOf('"'));
-					else
-					{
-						var arr = line.split("=");
-						arr.shift();
-						osName = arr.join("=");
-					}
-				}
-				if (line.startsWith("VERSION="))
-				{
-					var index = line.indexOf('"');
-					if (index != -1)
-						osVersion = line.substring(index + 1, line.lastIndexOf('"'));
-					else
-					{
-						var arr = line.split("=");
-						arr.shift();
-						osVersion = arr.join("=");
-					}
-				}
+				var index:Int = line.indexOf("=");
+				if (index == -1)
+					continue;
+
+				var value:String = line.substr(index + 1).trim();
+				if (value.length > 1 && (value.startsWith('"') || value.startsWith("'")))
+					value = value.substring(1, value.length - 1);
+				fields.set(line.substr(0, index).trim(), value);
 			}
-			if (osName != "")
-				osInfo = '${osName} ${osVersion}'.trim();
+
+			if (fields.exists("PRETTY_NAME"))
+				osInfo = fields.get("PRETTY_NAME");
+			else if (fields.exists("NAME"))
+				osInfo = '${fields.get("NAME")} ${fields.exists("VERSION") ? fields.get("VERSION") : ""}'.trim();
+		}
+		catch (e)
+		{
+			Log.error('Unable to grab OS Label: $e');
 		}
 		#elseif windows
 		var windowsCurrentVersionPath = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion";
@@ -99,8 +88,19 @@ class SystemInfo extends FramerateCategory
 			osInfo += ' ${lcuVersion}';
 		else if (lime.system.System.platformVersion != null && lime.system.System.platformVersion != "")
 			osInfo += ' ${lime.system.System.platformVersion}';
-		#elseif web
-			osInfo = '${lime.system.System.platformLabel}';
+		#elseif webassembly
+		osInfo = runScript("(function(){var u=navigator.userAgent,m,o='Web',b='';"
+			+ "if(m=u.match(/Android ([\\d.]+)/))o='Android '+m[1];"
+			+ "else if(m=u.match(/OS ([\\d_]+) like Mac/))o='iOS '+m[1].replace(/_/g,'.');"
+			+ "else if(/Windows/.test(u))o='Windows';"
+			+ "else if(/CrOS/.test(u))o='ChromeOS';"
+			+ "else if(/Mac OS X/.test(u))o='macOS';"
+			+ "else if(/Linux/.test(u))o='Linux';"
+			+ "if(m=u.match(/(Edg|OPR|Firefox|Chrome)\\/(\\d+)/))b=({Edg:'Edge',OPR:'Opera'}[m[1]]||m[1])+' '+m[2];"
+			+ "else if(m=u.match(/Version\\/([\\d.]+).*Safari/))b='Safari '+m[1];"
+			+ "return b?o+' ('+b+')':o;})()");
+		if (osInfo == "")
+			osInfo = "Unknown";
 		#else
 		if (lime.system.System.platformLabel != null
 			&& lime.system.System.platformLabel != ""
@@ -122,23 +122,39 @@ class SystemInfo extends FramerateCategory
 
 			cpuName = process.stdout.readAll().toString().trim().split(":")[1].trim();
 			#elseif linux
-			var process = new Process("lscpu", []);
-			if (process.exitCode() != 0)
-				throw 'Could not fetch CPU information';
-
-			for (line in process.stdout.readAll().toString().split("\n"))
+			for (line in sys.io.File.getContent("/proc/cpuinfo").split("\n"))
 			{
-				var trimmedLine = line.trim();
-				if (trimmedLine.startsWith("Model name:"))
+				if (line.startsWith("model name"))
 				{
-					cpuName = trimmedLine.substr(trimmedLine.indexOf(":") + 1).trim();
+					cpuName = line.substr(line.indexOf(":") + 1).trim();
 					break;
+				}
+			}
+
+			if (cpuName == "Unknown")
+			{
+				var process = new Process("lscpu", []);
+				if (process.exitCode() != 0)
+					throw 'Could not fetch CPU information';
+
+				for (line in process.stdout.readAll().toString().split("\n"))
+				{
+					var trimmedLine:String = line.trim();
+					if (trimmedLine.startsWith("Model name:"))
+					{
+						cpuName = trimmedLine.substr(trimmedLine.indexOf(":") + 1).trim();
+						break;
+					}
 				}
 			}
 			#elseif android
 			cpuName = (VERSION.SDK_INT >= VERSION_CODES.S) ? Build.SOC_MODEL : Build.HARDWARE;
 			#elseif ios
 			cpuName = "Apple SoC";
+			#elseif webassembly
+			var threads:Null<Int> = Std.parseInt(runScript("String(navigator.hardwareConcurrency||'')"));
+			if (threads != null && threads > 0)
+				cpuName = '$threads Threads';
 			#end
 		}
 		catch (e)
@@ -165,8 +181,14 @@ class SystemInfo extends FramerateCategory
 				Log.error('Unable to grab GPU Info');
 		}
 
-		#if cpp
-		totalMem = getSizeString(MemoryUtil.getTotalMem());
+		#if webassembly
+		var deviceMemory:Float = Std.parseFloat(runScript("String(navigator.deviceMemory||'')"));
+		if (!Math.isNaN(deviceMemory) && deviceMemory > 0)
+			totalMem = getSizeString(deviceMemory * 1024);
+		#elseif cpp
+		var mem:Float = MemoryUtil.getTotalMem();
+		if (mem > 0)
+			totalMem = getSizeString(mem);
 		#end
 
 		try
@@ -180,7 +202,9 @@ class SystemInfo extends FramerateCategory
 
 		Log.throwErrors = true;
 
-		totalSwapMem = getSizeString(MemoryUtil.getTotalSwapMem());
+		var swap:Float = MemoryUtil.getTotalSwapMem();
+		if (swap > 0)
+			totalSwapMem = getSizeString(swap);
 		formatSysInfo();
 	}
 
@@ -197,12 +221,19 @@ class SystemInfo extends FramerateCategory
 		if (osInfo != "Unknown")
 			lines.push(row("System:", osInfo));
 		if (cpuName != "Unknown")
-			lines.push(row("CPU:", '$cpuName ${getCPUArch()}'));
+			lines.push(row("CPU:", #if webassembly '$cpuName (${getCPUArch()})' #else '$cpuName ${getCPUArch()}' #end));
 
 		if (gpuName != "Unknown" && gpuName != cpuName)
 			lines.push(row("GPU:", gpuName));
-		if (totalMem != "Unknown" && memType != "Unknown")
-			lines.push(row("Total MEM:", '$totalMem $memType ${totalSwapMem != "Unknown" ? '+ $totalSwapMem SWAP' : ""}'));
+		if (totalMem != "Unknown")
+		{
+			var mem:String = totalMem;
+			if (memType != "Unknown")
+				mem += ' $memType';
+			if (totalSwapMem != "Unknown")
+				mem += ' + $totalSwapMem SWAP';
+			lines.push(row("Total MEM:", mem));
+		}
 
 		__formattedSysText = lines.join("\n");
 	}
@@ -238,6 +269,13 @@ class SystemInfo extends FramerateCategory
 		this.text.htmlText = _text;
 		super.__enterFrame(t);
 	}
+
+	#if webassembly
+	static function runScript(script:String):String
+	{
+		return untyped __cpp__("::String(emscripten_run_script_string({0}.utf8_str()))", script);
+	}
+	#end
 
 	#if windows
 	@:functionCode('
