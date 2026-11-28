@@ -39,10 +39,6 @@ class SystemInfo extends FramerateCategory
 
 	static var __formattedSysText:String = "";
 
-	#if webassembly
-	static var cpuArchPending:Bool = false;
-	#end
-
 	public static function init()
 	{
 		Log.throwErrors = false;
@@ -155,15 +151,6 @@ class SystemInfo extends FramerateCategory
 			cpuName = (VERSION.SDK_INT >= VERSION_CODES.S) ? Build.SOC_MODEL : Build.HARDWARE;
 			#elseif ios
 			cpuName = "Apple SoC";
-			#elseif webassembly
-			var threads:Null<Int> = Std.parseInt(runScript("String(navigator.hardwareConcurrency||'')"));
-			if (threads != null && threads > 0)
-				cpuName = '$threads Threads';
-			runScript("(function(){var d=navigator.userAgentData;window.__seCpu=undefined;"
-				+ "if(!d||!d.getHighEntropyValues){window.__seCpu='';return '';}"
-				+ "d.getHighEntropyValues(['architecture','bitness']).then(function(v){"
-				+ "window.__seCpu=(v.architecture||'')+(v.bitness?' '+v.bitness+'-bit':'');},function(){window.__seCpu='';});return '';})()");
-			cpuArchPending = true;
 			#end
 		}
 		catch (e)
@@ -230,7 +217,7 @@ class SystemInfo extends FramerateCategory
 		if (osInfo != "Unknown")
 			lines.push(row("System:", osInfo));
 		if (cpuName != "Unknown")
-			lines.push(row("CPU:", #if webassembly '$cpuName (${getCPUArch()})' #else '$cpuName ${getCPUArch()}' #end));
+			lines.push(row("CPU:", '$cpuName ${getCPUArch()}'));
 
 		if (gpuName != "Unknown" && gpuName != cpuName)
 			lines.push(row("GPU:", gpuName));
@@ -269,20 +256,6 @@ class SystemInfo extends FramerateCategory
 	{
 		if (alpha <= 0.05)
 			return;
-
-		#if webassembly
-		if (cpuArchPending)
-		{
-			var arch:String = runScript("window.__seCpu===undefined?'?':window.__seCpu");
-			if (arch != "?")
-			{
-				cpuArchPending = false;
-				if (arch != "")
-					cpuName = cpuName == "Unknown" ? arch : '$arch, $cpuName';
-				formatSysInfo();
-			}
-		}
-		#end
 
 		_text = __formattedSysText;
 		#if (cpp || hl)
