@@ -448,7 +448,14 @@ class Paths
 		}
 
 		trace('Failed to load image: $file');
+		return noTexture();
+	}
 
+	/**
+	 * The graphic shown in place of an image that could not be loaded.
+	 */
+	public static function noTexture():FlxGraphic
+	{
 		if (currentTrackedAssets.exists('__no_texture'))
 		{
 			trackLocalAsset('__no_texture');

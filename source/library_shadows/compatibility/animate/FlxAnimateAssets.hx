@@ -43,9 +43,10 @@ class FlxAnimateAssets
 
 	public static dynamic function getBitmapData(path:String):BitmapData
 	{
-		if (FileSystem.exists(path))
+		final bytes:Null<Bytes> = FileSystem.exists(path) ? File.getBytes(path) : null;
+		if (bytes != null)
 		{
-			final bitmap:Null<BitmapData> = BitmapData.fromBytes(File.getBytes(path));
+			final bitmap:Null<BitmapData> = BitmapData.fromBytes(bytes);
 			if (bitmap != null && !bitmap.readable)
 				bitmap.compressedSource = () -> File.getBytes(path);
 			return bitmap;

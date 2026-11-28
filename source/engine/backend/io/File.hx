@@ -61,6 +61,11 @@ class File
 		#end
 		#end
 
+		#if ON_DEMAND_ASSETS
+		if (backend.WebAssets.needsDownload(path))
+			return backend.WebAssets.downloadSync(path)?.toString();
+		#end
+
 		#if USE_OPENFL_FILESYSTEM
 		if (OpenFLAssets.exists(openflcwd(path)))
 			return OpenFLAssets.getText(openflcwd(path));
@@ -88,6 +93,11 @@ class File
 		if (SysFileSystem.exists(cwd(path)))
 			return SysFile.getBytes(cwd(path));
 		#end
+		#end
+
+		#if ON_DEMAND_ASSETS
+		if (backend.WebAssets.needsDownload(path))
+			return backend.WebAssets.downloadSync(path);
 		#end
 
 		#if USE_OPENFL_FILESYSTEM

@@ -347,7 +347,14 @@ class FlxAnimateFrames extends FlxAtlasFrames
 			FlxG.bitmap.removeByKey(key);
 		}
 
-		return FlxG.bitmap.add(FlxAnimateAssets.getBitmapData(path), false, key);
+		final bitmap:Null<openfl.display.BitmapData> = FlxAnimateAssets.getBitmapData(path);
+		if (bitmap == null)
+		{
+			FlxG.log.warn('Could not load the spritemap "$path".');
+			return backend.Paths.noTexture();
+		}
+
+		return FlxG.bitmap.add(bitmap, false, key);
 	}
 
 	var _symbolDictionary:Null< #if flash Array<SymbolJson> #else Vector<SymbolJson> #end>;

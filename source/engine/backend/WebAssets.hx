@@ -1,6 +1,8 @@
 package backend;
 
 #if ON_DEMAND_ASSETS
+import haxe.io.Bytes;
+import haxe.io.BytesData;
 import lime.utils.AssetLibrary;
 import lime.utils.Assets as LimeAssets;
 
@@ -12,6 +14,51 @@ import lime.utils.Assets as LimeAssets;
  */
 @:access(lime.utils.AssetLibrary)
 @:access(lime.utils.Assets)
+@:headerCode("#include <emscripten.h>")
+@:cppFileCode("
+#include <stdlib.h>
+
+EM_JS (int, se_fetch_sync, (const char *url, unsigned char **data), {
+
+	var request = new XMLHttpRequest ();
+	request.open ('GET', UTF8ToString (url), false);
+	request.overrideMimeType ('text/plain; charset=x-user-defined');
+
+	try {
+
+		request.send (null);
+
+	} catch (e) {
+
+		return -1;
+
+	}
+
+	if (request.status != 200) return -1;
+
+	var text = request.responseText;
+	var pointer = _malloc (text.length + 1);
+
+	for (var i = 0; i < text.length; i++) HEAPU8[pointer + i] = text.charCodeAt (i) & 0xFF;
+
+	HEAPU32[data >> 2] = pointer;
+	return text.length;
+
+});
+
+static ::Array<unsigned char> se_fetch_sync_bytes (::String url) {
+
+	unsigned char *data = 0;
+	int length = se_fetch_sync (url.utf8_str (), &data);
+
+	if (length < 0) return null ();
+
+	::Array<unsigned char> bytes = ::Array_obj<unsigned char>::fromData (data, length);
+	free (data);
+	return bytes;
+
+}
+")
 class WebAssets
 {
 	static final loadedLibraries:Array<String> = [];
@@ -120,6 +167,21 @@ class WebAssets
 			trace('ERROR! Could not download $path: $error');
 			callback();
 		});
+	}
+
+	/**
+	 * Downloads `path` while the game waits, for code that has to read it right away. Preloading it is faster.
+	 */
+	public static function downloadSync(path:String):Null<Bytes>
+	{
+		final library:Null<AssetLibrary> = libraryOf(path);
+		if (library == null)
+			return null;
+
+		trace('WARNING: $path was not preloaded, downloading it now');
+
+		final data:Null<BytesData> = untyped __cpp__("se_fetch_sync_bytes ({0})", library.getPath(path));
+		return data != null ? Bytes.ofData(data) : null;
 	}
 
 	/**
