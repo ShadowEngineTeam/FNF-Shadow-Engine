@@ -56,7 +56,7 @@ class Difficulty
 		final diff:Diff = getByIndex(index);
 
 		if (diff == ERECT || diff == NIGHTMARE)
-			return includeDash ? '-Erect' : 'Erect';
+			return includeDash ? '-erect' : 'erect';
 
 		return includeDash ? '' : null;
 	}
