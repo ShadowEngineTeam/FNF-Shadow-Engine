@@ -39,6 +39,10 @@ class SystemInfo extends FramerateCategory
 
 	static var __formattedSysText:String = "";
 
+	#if webassembly
+	static var cpuArchPending:Bool = false;
+	#end
+
 	public static function init()
 	{
 		Log.throwErrors = false;
@@ -155,6 +159,11 @@ class SystemInfo extends FramerateCategory
 			var threads:Null<Int> = Std.parseInt(runScript("String(navigator.hardwareConcurrency||'')"));
 			if (threads != null && threads > 0)
 				cpuName = '$threads Threads';
+			runScript("(function(){var d=navigator.userAgentData;window.__seCpu=undefined;"
+				+ "if(!d||!d.getHighEntropyValues){window.__seCpu='';return '';}"
+				+ "d.getHighEntropyValues(['architecture','bitness']).then(function(v){"
+				+ "window.__seCpu=(v.architecture||'')+(v.bitness?' '+v.bitness+'-bit':'');},function(){window.__seCpu='';});return '';})()");
+			cpuArchPending = true;
 			#end
 		}
 		catch (e)
@@ -169,7 +178,7 @@ class SystemInfo extends FramerateCategory
 			if (context3D != null && context3D.isBGFX)
 			{
 				var caps:lime.graphics.bgfx.BGFXCaps = context3D.bgfx.getCaps();
-				var deviceName:String = context3D.bgfx.getDeviceName().split("/")[0].trim();
+				var deviceName:String = #if webassembly webGPUName() #else context3D.bgfx.getDeviceName().split("/")[0].trim() #end;
 				var rendererName:String = context3D.bgfx.getRendererName(caps.rendererType);
 				gpuName = deviceName != "" ? '$deviceName ($rendererName)' : rendererName;
 			}
@@ -261,6 +270,20 @@ class SystemInfo extends FramerateCategory
 		if (alpha <= 0.05)
 			return;
 
+		#if webassembly
+		if (cpuArchPending)
+		{
+			var arch:String = runScript("window.__seCpu===undefined?'?':window.__seCpu");
+			if (arch != "?")
+			{
+				cpuArchPending = false;
+				if (arch != "")
+					cpuName = cpuName == "Unknown" ? arch : '$arch, $cpuName';
+				formatSysInfo();
+			}
+		}
+		#end
+
 		_text = __formattedSysText;
 		#if (cpp || hl)
 		//_text += '${__formattedSysText == "" ? "" : "\n"}Garbage Collector: ${MemoryUtil.disableCount ? "OFF" : "ON"} (${MemoryUtil.disableCount})';
@@ -271,6 +294,16 @@ class SystemInfo extends FramerateCategory
 	}
 
 	#if webassembly
+	static function webGPUName():String
+	{
+		return runScript("(function(){try{var c=document.createElement('canvas'),g=c.getContext('webgl')||c.getContext('experimental-webgl');"
+			+ "var e=g&&g.getExtension('WEBGL_debug_renderer_info'),r=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';"
+			+ "var m=/^ANGLE \\((.*)\\)$/.exec(r);if(m){var p=m[1].split(', ');r=p.length>1?p[1]:p[0];}"
+			+ "r=r.replace(/^Vulkan [\\d.]+ \\((.*)\\)$/,'$1').replace(/^ANGLE \\w+ Renderer: /,'')"
+			+ ".replace(/ \\(0x[0-9a-f]+\\).*$/i,'').replace(/ Direct3D.*$/,'').replace(/ \\(Subzero\\)/,'').split('/')[0].trim();"
+			+ "var x=g&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return r;}catch(_){return '';}})()");
+	}
+
 	static function runScript(script:String):String
 	{
 		return untyped __cpp__("::String(emscripten_run_script_string({0}.utf8_str()))", script);
