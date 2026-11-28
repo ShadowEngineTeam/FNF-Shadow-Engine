@@ -25,7 +25,7 @@ class ModsMenuState extends MusicBeatState
 	var bgList:FlxSprite;
 	var buttonReload:MenuButton;
 	var buttonImport:MenuButton;
-	#if android
+	#if !web
 	var buttonModFolder:MenuButton;
 	#end
 	var buttonEnableAll:MenuButton;
@@ -41,7 +41,7 @@ class ModsMenuState extends MusicBeatState
 	public static var curSelectedMod:Int = 0;
 
 	var hoveringOnMods:Bool = true;
-	var curSelectedButton:Int = 0; ///-1 = Enable/Disable All or Mods Folder, -2 = Reload, -3 = Import
+	var curSelectedButton:Int = 0; ///-1 = Enable/Disable All, -2 = Reload, -3 = Import, -4 = Mods Folder
 	var modNameInitialY:Float = 0;
 
 	var noModsSine:Float = 0;
@@ -105,12 +105,8 @@ class ModsMenuState extends MusicBeatState
 
 		var buttonX = bgList.x;
 		var buttonWidth = Std.int(bgList.width);
-		var buttonHeight = 80;
-		var daY = 0;
-		if (Funkin.controls.mobileC #if android && false #end)
-			daY = 70;
-		else
-			daY = 20;
+		var buttonHeight = 55;
+		var daY = 15;
 
 		var halfWidth:Int = Std.int((buttonWidth - 20) / 2);
 		buttonReload = new MenuButton(buttonX, bgList.y + bgList.height + daY, halfWidth, buttonHeight, "RELOAD", reload);
@@ -119,11 +115,11 @@ class ModsMenuState extends MusicBeatState
 		buttonImport = new MenuButton(buttonX + halfWidth + 20, buttonReload.y, halfWidth, buttonHeight, "IMPORT", importMod);
 		add(buttonImport);
 
-		var myY = buttonReload.y + buttonReload.bg.height + 20;
-		#if android
-		buttonModFolder = new MenuButton(buttonX, myY, buttonWidth, buttonHeight, "MODS FOLDER", android.Tools.openDataFolder);
-		if (Funkin.controls.mobileC)
-			add(buttonModFolder);
+		var myY = buttonReload.y + buttonReload.bg.height + daY;
+		#if !web
+		buttonModFolder = new MenuButton(buttonX, myY, buttonWidth, buttonHeight, "MODS FOLDER", openModsFolder);
+		add(buttonModFolder);
+		myY += buttonModFolder.bg.height + daY;
 		#end
 
 		buttonEnableAll = new MenuButton(buttonX, myY, buttonWidth, buttonHeight, "ENABLE ALL", function()
@@ -565,8 +561,10 @@ class ModsMenuState extends MusicBeatState
 									var button = getButton();
 									button.ignoreCheck = button.onFocus = false;
 									changeSelectedMod();
-								case -1:
+								case -4:
 									selectButton(-2);
+								case -1:
+									selectButton(#if web -2 #else -4 #end);
 							}
 						}
 						else if (Funkin.controls.UI_DOWN_P)
@@ -574,7 +572,22 @@ class ModsMenuState extends MusicBeatState
 							switch (curSelectedButton)
 							{
 								case -2 | -3:
+									#if web
 									selectButton(-1);
+									#else
+									selectButton(-4);
+								case -4:
+									if (Funkin.controls.mobileC)
+									{
+										curSelectedMod = 0;
+										hoveringOnMods = true;
+										var button = getButton();
+										button.ignoreCheck = button.onFocus = false;
+										changeSelectedMod();
+									}
+									else
+										selectButton(-1);
+									#end
 								case -1:
 									curSelectedMod = 0;
 									hoveringOnMods = true;
@@ -629,8 +642,8 @@ class ModsMenuState extends MusicBeatState
 		button.ignoreCheck = button.onFocus = false;
 
 		curSelectedButton += add;
-		if (curSelectedButton < -3)
-			curSelectedButton = -3;
+		if (curSelectedButton < -4)
+			curSelectedButton = -4;
 		else if (curSelectedButton > max)
 			curSelectedButton = max;
 
@@ -672,11 +685,11 @@ class ModsMenuState extends MusicBeatState
 				return buttonImport;
 			case -2:
 				return buttonReload;
+			#if !web
+			case -4:
+				return buttonModFolder;
+			#end
 			case -1:
-				#if android
-				if (Funkin.controls.mobileC)
-					return buttonModFolder;
-				#end
 				return buttonEnableAll.enabled ? buttonEnableAll : buttonDisableAll;
 		}
 
@@ -878,6 +891,23 @@ class ModsMenuState extends MusicBeatState
 			shown.ignoreCheck = shown.onFocus = true;
 		}
 	}
+
+	#if !web
+	function openModsFolder()
+	{
+		#if android
+		android.Tools.openDataFolder();
+		#else
+		if (!FileSystem.exists(Paths.mods()))
+			FileSystem.createDirectory(Paths.mods());
+		#if ios
+		FlxG.openURL('shareddocuments://' + haxe.io.Path.normalize(Paths.mods()));
+		#else
+		CoolUtil.openFolder(Paths.mods());
+		#end
+		#end
+	}
+	#end
 
 	function importMod()
 	{

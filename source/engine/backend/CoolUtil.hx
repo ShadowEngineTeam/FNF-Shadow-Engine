@@ -133,14 +133,13 @@ class CoolUtil
 		if (!absolute)
 			folder = Sys.getCwd() + '$folder';
 
+		#if windows
 		folder = folder.replace('/', '\\');
-		if (folder.endsWith('/'))
-			folder.substr(0, folder.length - 1);
-
-		#if linux
-		var command:String = '/usr/bin/xdg-open';
-		#else
 		var command:String = 'explorer.exe';
+		#elseif mac
+		var command:String = '/usr/bin/open';
+		#else
+		var command:String = '/usr/bin/xdg-open';
 		#end
 		Sys.command(command, [folder]);
 		trace('$command $folder');
