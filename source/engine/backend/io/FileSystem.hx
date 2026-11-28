@@ -11,7 +11,7 @@ import mobile.backend.io.Assets as MobileAssets;
 import sys.FileSystem as SysFileSystem;
 import sys.FileStat;
 #end
-#if (linux && FEATURE_MODS)
+#if ((linux || emscripten) && FEATURE_MODS && FEATURE_MULTITHREADING)
 import sys.thread.Mutex;
 #end
 
@@ -47,7 +47,7 @@ class FileSystem
 	public static function exists(path:String):Bool
 	{
 		#if FEATURE_MODS
-		#if linux
+		#if (linux || emscripten)
 		if (getCaseInsensitivePath(cwd(path)) != null)
 			return true;
 		#else
@@ -75,7 +75,7 @@ class FileSystem
 	public static function fileExists(path:String):Bool
 	{
 		#if FEATURE_MODS
-		#if linux
+		#if (linux || emscripten)
 		if (getCaseInsensitivePath(cwd(path)) != null)
 			return true;
 		#else
@@ -100,7 +100,7 @@ class FileSystem
 	public static function rename(path:String, newPath:String):Void
 	{
 		#if FEATURE_MODS
-		#if linux
+		#if (linux || emscripten)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -119,7 +119,7 @@ class FileSystem
 	public static function stat(path:String):Null<#if sys FileStat #else Dynamic #end>
 	{
 		#if FEATURE_MODS
-		#if linux
+		#if (linux || emscripten)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -143,7 +143,7 @@ class FileSystem
 	public static function fullPath(path:String):String
 	{
 		#if FEATURE_MODS
-		#if linux
+		#if (linux || emscripten)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -160,7 +160,7 @@ class FileSystem
 	public static function absolutePath(path:String):String
 	{
 		#if FEATURE_MODS
-		#if linux
+		#if (linux || emscripten)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -177,7 +177,7 @@ class FileSystem
 	public static function isDirectory(path:String):Bool
 	{
 		#if FEATURE_MODS
-		#if linux
+		#if (linux || emscripten)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -216,7 +216,7 @@ class FileSystem
 	public static function deleteFile(path:String):Void
 	{
 		#if FEATURE_MODS
-		#if linux
+		#if (linux || emscripten)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -235,7 +235,7 @@ class FileSystem
 	public static function deleteDirectory(path:String):Void
 	{
 		#if FEATURE_MODS
-		#if linux
+		#if (linux || emscripten)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -254,7 +254,7 @@ class FileSystem
 	public static function readDirectory(path:String):Array<String>
 	{
 		#if FEATURE_MODS
-		#if linux
+		#if (linux || emscripten)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -310,7 +310,7 @@ class FileSystem
 	}
 	#end
 
-	#if (linux && FEATURE_MODS)
+	#if ((linux || emscripten) && FEATURE_MODS)
 	// Directory listings for getCaseInsensitivePath(): directory -> (lowercase name -> real name), or
 	// null for a path that is not a readable directory. The walk below only runs once the exact path
 	// failed a stat, i.e. for wrongly-cased paths and for files that do not exist - and Paths probes
@@ -318,11 +318,15 @@ class FileSystem
 	// directory for every one of them made plain lookups cost several opendir/getdents/close rounds.
 	// Cleared on any write through backend.io and on Paths.clearStoredMemory().
 	static final dirEntries:Map<String, Null<Map<String, String>>> = [];
+	#if FEATURE_MULTITHREADING
 	static final dirEntriesMutex:Mutex = new Mutex();
+	#end
 
 	static function getDirEntries(dir:String):Null<Map<String, String>>
 	{
+		#if FEATURE_MULTITHREADING
 		dirEntriesMutex.acquire();
+		#end
 		var entries:Null<Map<String, String>> = dirEntries.get(dir);
 		if (entries == null && !dirEntries.exists(dir))
 		{
@@ -349,24 +353,30 @@ class FileSystem
 			}
 			dirEntries.set(dir, entries);
 		}
+		#if FEATURE_MULTITHREADING
 		dirEntriesMutex.release();
+		#end
 		return entries;
 	}
 	#end
 
 	/**
-	 * Drops the cached directory listings used to resolve wrongly-cased paths on Linux.
+	 * Drops the cached directory listings used to resolve wrongly-cased paths on Linux and the web.
 	 */
 	public static function clearCache():Void
 	{
-		#if (linux && FEATURE_MODS)
+		#if ((linux || emscripten) && FEATURE_MODS)
+		#if FEATURE_MULTITHREADING
 		dirEntriesMutex.acquire();
+		#end
 		dirEntries.clear();
+		#if FEATURE_MULTITHREADING
 		dirEntriesMutex.release();
+		#end
 		#end
 	}
 
-	#if (linux && FEATURE_MODS)
+	#if ((linux || emscripten) && FEATURE_MODS)
 	/**
 	 * Returns `path` with each component matched case-insensitively against what is on disk, or
 	 * null when no such file or directory exists. A non-null result has been checked to exist.
