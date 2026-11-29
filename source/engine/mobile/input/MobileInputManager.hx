@@ -65,7 +65,6 @@ class MobileInputManager extends FlxTypedSpriteGroup<TouchButton>
 
 	function followInput():Void
 	{
-		// The Android back button is not a key here, it is in FlxG.android
 		final key:Bool = FlxG.keys.justPressed.ANY;
 		final touch:Bool = TouchUtil.justPressed;
 
