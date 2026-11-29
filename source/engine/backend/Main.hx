@@ -75,7 +75,7 @@ class Main extends Sprite
 		debug.codename.SystemInfo.init();
 
 		#if (FEATURE_MOBILE_CONTROLS && emscripten)
-		MobileDevice.init();
+		TouchUtil.init();
 		#end
 
 		final mouseSprite:Sprite = new Sprite();
