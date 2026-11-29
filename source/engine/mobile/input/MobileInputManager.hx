@@ -1,6 +1,7 @@
 package mobile.input;
 
 #if FEATURE_MOBILE_CONTROLS
+import flixel.FlxG;
 import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
 import haxe.ds.Map;
 
@@ -15,26 +16,65 @@ class MobileInputManager extends FlxTypedSpriteGroup<TouchButton>
 	 */
 	public var trackedButtons:Map<MobileInputID, TouchButton> = new Map<MobileInputID, TouchButton>();
 
+	/**
+	 * Whether each kind of control (hitbox, touch pad) was drawn last, kept for the next one made.
+	 */
+	static var shownBy:Map<String, Bool> = new Map<String, Bool>();
+
+	/**
+	 * Whether the controls are drawn. It follows the last thing the player used, a key or a touch, so a
+	 * device with both can use touch in the menus and the keyboard in a song.
+	 *
+	 * Only the drawing changes, the buttons always take touches, so a touch is a hit even while they are
+	 * hidden, and it brings them back. It is kept for each kind of control, and only changes while they are
+	 * updated, so a touch on a menu does not show the hitbox during a song, nor a key in a menu hide the touch pad.
+	 */
+	var shown:Bool;
+
+	var kind:String;
+
 	public function new()
 	{
 		super();
+		kind = Type.getClassName(Type.getClass(this));
+		shown = shownBy.exists(kind) ? shownBy.get(kind) : startsShown();
 		updateTrackedButtons();
 	}
 
-	#if emscripten
-	// The web build has the touch controls too, but they are only used once touch is detected
+	// The web build has the touch controls too, but starts with them drawn only on a touch device
+	static function startsShown():Bool
+	{
+		#if emscripten
+		return TouchUtil.detected;
+		#else
+		return true;
+		#end
+	}
+
 	override public function update(elapsed:Float):Void
 	{
-		if (TouchUtil.detected)
-			super.update(elapsed);
+		followInput();
+		super.update(elapsed);
 	}
 
 	override public function draw():Void
 	{
-		if (TouchUtil.detected)
+		if (shown)
 			super.draw();
 	}
-	#end
+
+	function followInput():Void
+	{
+		// Escape is left out, it is the back button on Android
+		final key:Bool = FlxG.keys.justPressed.ANY && !FlxG.keys.justPressed.ESCAPE;
+		final touch:Bool = TouchUtil.justPressed;
+
+		if (key == touch || shown == touch)
+			return;
+
+		shown = touch;
+		shownBy.set(kind, shown);
+	}
 
 	/**
 	 * Check to see if the button was pressed.
