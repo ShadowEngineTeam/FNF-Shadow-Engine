@@ -45,16 +45,6 @@ jobs:
         with:
           submodules: true
 
-      - name: Setup Emscripten
-        if: ${{ inputs.name == 'Emscripten' }}
-        run: |
-          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
-          ~/emsdk/emsdk install ${{ env.EMSDK_VERSION }}
-          ~/emsdk/emsdk activate ${{ env.EMSDK_VERSION }}
-          echo "EMSDK=$HOME/emsdk" >> $GITHUB_ENV
-          echo "$HOME/emsdk" >> $GITHUB_PATH
-          echo "$HOME/emsdk/upstream/emscripten" >> $GITHUB_PATH
-
       - name: Setup Haxe
         uses: ShadowEngineTeam/setup-haxe@main
         with:
@@ -88,6 +78,16 @@ jobs:
         run: |
           haxelib git hmm https://github.com/ShadowEngineTeam/hmm --skip-dependencies --quiet
           haxelib run hmm install --quiet
+
+      - name: Setup Emscripten
+        if: ${{ inputs.name == 'Emscripten' }}
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install ${{ env.EMSDK_VERSION }}
+          ~/emsdk/emsdk activate ${{ env.EMSDK_VERSION }}
+          echo "EMSDK=$HOME/emsdk" >> $GITHUB_ENV
+          echo "$HOME/emsdk" >> $GITHUB_PATH
+          echo "$HOME/emsdk/upstream/emscripten" >> $GITHUB_PATH
 
       - name: Setup Android NDK & SDK
         if: ${{ inputs.name == 'Android' }}
