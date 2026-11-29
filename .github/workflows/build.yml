@@ -29,6 +29,7 @@ on:
 
 env:
   HAXE_VERSION: 4.3.7
+  EMSDK_VERSION: 7.0.1
   NDK_TAG: "r30"
   NDK_VERSION: ""
   SDK_VERSION: "37.0.0"
@@ -43,6 +44,16 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: true
+
+      - name: Setup Emscripten
+        if: ${{ inputs.name == 'Emscripten' }}
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install ${{ env.EMSDK_VERSION }}
+          ~/emsdk/emsdk activate ${{ env.EMSDK_VERSION }}
+          echo "EMSDK=$HOME/emsdk" >> $GITHUB_ENV
+          echo "$HOME/emsdk" >> $GITHUB_PATH
+          echo "$HOME/emsdk/upstream/emscripten" >> $GITHUB_PATH
 
       - name: Setup Haxe
         uses: ShadowEngineTeam/setup-haxe@main
