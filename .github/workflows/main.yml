@@ -70,6 +70,12 @@ jobs:
             assetType: ASTC
             artifactName: iOSSimulatorBuild
             artifactPath: "export/release/ios/build/Release-iphonesimulator/*.ipa"
+          - name: Emscripten
+            os: xcode-27
+            buildArgs: "webassembly"
+            assetType: PNG
+            artifactName: EmscriptenBuild
+            artifactPath: "export/release/webassembly/bin"
     secrets:
       SE_KEYSTORE_FILE: ${{ secrets.SE_KEYSTORE_FILE }}
       SE_KEYSTORE_INFO_FILE: ${{ secrets.SE_KEYSTORE_INFO_FILE }}
