@@ -21,6 +21,21 @@ class MobileInputManager extends FlxTypedSpriteGroup<TouchButton>
 		updateTrackedButtons();
 	}
 
+	#if emscripten
+	// The web build has the touch controls too, but only a touch device uses them
+	override public function update(elapsed:Float):Void
+	{
+		if (MobileDevice.onMobile)
+			super.update(elapsed);
+	}
+
+	override public function draw():Void
+	{
+		if (MobileDevice.onMobile)
+			super.draw();
+	}
+	#end
+
 	/**
 	 * Check to see if the button was pressed.
 	 *

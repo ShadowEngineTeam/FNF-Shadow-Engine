@@ -236,7 +236,7 @@ class Project extends HXProject
 		FEATURE_LUA.integrate(isDesktop() || isMobile() || isWeb());
 		FEATURE_VIDEOS.integrate(isDesktop() || isMobile() || isWeb());
 		FEATURE_DISCORD_RPC.integrate(isDesktop());
-		FEATURE_MOBILE_CONTROLS.integrate(isMobile());
+		FEATURE_MOBILE_CONTROLS.integrate(isMobile() || isWeb());
 		FEATURE_DCE.integrate(false);
 		FEATURE_TRACY.integrate(false);
 		FEATURE_FUNKIN_CONTENT.integrate(true);

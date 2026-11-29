@@ -27,6 +27,7 @@ import mobile.objects.TouchPad;
 import mobile.objects.TouchButton;
 import mobile.input.MobileInputID;
 import mobile.backend.MobileData;
+import mobile.backend.MobileDevice;
 import mobile.input.MobileInputManager;
 #end
 // Android

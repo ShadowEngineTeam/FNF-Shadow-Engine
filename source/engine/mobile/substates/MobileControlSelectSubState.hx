@@ -47,7 +47,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		});
 		add(bg);
 
-		FlxG.mouse.visible = !FlxG.onMobile;
+		FlxG.mouse.visible = !MobileDevice.onMobile;
 
 		ui = new ShadowCamera();
 		ui.bgColor.alpha = 0;

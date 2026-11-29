@@ -74,6 +74,10 @@ class Main extends Sprite
 		FlxG.game.addChildAt(fpsVar = new Framerate(), FlxG.game.getChildIndex(FlxG.game._inputContainer) + 1);
 		debug.codename.SystemInfo.init();
 
+		#if (FEATURE_MOBILE_CONTROLS && emscripten)
+		MobileDevice.init();
+		#end
+
 		final mouseSprite:Sprite = new Sprite();
         FlxG.game.addChildAt(mouseSprite, FlxG.game.getChildIndex(fpsVar) + 1);
         untyped FlxG.mouse.cursorContainer = mouseSprite;
