@@ -305,10 +305,8 @@ class Controls
 	@:noCompletion
 	private function get_mobileC():Bool
 	{
-		if (ClientPrefs.data.controlsAlpha >= 0.1)
-			return true;
-		else
-			return false;
+		// A touch device, so a desktop browser or computer does not get the mobile hints, whatever the opacity is
+		return TouchUtil.detected;
 	}
 	#else
 	public var isInSubstate:Bool = false;
