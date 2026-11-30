@@ -109,16 +109,28 @@ class ControlsSubState extends MusicBeatSubstate
 		controllerSpr.animation.play(onKeyboardMode ? 'keyboard' : 'gamepad');
 		add(controllerSpr);
 
-		var text:Alphabet = new Alphabet(60, 90, Funkin.controls.controllerMode ? '${InputFormatter.getGamepadName(LEFT_SHOULDER).toUpperCase()}/${InputFormatter.getGamepadName(RIGHT_SHOULDER).toUpperCase()}' : Funkin.controls.mobileC ? 'C' : 'CTRL', false);
-		text.alignment = CENTERED;
-		text.setScale(0.4);
-		add(text);
+		switchHint = new Alphabet(60, 90, getSwitchText(), false);
+		switchHint.alignment = CENTERED;
+		switchHint.setScale(0.4);
+		add(switchHint);
 
 		#if FEATURE_MOBILE_CONTROLS
 		addTouchPad("LEFT_FULL", "A_B_C");
 		#end
 
 		createTexts();
+	}
+
+	var switchHint:Alphabet;
+
+	// The key that switches between keyboard and gamepad. It changes with whether touch is detected (the web
+	// build only knows after the first touch) and with the controller, so it is checked every frame
+	function getSwitchText():String
+	{
+		if (Funkin.controls.controllerMode)
+			return '${InputFormatter.getGamepadName(LEFT_SHOULDER).toUpperCase()}/${InputFormatter.getGamepadName(RIGHT_SHOULDER).toUpperCase()}';
+
+		return Funkin.controls.mobileC ? 'C' : 'CTRL';
 	}
 
 	var lastID:Int = 0;
@@ -281,6 +293,10 @@ class ControlsSubState extends MusicBeatSubstate
 
 	override function update(elapsed:Float)
 	{
+		final switchText:String = getSwitchText();
+		if (switchHint.text != switchText)
+			switchHint.text = switchText;
+
 		if (timeForMoving > 0) // Fix controller bug
 		{
 			timeForMoving = Math.max(0, timeForMoving - elapsed);
