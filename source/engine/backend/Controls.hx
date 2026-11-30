@@ -305,7 +305,6 @@ class Controls
 	@:noCompletion
 	private function get_mobileC():Bool
 	{
-		// A touch device, so a desktop browser or computer does not get the mobile hints, whatever the opacity is
 		return TouchUtil.detected;
 	}
 	#else
