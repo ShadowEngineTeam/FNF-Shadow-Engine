@@ -12,6 +12,9 @@
 #include <string.h>
 #include <time.h>
 
+#include <exception>
+#include <typeinfo>
+
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -39,6 +42,7 @@
 #endif
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
+#include <os/log.h>
 #if TARGET_OS_OSX
 #include <CoreFoundation/CoreFoundation.h>
 #endif
@@ -136,6 +140,81 @@ static void nc_haxeStackSummary(char *out, size_t size)
 	}
 #else
 	(void)size;
+#endif
+}
+
+static char gException[NC_SUMMARY_MAX] = "";
+
+static void nc_typeName(const char *raw, char *out, size_t size)
+{
+#if defined(_WIN32)
+	snprintf(out, size, "%s", raw);
+#else
+	int status = 0;
+	char *pretty = abi::__cxa_demangle(raw, NULL, NULL, &status);
+	snprintf(out, size, "%s", (status == 0 && pretty != NULL) ? pretty : raw);
+	free(pretty);
+#endif
+}
+
+// What escaped: a Haxe throw is a Dynamic, anything else is named by its type.
+static void nc_describeException()
+{
+	gException[0] = 0;
+
+	std::exception_ptr current = std::current_exception();
+
+	if (!current)
+	{
+		snprintf(gException, sizeof(gException), "std::terminate was called without an exception");
+		return;
+	}
+
+	try
+	{
+		std::rethrow_exception(current);
+	}
+	catch (Dynamic &value)
+	{
+		String text = value.mPtr != NULL ? value->toString() : String("null");
+		snprintf(gException, sizeof(gException), "Haxe exception: %s", text.length > 0 ? text.utf8_str() : "(no message)");
+	}
+	catch (const std::exception &error)
+	{
+		char name[256];
+		nc_typeName(typeid(error).name(), name, sizeof(name));
+		snprintf(gException, sizeof(gException), "%s: %s", name, error.what());
+	}
+	catch (...)
+	{
+#if defined(_WIN32)
+		snprintf(gException, sizeof(gException), "an exception of an unknown type");
+#else
+		std::type_info *type = abi::__cxa_current_exception_type();
+		char name[256];
+		nc_typeName(type != NULL ? type->name() : "unknown type", name, sizeof(name));
+		snprintf(gException, sizeof(gException), "exception of type %s", name);
+#endif
+	}
+}
+
+// The frames a Haxe throw unwound through, which are gone from the stack by the time std::terminate runs.
+static void nc_writeExceptionStack(FILE *file)
+{
+#if defined(HXCPP_STACK_TRACE)
+	Array<String> stack = __hxcpp_get_exception_stack();
+
+	if (stack.mPtr == NULL || stack->length == 0)
+		return;
+
+	fprintf(file, "\nHaxe exception stack:\n");
+
+	for (int i = 0; i < stack->length; i++)
+		fprintf(file, "  #%-2d %s\n", i, stack[i].utf8_str());
+
+	fflush(file);
+#else
+	(void)file;
 #endif
 }
 
@@ -433,6 +512,7 @@ static void nc_report(const char *kind, const char *detail, CONTEXT *context)
 			fprintf(file, "  (no context record available)\n");
 
 		nc_writeHaxeStack(file);
+		nc_writeExceptionStack(file);
 
 		fflush(file);
 		fclose(file);
@@ -495,7 +575,8 @@ static void nc_onTerminate()
 	CONTEXT context;
 	RtlCaptureContext(&context);
 
-	nc_report("Terminated", "an exception escaped without a handler", &context);
+	nc_describeException();
+	nc_report("Terminated", gException, &context);
 }
 
 static void nc_onPureCall()
@@ -641,6 +722,8 @@ static void nc_showDialog(const char *body)
 #if defined(__ANDROID__)
 	__android_log_print(ANDROID_LOG_FATAL, "ShadowEngine", "%s\n%s", title, body);
 #elif defined(__APPLE__)
+	os_log_error(OS_LOG_DEFAULT, "%{public}s\n%{public}s", title, body);
+
 #if TARGET_OS_OSX
 	CFStringRef titleRef = CFStringCreateWithCString(NULL, title, kCFStringEncodingUTF8);
 	CFStringRef bodyRef = CFStringCreateWithCString(NULL, body, kCFStringEncodingUTF8);
@@ -712,6 +795,7 @@ static void nc_report(const char *kind, const char *detail)
 		nc_writeHeader(file, kind, detail);
 		nc_writeStack(file);
 		nc_writeHaxeStack(file);
+		nc_writeExceptionStack(file);
 
 		fflush(file);
 		fclose(file);
@@ -752,6 +836,27 @@ static void nc_onSignal(int signalNumber, siginfo_t *info, void *context)
 	// A fault comes back when the instruction runs again; a sent signal (abort(), kill) has to be raised again.
 	if (info == NULL || info->si_code <= 0)
 		raise(signalNumber);
+}
+
+static std::terminate_handler gPreviousTerminate = NULL;
+
+// An exception that escaped, a Haxe throw included, ends here before abort() raises SIGABRT. By then the
+// stack is unwound, so this is the only place that still knows what was thrown.
+static void nc_onTerminate()
+{
+	if (!gHandling)
+	{
+		nc_describeException();
+		nc_report("Terminated", gException);
+	}
+
+	// The system crash reporter gets the abort() that follows, not our SIGABRT handler.
+	nc_restorePrevious();
+
+	if (gPreviousTerminate != NULL)
+		gPreviousTerminate();
+
+	abort();
 }
 
 #endif
@@ -805,6 +910,8 @@ void NATIVECRASH_Install(const char *logDir, const char *appName)
 
 	for (int i = 0; i < NC_SIGNAL_COUNT; i++)
 		sigaction(gSignals[i], &action, &gPreviousActions[i]);
+
+	gPreviousTerminate = std::set_terminate(nc_onTerminate);
 #endif
 
 	gInstalled = true;
