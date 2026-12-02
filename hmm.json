@@ -73,9 +73,15 @@
       "url": "https://github.com/openfl/hxp"
     },
     {
+      "name": "hxemvideo",
+      "type": "git",
+      "ref": "fa801b44d569335b6c6b70dfbbb3d61e40f40a48",
+      "url": "https://github.com/ShadowEngineTeam/hxemvideo"
+    },
+    {
       "name": "hxvlc",
       "type": "git",
-      "ref": "cac86ba80945fd862caa9264fa08572cb6b48199",
+      "ref": "b9ff8f57028ab2ecca16b7ee2a82acd3e7ba92fc",
       "url": "https://github.com/ShadowEngineTeam/hxvlc"
     },
     {
