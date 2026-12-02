@@ -249,6 +249,11 @@ class Project extends HXProject
 		HXCPP_WASM_PTHREADS.integrate(false);
 		FEATURE_MULTITHREADING.integrate(isCPP() && (!isWeb() || HXCPP_WASM_PTHREADS.isEnabled()));
 
+		// The workers are all started before main runs, so the pool size is also the most threads there can be.
+		// -DHXCPP_WASM_PTHREAD_POOL_SIZE=n changes it, hxcpp gets the same value and TaskHandler stays under it
+		if (isWeb() && HXCPP_WASM_PTHREADS.isEnabled())
+			setHaxedef("HXCPP_WASM_PTHREAD_POOL_SIZE", defines.exists("HXCPP_WASM_PTHREAD_POOL_SIZE") ? Std.string(defines.get("HXCPP_WASM_PTHREAD_POOL_SIZE")) : "8");
+
 		if (FEATURE_FUNKIN_CONTENT.isEnabled())
 			FEATURE_HSCRIPT.integrate(true);
 
