@@ -43,6 +43,7 @@ class Project extends HXProject
 	static final FEATURE_HAPTICS:CompileFlag = CompileFlag.get("FEATURE_HAPTICS");
 	static final FEATURE_NATIVE_CRASH_HANDLER:CompileFlag = CompileFlag.get("FEATURE_NATIVE_CRASH_HANDLER");
 	static final FEATURE_MULTITHREADING:CompileFlag = CompileFlag.get("FEATURE_MULTITHREADING");
+	static final HXCPP_WASM_PTHREADS:CompileFlag = CompileFlag.get("HXCPP_WASM_PTHREADS");
 
 	static final ENABLE_ASCII_ART:Bool = true;
 
@@ -243,7 +244,10 @@ class Project extends HXProject
 		FEATURE_EMBED_ASSETS.integrate(false);
 		FEATURE_HAPTICS.integrate(isMobile());
 		FEATURE_NATIVE_CRASH_HANDLER.integrate((isDesktop() || isMobile()) && isCPP());
-		FEATURE_MULTITHREADING.integrate(isCPP() && !isWeb());
+		// Threads on the web need a pthreads build of everything, so they are opt in with -DHXCPP_WASM_PTHREADS.
+		// Run `lime rebuild webassembly -DHXCPP_WASM_PTHREADS` once first for the native libraries
+		HXCPP_WASM_PTHREADS.integrate(false);
+		FEATURE_MULTITHREADING.integrate(isCPP() && (!isWeb() || HXCPP_WASM_PTHREADS.isEnabled()));
 
 		if (FEATURE_FUNKIN_CONTENT.isEnabled())
 			FEATURE_HSCRIPT.integrate(true);
