@@ -119,6 +119,18 @@ class WebAssets
 	}
 
 	/**
+	 * `path` with the library that has it in front, such as `videos:assets/videos/intro.mp4`, so OpenFL finds its URL.
+	 * Paths in no library stay as they are.
+	 */
+	public static function assetId(path:String):String
+	{
+		for (name => library in LimeAssets.libraries)
+			if (name != "default" && library.exists(path, null))
+				return '$name:$path';
+		return path;
+	}
+
+	/**
 	 * Whether `path` is a file that is only downloaded when it is asked for, and is not downloaded yet.
 	 */
 	public static function needsDownload(path:String):Bool

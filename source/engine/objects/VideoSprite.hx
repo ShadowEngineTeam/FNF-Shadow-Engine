@@ -68,7 +68,7 @@ class VideoSprite extends FlxSpriteGroup
 		final options:Array<String> = loadOptions();
 		if (shouldLoop)
 			options.push('input-repeat=65545');
-		videoSprite.load(videoName, options);
+		videoSprite.load(#if ON_DEMAND_ASSETS backend.WebAssets.assetId(videoName) #else videoName #end, options);
 	}
 
 	/**

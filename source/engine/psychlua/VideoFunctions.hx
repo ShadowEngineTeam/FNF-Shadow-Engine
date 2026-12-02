@@ -40,7 +40,7 @@ class VideoFunctions
 				funk.call('onVideoFinished', [tag]);
 				removeLuaVideo(tag, state);
 			});
-			videoSprite.load(Paths.video(path), VideoSprite.loadOptions());
+			videoSprite.load(#if ON_DEMAND_ASSETS backend.WebAssets.assetId(Paths.video(path)) #else Paths.video(path) #end, VideoSprite.loadOptions());
 			videoSprite.play();
 			state.variables.set(tag, videoSprite);
 
