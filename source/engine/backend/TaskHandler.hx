@@ -53,7 +53,7 @@ class TaskHandler
 
 		blockingThreads = Std.int(Math.max(maxThreads, cores - 1));
 
-		#if (emscripten && HXCPP_WASM_PTHREADS)
+		#if (emscripten && !HXCPP_NO_WASM_PTHREADS)
 		// A pthreads build starts its workers before main runs, one for each thread there will ever be. A thread past
 		// them waits for a worker that can only start once the main thread returns, and it does not while it waits.
 		// So the pool stays under the workers, with some left for ThreadUtil and the loading thread
