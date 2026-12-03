@@ -845,8 +845,9 @@ class EditorPlayState extends MusicBeatSubstate
 			Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
 
 		// obtain notes that the player can hit
-		var plrInputNotes:Array<Note> = notes.members.filter(function(n:Note) return n != null && n.canBeHit && n.mustPress && !n.tooLate && !n.wasGoodHit
-			&& !n.blockHit && !n.isSustainNote && n.noteData == key);
+		final pressSongPosition:Float = Conductor.songPosition;
+		var plrInputNotes:Array<Note> = notes.members.filter(function(n:Note) return n != null && n.mustPress && !n.tooLate && !n.wasGoodHit
+			&& !n.blockHit && !n.isSustainNote && n.noteData == key && n.isInHitWindow(pressSongPosition));
 
 		plrInputNotes.sort(PlayState.sortHitNotes);
 

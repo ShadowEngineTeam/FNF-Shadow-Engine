@@ -3142,9 +3142,6 @@ class PlayState extends MusicBeatState
 		return -1;
 	}
 
-	// Song positions of this frame's presses for the anas
-	final pressSongTimes:Array<Null<Float>> = [];
-
 	/**
 	 * @param time When the key went down, in `System.getTimer()` milliseconds. The hit is judged at the song
 	 * position of that moment rather than of the frame.
@@ -3162,13 +3159,18 @@ class PlayState extends MusicBeatState
 		// Judge at the moment of the press, then go back to the frame's position so notes don't stutter
 		final frameSongPosition:Float = Conductor.songPosition;
 		Conductor.songPosition = PreciseInput.songTimeAt(time, playbackRate);
-		pressSongTimes[key] = Conductor.songPosition;
 
-		// obtain notes that the player can hit
+		// Any ana still sitting in this lane never reached a hit or a miss - record it now
+		// rather than leaving it to be re-pushed by every later note hit.
+		flushAna(key);
+		anas[key] = new Ana(Conductor.songPosition, null, false, "miss", key);
+
+		// obtain notes that the player can hit at the time of the press
+		final pressSongPosition:Float = Conductor.songPosition;
 		var plrInputNotes:Array<Note> = notes.members.filter(function(n:Note):Bool
 		{
-			var canHit:Bool = !strumsBlocked[n.noteData] && n.canBeHit && n.mustPress && !n.tooLate && !n.wasGoodHit && !n.blockHit;
-			return n != null && canHit && !n.isSustainNote && n.noteData == key;
+			return n != null && n.noteData == key && !n.isSustainNote && !strumsBlocked[n.noteData] && n.mustPress && !n.tooLate
+				&& !n.wasGoodHit && !n.blockHit && n.isInHitWindow(pressSongPosition);
 		});
 		plrInputNotes.sort(sortHitNotes);
 
@@ -3410,16 +3412,6 @@ class PlayState extends MusicBeatState
 			anyHold = anyHold || held;
 			anyPress = anyPress || pressed;
 			anyRelease = anyRelease || released;
-
-			if (pressed)
-			{
-				// Any ana still sitting in this lane never reached a hit or a miss - record it now
-				// rather than leaving it to be re-pushed by every later note hit.
-				flushAna(i);
-				final pressSongTime:Null<Float> = pressSongTimes[i];
-				anas[i] = new Ana(pressSongTime != null ? pressSongTime : Conductor.songPosition, null, false, "miss", i);
-			}
-			pressSongTimes[i] = null;
 		}
 
 		// TO DO: Find a better way to handle controller inputs, this should work for now

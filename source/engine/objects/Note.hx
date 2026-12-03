@@ -681,14 +681,23 @@ class Note extends FlxSkewedSprite
 		animation.addByPrefix(name, prefix, framerate, doLoop);
 	}
 
+	/**
+	 * Whether a press at `songTime` is inside this note's hit window. `canBeHit` is this for the song position
+	 * of the last update, so a press between frames is checked with its own time instead.
+	 */
+	public function isInHitWindow(songTime:Float):Bool
+	{
+		return strumTime > songTime - (Conductor.safeZoneOffset * lateHitMult)
+			&& strumTime < songTime + (Conductor.safeZoneOffset * earlyHitMult);
+	}
+
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
 
 		if (mustPress)
 		{
-			canBeHit = (strumTime > Conductor.songPosition - (Conductor.safeZoneOffset * lateHitMult)
-				&& strumTime < Conductor.songPosition + (Conductor.safeZoneOffset * earlyHitMult));
+			canBeHit = isInHitWindow(Conductor.songPosition);
 
 			if (strumTime < Conductor.songPosition - Conductor.safeZoneOffset && !wasGoodHit)
 				tooLate = true;
