@@ -9,19 +9,19 @@
     {
       "name": "openfl",
       "type": "git",
-      "ref": "a1c9ecf465a73db3b93027a525568c11e25c299e",
+      "ref": "a5c48febcec013fceb9184930fbbe6bb0055f82f",
       "url": "https://github.com/ShadowEngineTeam/openfl"
     },
     {
       "name": "flixel",
       "type": "git",
-      "ref": "c70f0e88d52fc814d62549650e8c28304084d987",
+      "ref": "7aa8e00ff617974d2091762972c92b44509b498c",
       "url": "https://github.com/ShadowEngineTeam/flixel"
     },
     {
       "name": "flixel-addons",
       "type": "git",
-      "ref": "a0f7f17990cb072dd72d30db4bd07c8681b85871",
+      "ref": "d8a2ccd692b23da928bedb48be0453b43de4f96a",
       "url": "https://github.com/ShadowEngineTeam/flixel-addons"
     },
     {
@@ -81,13 +81,13 @@
     {
       "name": "hxvlc",
       "type": "git",
-      "ref": "b9ff8f57028ab2ecca16b7ee2a82acd3e7ba92fc",
+      "ref": "0b76e50abc31e1e505bc9482fe4cd4b376007526",
       "url": "https://github.com/ShadowEngineTeam/hxvlc"
     },
     {
       "name": "flixel-animate",
       "type": "git",
-      "ref": "ccb4d10f99110be8a32cf74c8f7b4af7ffea04e9",
+      "ref": "54212b9ba3be4d1195012c095df241b65fac3dfd",
       "url": "https://github.com/ShadowEngineTeam/flixel-animate"
     },
     {

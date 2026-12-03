@@ -3,6 +3,7 @@
 ## 0.11.0 - Unreleased
 
 - Switched rendering to bgfx (Vulkan/Metal first, then OpenGL, picked with `SDL_LIME_BGFX_RENDERER`)
+- Removed the old OpenGL renderer, bgfx is the only one now
 - Shader blends now come from OpenFL and flixel, ColorSwap and PsychCamera follow them
 - Added `env.txt` on Android and iOS to set environment variables before the game starts
 - Added a fourth FPS counter mode with bgfx's stats
