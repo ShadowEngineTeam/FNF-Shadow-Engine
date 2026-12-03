@@ -294,12 +294,15 @@ class LoadingState extends MusicBeatState
 		var prefixVocals:String = needsVoices ? '$folder/Voices' : null;
 		if (gfVersion == null)
 			gfVersion = 'gf';
+		// Like PlayState, which makes this one instead when she is hidden
+		if (stageData?.hide_girlfriend || ClientPrefs.data.lowQuality)
+			gfVersion = 'gf-empty';
 
 		dontPreloadDefaultVoices = false;
 		preloadCharacter(player1, prefixVocals);
 		if (player2 != player1)
 			preloadCharacter(player2, prefixVocals);
-		if (!stageData?.hide_girlfriend && gfVersion != player2 && gfVersion != player1)
+		if (gfVersion != player2 && gfVersion != player1)
 			preloadCharacter(gfVersion);
 
 		#if ON_DEMAND_ASSETS
