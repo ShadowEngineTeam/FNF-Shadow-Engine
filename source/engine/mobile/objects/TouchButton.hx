@@ -4,9 +4,6 @@ package mobile.objects;
 import flixel.input.FlxInput;
 import flixel.input.FlxPointer;
 import flixel.input.IFlxInput;
-#if FLX_TOUCH
-import flixel.input.touch.FlxTouch;
-#end
 import flixel.util.FlxDestroyUtil.IFlxDestroyable;
 #if mac
 import flixel.input.mouse.FlxMouseButton;
@@ -159,11 +156,6 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	public var released(get, never):Bool;
 	public var pressed(get, never):Bool;
 	public var justPressed(get, never):Bool;
-
-	/**
-	 * When the touch pressing this button began, in `System.getTimer()` milliseconds, or NaN when unknown.
-	 */
-	public var pressTime(get, never):Float;
 
 	/**
 	 * An array of objects that blocks your input.
@@ -323,6 +315,26 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 					return true;
 			}
 			#end
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether `pointer` is on this button and not on one of its dead zones, as a touch is checked.
+	 */
+	public function overlapsPointer(pointer:FlxPointer):Bool
+	{
+		for (camera in cameras)
+		{
+			final worldPos:FlxPoint = pointer.getWorldPosition(camera, _point);
+
+			for (zone in deadZones)
+				if (zone != null && zone.overlapsPoint(worldPos, true, camera))
+					return false;
+
+			if (overlapsPoint(worldPos, true, camera))
+				return true;
 		}
 
 		return false;
@@ -580,16 +592,6 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 
 	inline function get_justPressed():Bool
 		return input.justPressed;
-
-	function get_pressTime():Float
-	{
-		#if FLX_TOUCH
-		final touch:Null<FlxTouch> = Std.downcast(currentInput, FlxTouch);
-		if (touch != null)
-			return backend.input.PreciseInput.touchBeginTime(touch.touchPointID);
-		#end
-		return Math.NaN;
-	}
 }
 
 /** 

@@ -1,5 +1,7 @@
 package backend.input;
 
+import flixel.input.FlxPointer;
+import flixel.input.gamepad.FlxGamepad;
 import flixel.input.gamepad.FlxGamepadInputID;
 import flixel.input.keyboard.FlxKey;
 import flixel.util.FlxSignal.FlxTypedSignal;
@@ -16,22 +18,37 @@ import openfl.events.KeyboardEvent;
 #end
 
 /**
- * Input with the time it happened, in `System.getTimer()` milliseconds, instead of the time the frame got to it.
- * Keys are dispatched as soon as their event arrives; gamepad buttons and touches are still read by frame, and
- * their times are looked up here.
+ * Keys, gamepad buttons and touches, sent the moment their native event arrives instead of when the next frame
+ * reads them, with the time they happened in `System.getTimer()` milliseconds.
  */
 class PreciseInput
 {
-	/** A key went down, with the time it was pressed. Repeats are not sent. */
+	/** A key went down. Repeats are not sent. */
 	public static final onKeyDown:FlxTypedSignal<FlxKey->Float->Void> = new FlxTypedSignal<FlxKey->Float->Void>();
 
-	/** A key went up, with the time it was released. */
+	/** A key went up. */
 	public static final onKeyUp:FlxTypedSignal<FlxKey->Float->Void> = new FlxTypedSignal<FlxKey->Float->Void>();
+
+	/** A gamepad button went down, or a trigger or stick went past the dead zone, named as flixel names it. */
+	public static final onGamepadDown:FlxTypedSignal<FlxGamepadInputID->Float->Void> = new FlxTypedSignal<FlxGamepadInputID->Float->Void>();
+
+	/** A gamepad button went up, or a trigger or stick came back inside the dead zone. */
+	public static final onGamepadUp:FlxTypedSignal<FlxGamepadInputID->Float->Void> = new FlxTypedSignal<FlxGamepadInputID->Float->Void>();
+
+	/** A touch began. The pointer is at the touch only while the signal is dispatched. */
+	public static final onTouchDown:FlxTypedSignal<Int->FlxPointer->Float->Void> = new FlxTypedSignal<Int->FlxPointer->Float->Void>();
+
+	/** A touch ended. */
+	public static final onTouchUp:FlxTypedSignal<Int->Float->Void> = new FlxTypedSignal<Int->Float->Void>();
 
 	// A press is extrapolated from the song position by at most this much, in case a timestamp is off
 	static inline final MAX_EXTRAPOLATION:Float = 250;
 
-	// lime's GamepadButton, in order, as flixel names them
+	// flixel reads a GameInput device as its 6 axes, then its 15 buttons
+	static inline final GAMEINPUT_AXES:Int = 6;
+	static inline final GAMEINPUT_BUTTONS:Int = 15;
+
+	// lime's GamepadButton, in order, as flixel's default mapping names them
 	static final BUTTON_IDS:Array<FlxGamepadInputID> = [
 		A, B, X, Y, BACK, GUIDE, START, LEFT_STICK_CLICK, RIGHT_STICK_CLICK, LEFT_SHOULDER, RIGHT_SHOULDER, DPAD_UP, DPAD_DOWN, DPAD_LEFT, DPAD_RIGHT
 	];
@@ -41,13 +58,7 @@ class PreciseInput
 	static var songStamp:Float = 0;
 	static var songStampPosition:Float = Math.NaN;
 
-	static var frameTime:Float = 0;
-	static var lastFrameTime:Float = 0;
-
-	static final gamepadDownTimes:Map<Int, Float> = [];
-	static var lastGamepadDownTime:Float = Math.NaN;
-
-	static final touchBeginTimes:Map<Int, Float> = [];
+	static final touchPointer:FlxPointer = new FlxPointer();
 
 	public static function init():Void
 	{
@@ -67,13 +78,9 @@ class PreciseInput
 			addGamepad(gamepad);
 		Gamepad.onConnect.add(addGamepad);
 
+		// openfl sends these from inside lime's touch callbacks, already in stage coordinates
 		FlxG.stage.addEventListener(TouchEvent.TOUCH_BEGIN, onTouchBegin);
-
-		FlxG.signals.preUpdate.add(() ->
-		{
-			lastFrameTime = frameTime;
-			frameTime = now();
-		});
+		FlxG.stage.addEventListener(TouchEvent.TOUCH_END, onTouchEnd);
 	}
 
 	public static inline function now():Float
@@ -98,36 +105,6 @@ class PreciseInput
 			return Conductor.songPosition;
 
 		return Conductor.songPosition + FlxMath.bound(time - songStamp, -MAX_EXTRAPOLATION, MAX_EXTRAPOLATION) * playbackRate;
-	}
-
-	/**
-	 * When one of `ids` went down on a gamepad since the last frame, or NaN.
-	 */
-	public static function gamepadPressTime(ids:Array<FlxGamepadInputID>):Float
-	{
-		var time:Float = Math.NaN;
-		if (ids != null)
-			for (id in ids)
-			{
-				final t:Null<Float> = gamepadDownTimes.get(id);
-				if (t != null && t > lastFrameTime && (Math.isNaN(time) || t > time))
-					time = t;
-			}
-
-		// The pad may name its buttons differently from flixel; then the latest press is the best guess
-		if (Math.isNaN(time) && lastGamepadDownTime > lastFrameTime)
-			time = lastGamepadDownTime;
-
-		return time;
-	}
-
-	/**
-	 * When the touch with this ID began, or NaN.
-	 */
-	public static function touchBeginTime(touchPointID:Int):Float
-	{
-		final time:Null<Float> = touchBeginTimes.get(touchPointID);
-		return time != null ? time : Math.NaN;
 	}
 
 	static inline function nanosToMillis(nanos:Int64):Float
@@ -159,61 +136,92 @@ class PreciseInput
 			onKeyDown.dispatch(key, time);
 	}
 
+	static function getFlxGamepad(gamepad:Gamepad):Null<FlxGamepad>
+	{
+		#if FLX_GAMEINPUT_API
+		for (flxGamepad in FlxG.gamepads.getActiveGamepads())
+			@:privateAccess if (flxGamepad._device != null && flxGamepad._device.getLimeGamepad() == gamepad)
+				return flxGamepad;
+		#end
+		return null;
+	}
+
+	// The button as flixel names it for this pad, so a Switch or PlayStation layout lands where flixel puts it
+	static function getButtonID(gamepad:Gamepad, button:Int):FlxGamepadInputID
+	{
+		if (button < 0 || button >= GAMEINPUT_BUTTONS)
+			return NONE;
+
+		final flxGamepad:Null<FlxGamepad> = getFlxGamepad(gamepad);
+		if (flxGamepad != null && flxGamepad.mapping != null)
+			return flxGamepad.mapping.getID(GAMEINPUT_AXES + button);
+
+		return BUTTON_IDS[button];
+	}
+
 	static function addGamepad(gamepad:Gamepad):Void
 	{
 		gamepad.onButtonDownPrecise.add((button:GamepadButton, timestamp:Int64) ->
 		{
-			final time:Float = eventTime(timestamp);
-			final index:Int = button;
-			if (index >= 0 && index < BUTTON_IDS.length)
-				gamepadDownTimes.set(BUTTON_IDS[index], time);
-			lastGamepadDownTime = time;
+			final id:FlxGamepadInputID = getButtonID(gamepad, button);
+			if (id != NONE)
+				onGamepadDown.dispatch(id, eventTime(timestamp));
+		});
+		gamepad.onButtonUpPrecise.add((button:GamepadButton, timestamp:Int64) ->
+		{
+			final id:FlxGamepadInputID = getButtonID(gamepad, button);
+			if (id != NONE)
+				onGamepadUp.dispatch(id, eventTime(timestamp));
 		});
 
-		final axes:Array<Float> = [for (_ in 0...6) 0];
+		final axes:Array<Float> = [for (_ in 0...GAMEINPUT_AXES) 0];
 		gamepad.onAxisMovePrecise.add((axis:GamepadAxis, value:Float, timestamp:Int64) ->
 		{
 			final index:Int = axis;
 			if (index < 0 || index >= axes.length)
 				return;
 
-			final threshold:Float = FlxG.gamepads.globalDeadZone != null ? FlxG.gamepads.globalDeadZone : 0.15;
 			final last:Float = axes[index];
 			axes[index] = value;
 
+			final flxGamepad:Null<FlxGamepad> = getFlxGamepad(gamepad);
+			final deadZone:Float = flxGamepad != null ? flxGamepad.deadZone : 0.15;
 			final time:Float = eventTime(timestamp);
-			inline function crossed(id:FlxGamepadInputID, was:Bool, is:Bool):Void
+			inline function cross(id:FlxGamepadInputID, was:Bool, is:Bool):Void
 			{
 				if (is && !was)
-				{
-					gamepadDownTimes.set(id, time);
-					lastGamepadDownTime = time;
-				}
+					onGamepadDown.dispatch(id, time);
+				else if (was && !is)
+					onGamepadUp.dispatch(id, time);
 			}
 
 			switch (axis)
 			{
 				case LEFT_X:
-					crossed(LEFT_STICK_DIGITAL_LEFT, last < -threshold, value < -threshold);
-					crossed(LEFT_STICK_DIGITAL_RIGHT, last > threshold, value > threshold);
+					cross(LEFT_STICK_DIGITAL_LEFT, last < -deadZone, value < -deadZone);
+					cross(LEFT_STICK_DIGITAL_RIGHT, last > deadZone, value > deadZone);
 				case LEFT_Y:
-					crossed(LEFT_STICK_DIGITAL_UP, last < -threshold, value < -threshold);
-					crossed(LEFT_STICK_DIGITAL_DOWN, last > threshold, value > threshold);
+					cross(LEFT_STICK_DIGITAL_UP, last < -deadZone, value < -deadZone);
+					cross(LEFT_STICK_DIGITAL_DOWN, last > deadZone, value > deadZone);
 				case RIGHT_X:
-					crossed(RIGHT_STICK_DIGITAL_LEFT, last < -threshold, value < -threshold);
-					crossed(RIGHT_STICK_DIGITAL_RIGHT, last > threshold, value > threshold);
+					cross(RIGHT_STICK_DIGITAL_LEFT, last < -deadZone, value < -deadZone);
+					cross(RIGHT_STICK_DIGITAL_RIGHT, last > deadZone, value > deadZone);
 				case RIGHT_Y:
-					crossed(RIGHT_STICK_DIGITAL_UP, last < -threshold, value < -threshold);
-					crossed(RIGHT_STICK_DIGITAL_DOWN, last > threshold, value > threshold);
-				case TRIGGER_LEFT:
-					crossed(LEFT_TRIGGER, last > threshold, value > threshold);
-				case TRIGGER_RIGHT:
-					crossed(RIGHT_TRIGGER, last > threshold, value > threshold);
+					cross(RIGHT_STICK_DIGITAL_UP, last < -deadZone, value < -deadZone);
+					cross(RIGHT_STICK_DIGITAL_DOWN, last > deadZone, value > deadZone);
 				default:
+					final id:FlxGamepadInputID = flxGamepad != null && flxGamepad.mapping != null ? flxGamepad.mapping.getID(index) : (axis == TRIGGER_LEFT ? LEFT_TRIGGER : RIGHT_TRIGGER);
+					cross(id, last > deadZone, value > deadZone);
 			}
 		});
 	}
 
 	static function onTouchBegin(event:TouchEvent):Void
-		touchBeginTimes.set(event.touchPointID, eventTime(event.timestamp));
+	{
+		touchPointer.setRawPositionUnsafe(event.stageX, event.stageY);
+		onTouchDown.dispatch(event.touchPointID, touchPointer, eventTime(event.timestamp));
+	}
+
+	static function onTouchEnd(event:TouchEvent):Void
+		onTouchUp.dispatch(event.touchPointID, eventTime(event.timestamp));
 }

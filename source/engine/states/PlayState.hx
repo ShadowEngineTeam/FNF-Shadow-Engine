@@ -13,6 +13,8 @@ import flixel.FlxObject;
 import flixel.addons.transition.FlxTransitionableState;
 import flixel.util.FlxSort;
 import flixel.input.keyboard.FlxKey;
+import flixel.input.gamepad.FlxGamepadInputID;
+import flixel.input.FlxPointer;
 import flixel.animation.FlxAnimationController;
 import openfl.utils.Assets;
 import openfl.media.Sound;
@@ -740,6 +742,13 @@ class PlayState extends MusicBeatState
 
 		PreciseInput.onKeyDown.add(onKeyPress);
 		PreciseInput.onKeyUp.add(onKeyRelease);
+		PreciseInput.onGamepadDown.add(onGamepadPress);
+		PreciseInput.onGamepadUp.add(onGamepadRelease);
+		#if FEATURE_MOBILE_CONTROLS
+		PreciseInput.onTouchDown.add(onTouchPress);
+		PreciseInput.onTouchUp.add(onTouchRelease);
+		#end
+		FlxG.signals.postUpdate.add(clearEventLanes);
 
 		// PRECACHING THINGS THAT GET USED FREQUENTLY TO AVOID LAGSPIKES
 		// bro maybe do this shit in loading state?
@@ -3079,9 +3088,58 @@ class PlayState extends MusicBeatState
 	private function onKeyPress(eventKey:FlxKey, time:Float):Void
 	{
 		var key:Int = getKeyFromEvent(keysArray, eventKey);
+		if (key < 0)
+			return;
 
-		if (!Funkin.controls.controllerMode)
+		Funkin.controls.controllerMode = false;
+		eventPressedLanes[key] = true;
+		keyPressed(key, time);
+	}
+
+	// Lanes a gamepad or touch event already pressed or released this frame, for the per-frame checks to skip
+	final eventPressedLanes:Array<Bool> = [];
+	final eventReleasedLanes:Array<Bool> = [];
+
+	function clearEventLanes():Void
+	{
+		for (i in 0...eventPressedLanes.length)
+			eventPressedLanes[i] = false;
+		for (i in 0...eventReleasedLanes.length)
+			eventReleasedLanes[i] = false;
+	}
+
+	private function onGamepadPress(id:FlxGamepadInputID, time:Float):Void
+	{
+		final key:Int = getKeyFromGamepad(keysArray, id);
+		if (key < 0)
+			return;
+
+		Funkin.controls.controllerMode = true;
+		eventPressedLanes[key] = true;
+		if (strumsBlocked[key] != true)
 			keyPressed(key, time);
+	}
+
+	private function onGamepadRelease(id:FlxGamepadInputID, time:Float):Void
+	{
+		final key:Int = getKeyFromGamepad(keysArray, id);
+		if (key < 0)
+			return;
+
+		eventReleasedLanes[key] = true;
+		keyReleased(key);
+	}
+
+	public static function getKeyFromGamepad(arr:Array<String>, id:FlxGamepadInputID):Int
+	{
+		if (id != NONE)
+			for (i in 0...arr.length)
+			{
+				final binds:Array<FlxGamepadInputID> = Controls.instance.gamepadBinds[arr[i]];
+				if (binds != null && binds.contains(id))
+					return i;
+			}
+		return -1;
 	}
 
 	// Song positions of this frame's presses for the anas
@@ -3169,8 +3227,11 @@ class PlayState extends MusicBeatState
 	private function onKeyRelease(eventKey:FlxKey, time:Float):Void
 	{
 		var key:Int = getKeyFromEvent(keysArray, eventKey);
-		if (!Funkin.controls.controllerMode && key > -1)
-			keyReleased(key);
+		if (key < 0)
+			return;
+
+		eventReleasedLanes[key] = true;
+		keyReleased(key);
 	}
 
 	private function keyReleased(key:Int)
@@ -3236,7 +3297,7 @@ class PlayState extends MusicBeatState
 	static inline function isNoteButtonID(id:MobileInputID):Bool
 		return id == MobileInputID.NOTE_LEFT || id == MobileInputID.NOTE_DOWN || id == MobileInputID.NOTE_UP || id == MobileInputID.NOTE_RIGHT;
 
-	static function resolveButtonCode(button:TouchButton):Int
+	public static function resolveButtonCode(button:TouchButton):Int
 	{
 		final ids:Array<MobileInputID> = button.IDs;
 		for (id in ids)
@@ -3255,16 +3316,59 @@ class PlayState extends MusicBeatState
 		if (buttonCode < 0)
 			return;
 
+		// A touch that began on the button was handled when it began
+		if (eventPressedLanes[buttonCode] == true)
+			return;
+
 		callOnScripts('onButtonPressPre', [buttonCode]);
 		if (button.justPressed)
-			keyPressed(buttonCode, button.pressTime);
+			keyPressed(buttonCode);
 		callOnScripts('onButtonPress', [buttonCode]);
+	}
+
+	// The lane each touch began on
+	final touchLanes:Map<Int, Int> = [];
+
+	private function onTouchPress(touchID:Int, pointer:FlxPointer, time:Float):Void
+	{
+		if (mobileControls == null || mobileControls.instance == null || !mobileControls.instance.visible || !mobileControls.instance.exists)
+			return;
+
+		for (button in mobileControls.instance.members)
+		{
+			if (button == null || !button.exists || !button.visible || !button.overlapsPointer(pointer))
+				continue;
+
+			final buttonCode:Int = resolveButtonCode(button);
+			if (buttonCode < 0)
+				continue;
+
+			touchLanes.set(touchID, buttonCode);
+			eventPressedLanes[buttonCode] = true;
+			callOnScripts('onButtonPressPre', [buttonCode]);
+			keyPressed(buttonCode, time);
+			callOnScripts('onButtonPress', [buttonCode]);
+			return;
+		}
+	}
+
+	private function onTouchRelease(touchID:Int, time:Float):Void
+	{
+		final buttonCode:Null<Int> = touchLanes.get(touchID);
+		if (buttonCode == null)
+			return;
+
+		touchLanes.remove(touchID);
+		eventReleasedLanes[buttonCode] = true;
+		callOnScripts('onButtonReleasePre', [buttonCode]);
+		keyReleased(buttonCode);
+		callOnScripts('onButtonRelease', [buttonCode]);
 	}
 
 	private function onButtonRelease(button:TouchButton):Void
 	{
 		final buttonCode:Int = resolveButtonCode(button);
-		if (buttonCode < 0)
+		if (buttonCode < 0 || eventReleasedLanes[buttonCode] == true)
 			return;
 
 		callOnScripts('onButtonReleasePre', [buttonCode]);
@@ -3278,7 +3382,6 @@ class PlayState extends MusicBeatState
 	final holdArray:Array<Bool> = [];
 	final pressArray:Array<Bool> = [];
 	final releaseArray:Array<Bool> = [];
-	final gamepadPressTimes:Array<Float> = [];
 
 	// Hold notes
 	private function keysCheck():Void
@@ -3310,13 +3413,6 @@ class PlayState extends MusicBeatState
 
 			if (pressed)
 			{
-				// Gamepads are read by frame, so their presses are timed here
-				if (Funkin.controls.controllerMode)
-				{
-					gamepadPressTimes[i] = PreciseInput.gamepadPressTime(Controls.instance.gamepadBinds[key]);
-					pressSongTimes[i] = PreciseInput.songTimeAt(gamepadPressTimes[i], playbackRate);
-				}
-
 				// Any ana still sitting in this lane never reached a hit or a miss - record it now
 				// rather than leaving it to be re-pushed by every later note hit.
 				flushAna(i);
@@ -3329,8 +3425,8 @@ class PlayState extends MusicBeatState
 		// TO DO: Find a better way to handle controller inputs, this should work for now
 		if (Funkin.controls.controllerMode && anyPress)
 			for (i in 0...pressArray.length)
-				if (pressArray[i] && strumsBlocked[i] != true)
-					keyPressed(i, gamepadPressTimes[i]);
+				if (pressArray[i] && strumsBlocked[i] != true && eventPressedLanes[i] != true)
+					keyPressed(i);
 
 		var char:Character = (!characterPlayingAsDad) ? boyfriend : dad;
 
@@ -3385,7 +3481,7 @@ class PlayState extends MusicBeatState
 		// TO DO: Find a better way to handle controller inputs, this should work for now
 		if ((Funkin.controls.controllerMode || strumsBlocked.contains(true)) && anyRelease)
 			for (i in 0...releaseArray.length)
-				if (releaseArray[i] || strumsBlocked[i] == true)
+				if ((releaseArray[i] && eventReleasedLanes[i] != true) || strumsBlocked[i] == true)
 					keyReleased(i);
 	}
 
@@ -3843,6 +3939,13 @@ class PlayState extends MusicBeatState
 
 		PreciseInput.onKeyDown.remove(onKeyPress);
 		PreciseInput.onKeyUp.remove(onKeyRelease);
+		PreciseInput.onGamepadDown.remove(onGamepadPress);
+		PreciseInput.onGamepadUp.remove(onGamepadRelease);
+		#if FEATURE_MOBILE_CONTROLS
+		PreciseInput.onTouchDown.remove(onTouchPress);
+		PreciseInput.onTouchUp.remove(onTouchRelease);
+		#end
+		FlxG.signals.postUpdate.remove(clearEventLanes);
 
 		FlxG.animationTimeScale = 1;
 

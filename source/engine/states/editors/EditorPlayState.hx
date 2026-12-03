@@ -12,6 +12,8 @@ import objects.SustainSplash;
 import flixel.util.FlxSort;
 import flixel.animation.FlxAnimationController;
 import flixel.input.keyboard.FlxKey;
+import flixel.input.gamepad.FlxGamepadInputID;
+import flixel.input.FlxPointer;
 import backend.input.PreciseInput;
 import objects.Character;
 import states.PlayState.Combo;
@@ -169,6 +171,13 @@ class EditorPlayState extends MusicBeatSubstate
 
 		PreciseInput.onKeyDown.add(onKeyPress);
 		PreciseInput.onKeyUp.add(onKeyRelease);
+		PreciseInput.onGamepadDown.add(onGamepadPress);
+		PreciseInput.onGamepadUp.add(onGamepadRelease);
+		#if FEATURE_MOBILE_CONTROLS
+		PreciseInput.onTouchDown.add(onTouchPress);
+		PreciseInput.onTouchUp.add(onTouchRelease);
+		#end
+		FlxG.signals.postUpdate.add(clearEventLanes);
 
 		#if FEATURE_DISCORD_RPC
 		// Updating Discord Rich Presence (with Time Left)
@@ -369,6 +378,13 @@ class EditorPlayState extends MusicBeatSubstate
 
 		PreciseInput.onKeyDown.remove(onKeyPress);
 		PreciseInput.onKeyUp.remove(onKeyRelease);
+		PreciseInput.onGamepadDown.remove(onGamepadPress);
+		PreciseInput.onGamepadUp.remove(onGamepadRelease);
+		#if FEATURE_MOBILE_CONTROLS
+		PreciseInput.onTouchDown.remove(onTouchPress);
+		PreciseInput.onTouchUp.remove(onTouchRelease);
+		#end
+		FlxG.signals.postUpdate.remove(clearEventLanes);
 		FlxG.mouse.visible = true;
 
 		SustainSplash.close();
@@ -775,9 +791,45 @@ class EditorPlayState extends MusicBeatSubstate
 	private function onKeyPress(eventKey:FlxKey, time:Float):Void
 	{
 		var key:Int = PlayState.getKeyFromEvent(keysArray, eventKey);
+		if (key < 0)
+			return;
 
-		if (!Funkin.controls.controllerMode)
-			keyPressed(key, time);
+		Funkin.controls.controllerMode = false;
+		eventPressedLanes[key] = true;
+		keyPressed(key, time);
+	}
+
+	// Lanes a gamepad or touch event already pressed or released this frame, for the per-frame checks to skip
+	final eventPressedLanes:Array<Bool> = [];
+	final eventReleasedLanes:Array<Bool> = [];
+
+	function clearEventLanes():Void
+	{
+		for (i in 0...eventPressedLanes.length)
+			eventPressedLanes[i] = false;
+		for (i in 0...eventReleasedLanes.length)
+			eventReleasedLanes[i] = false;
+	}
+
+	private function onGamepadPress(id:FlxGamepadInputID, time:Float):Void
+	{
+		final key:Int = PlayState.getKeyFromGamepad(keysArray, id);
+		if (key < 0)
+			return;
+
+		Funkin.controls.controllerMode = true;
+		eventPressedLanes[key] = true;
+		keyPressed(key, time);
+	}
+
+	private function onGamepadRelease(id:FlxGamepadInputID, time:Float):Void
+	{
+		final key:Int = PlayState.getKeyFromGamepad(keysArray, id);
+		if (key < 0)
+			return;
+
+		eventReleasedLanes[key] = true;
+		keyReleased(key);
 	}
 
 	private function keyPressed(key:Int, ?time:Float)
@@ -838,10 +890,11 @@ class EditorPlayState extends MusicBeatSubstate
 	private function onKeyRelease(eventKey:FlxKey, time:Float):Void
 	{
 		var key:Int = PlayState.getKeyFromEvent(keysArray, eventKey);
-		// trace('Pressed: ' + eventKey);
+		if (key < 0)
+			return;
 
-		if (!Funkin.controls.controllerMode && key > -1)
-			keyReleased(key);
+		eventReleasedLanes[key] = true;
+		keyReleased(key);
 	}
 
 	private function keyReleased(key:Int)
@@ -857,22 +910,57 @@ class EditorPlayState extends MusicBeatSubstate
 	#if FEATURE_MOBILE_CONTROLS
 	private function onButtonPress(button:TouchButton):Void
 	{
-		if (button.IDs.filter(id -> id.toString().startsWith("EXTRA")).length > 0)
+		final buttonCode:Int = PlayState.resolveButtonCode(button);
+		// A touch that began on the button was handled when it began
+		if (buttonCode < 0 || eventPressedLanes[buttonCode] == true)
 			return;
 
-		var buttonCode:Int = (button.IDs[0].toString().startsWith('NOTE')) ? button.IDs[0] : button.IDs[1];
 		if (button.justPressed)
-			keyPressed(buttonCode, button.pressTime);
+			keyPressed(buttonCode);
 	}
 
 	private function onButtonRelease(button:TouchButton):Void
 	{
-		if (button.IDs.filter(id -> id.toString().startsWith("EXTRA")).length > 0)
+		final buttonCode:Int = PlayState.resolveButtonCode(button);
+		if (buttonCode < 0 || eventReleasedLanes[buttonCode] == true)
 			return;
 
-		var buttonCode:Int = (button.IDs[0].toString().startsWith('NOTE')) ? button.IDs[0] : button.IDs[1];
-		if (buttonCode > -1)
-			keyReleased(buttonCode);
+		keyReleased(buttonCode);
+	}
+
+	// The lane each touch began on
+	final touchLanes:Map<Int, Int> = [];
+
+	private function onTouchPress(touchID:Int, pointer:FlxPointer, time:Float):Void
+	{
+		if (mobileControls == null || mobileControls.instance == null || !mobileControls.instance.visible || !mobileControls.instance.exists)
+			return;
+
+		for (button in mobileControls.instance.members)
+		{
+			if (button == null || !button.exists || !button.visible || !button.overlapsPointer(pointer))
+				continue;
+
+			final buttonCode:Int = PlayState.resolveButtonCode(button);
+			if (buttonCode < 0)
+				continue;
+
+			touchLanes.set(touchID, buttonCode);
+			eventPressedLanes[buttonCode] = true;
+			keyPressed(buttonCode, time);
+			return;
+		}
+	}
+
+	private function onTouchRelease(touchID:Int, time:Float):Void
+	{
+		final buttonCode:Null<Int> = touchLanes.get(touchID);
+		if (buttonCode == null)
+			return;
+
+		touchLanes.remove(touchID);
+		eventReleasedLanes[buttonCode] = true;
+		keyReleased(buttonCode);
 	}
 	#end
 
@@ -896,8 +984,8 @@ class EditorPlayState extends MusicBeatSubstate
 		// TO DO: Find a better way to handle controller inputs, this should work for now
 		if (Funkin.controls.controllerMode && pressArray.contains(true))
 			for (i in 0...pressArray.length)
-				if (pressArray[i])
-					keyPressed(i, PreciseInput.gamepadPressTime(Controls.instance.gamepadBinds[keysArray[i]]));
+				if (pressArray[i] && eventPressedLanes[i] != true)
+					keyPressed(i);
 
 		// rewritten inputs???
 		if (notes.length > 0)
@@ -928,7 +1016,7 @@ class EditorPlayState extends MusicBeatSubstate
 		// TO DO: Find a better way to handle controller inputs, this should work for now
 		if (Funkin.controls.controllerMode && releaseArray.contains(true))
 			for (i in 0...releaseArray.length)
-				if (releaseArray[i])
+				if (releaseArray[i] && eventReleasedLanes[i] != true)
 					keyReleased(i);
 	}
 
