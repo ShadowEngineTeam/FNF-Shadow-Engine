@@ -57,7 +57,7 @@ class FileSystem
 		#end
 
 		#if USE_OPENFL_FILESYSTEM
-		if (OpenFLAssets.exists(openflcwd(path)) || OpenFLAssets.list().filter(asset -> asset.startsWith(path + "/") && asset != path).length > 0)
+		if (OpenFLAssets.exists(openflcwd(path)) || OpenFLAssets.list().filter(asset -> asset.startsWith(folderPrefix(path))).length > 0)
 			return true;
 		#end
 
@@ -268,7 +268,7 @@ class FileSystem
 		#end
 
 		#if USE_OPENFL_FILESYSTEM
-		if (OpenFLAssets.list().filter(asset -> asset.startsWith(path + "/") && asset != path).length > 0)
+		if (OpenFLAssets.list().filter(asset -> asset.startsWith(folderPrefix(path))).length > 0)
 			return openflReadDirectory(path);
 		#end
 
@@ -281,9 +281,15 @@ class FileSystem
 	}
 
 	#if USE_OPENFL_FILESYSTEM
+	// Folders are asked for with and without a trailing slash, like "assets/data/song/"
+	static inline function folderPrefix(path:String):String
+	{
+		return path.endsWith("/") ? path : path + "/";
+	}
+
 	static function openflReadDirectory(path:String):Array<String>
 	{
-		var filteredList:Array<String> = OpenFLAssets.list().filter(f -> f.startsWith(path + "/"));
+		var filteredList:Array<String> = OpenFLAssets.list().filter(f -> f.startsWith(folderPrefix(path)));
 		var results:Array<String> = [];
 		for (i in filteredList.copy())
 		{
