@@ -37,7 +37,7 @@ class Framerate extends Sprite
 	 * 0: INVISIBLE
 	 * 1: BOARD      (text wrapped in a panel)
 	 * 2: BOARD + SYSTEM INFO
-	 * 3: BGFX STATS (only with BGFX)
+	 * 3: BGFX STATS
 	 */
 	public static var debugMode(default, set):Int = 1;
 
@@ -45,9 +45,7 @@ class Framerate extends Sprite
 
 	static function set_debugMode(value:Int):Int
 	{
-		final context3D:Null<openfl.display3D.Context3D> = FlxG.stage.context3D;
-
-		if (context3D != null && context3D.isBGFX)
+		if (FlxG.stage.context3D != null)
 			lime.graphics.bgfx.BGFX.setDebug(value == 3 ? lime.graphics.bgfx.BGFX.DEBUG_STATS : 0);
 
 		return debugMode = value;
@@ -55,9 +53,7 @@ class Framerate extends Sprite
 
 	static function nextDebugMode():Void
 	{
-		final context3D:Null<openfl.display3D.Context3D> = FlxG.stage.context3D;
-
-		debugMode = (debugMode + 1) % (context3D != null && context3D.isBGFX ? 4 : 3);
+		debugMode = (debugMode + 1) % (FlxG.stage.context3D != null ? 4 : 3);
 	}
 
 	// Hold to drag either object with the mouse.

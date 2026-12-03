@@ -4,8 +4,6 @@ import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.graphics.frames.FlxFrame;
 import flixel.addons.display.FlxRuntimeShader;
-import lime.graphics.opengl.GLProgram;
-import lime.utils.Log;
 
 class RuntimePostEffectShader extends FlxRuntimeShader
 {
@@ -118,19 +116,5 @@ class RuntimePostEffectShader extends FlxRuntimeShader
 	{
 		// NOTE: uv.right is actually the right pos and uv.bottom is the bottom pos
 		uFrameBounds.value = [frame.uv.left, frame.uv.top, frame.uv.right, frame.uv.bottom];
-	}
-
-	override function __createGLProgram(vertexSource:String, fragmentSource:String):GLProgram
-	{
-		try
-		{
-			final res = super.__createGLProgram(vertexSource, fragmentSource);
-			return res;
-		}
-		catch (error)
-		{
-			Log.warn(error); // prevent the app from dying immediately
-			return null;
-		}
 	}
 }

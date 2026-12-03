@@ -162,16 +162,12 @@ class SystemInfo extends FramerateCategory
 		{
 			var context3D:Null<openfl.display3D.Context3D> = flixel.FlxG.stage.context3D;
 
-			if (context3D != null && context3D.isBGFX)
+			if (context3D != null)
 			{
 				var caps:lime.graphics.bgfx.BGFXCaps = context3D.bgfx.getCaps();
 				var deviceName:String = #if webassembly webGPUName() #else context3D.bgfx.getDeviceName().split("/")[0].trim() #end;
 				var rendererName:String = context3D.bgfx.getRendererName(caps.rendererType);
 				gpuName = deviceName != "" ? '$deviceName ($rendererName)' : rendererName;
-			}
-			else if (context3D != null && context3D.gl != null)
-			{
-				gpuName = Std.string(context3D.gl.getParameter(context3D.gl.RENDERER)).split("/")[0].trim();
 			}
 			else
 				Log.error('Unable to grab GPU Info');

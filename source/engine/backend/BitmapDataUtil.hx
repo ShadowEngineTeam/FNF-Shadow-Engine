@@ -130,28 +130,18 @@ class BitmapDataUtil
 		texture.__width = width;
 		texture.__height = height;
 
-		if (context.isBGFX)
+		// A bgfx texture has a fixed size: drop it (and the frame buffer on top of it) and
+		// let `__uploadTexture2D` make a new one.
+		texture.__destroyBGFXFramebuffer();
+
+		if (texture.__textureID != null)
 		{
-			// A bgfx texture has a fixed size: drop it (and the frame buffer on top of it) and
-			// let `__uploadTexture2D` make a new one.
-			texture.__destroyBGFXFramebuffer();
-
-			if (texture.__textureID != null)
-			{
-				context.bgfx.destroyTexture(texture.__textureID);
-				texture.__textureID = null;
-			}
-
-			@:nullSafety(Off)
-			texture.__uploadTexture2D(0, width, height, texture.__format, texture.__format, null);
-			return;
+			context.bgfx.destroyTexture(texture.__textureID);
+			texture.__textureID = null;
 		}
 
-		context.__bindGLTexture2D(texture.__textureID);
-		context.gl.texImage2D(context.gl.TEXTURE_2D, 0, texture.__internalFormat, width, height, 0, texture.__format, context.gl.UNSIGNED_BYTE, null);
-
 		@:nullSafety(Off)
-		context.__bindGLTexture2D(null);
+		texture.__uploadTexture2D(0, width, height, texture.__format, texture.__format, null);
 	}
 
 	/**
