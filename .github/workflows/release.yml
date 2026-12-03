@@ -69,12 +69,6 @@ jobs:
             assetType: ASTC
             artifactName: iOSBuild
             artifactPath: "export/release/ios/build/Release-iphoneos/*.ipa"
-          - name: Emscripten
-            os: xcode-27
-            buildArgs: "webassembly -final -D officialBuild"
-            assetType: PNG
-            artifactName: EmscriptenBuild
-            artifactPath: "export/release/webassembly/bin"
     secrets:
       SE_KEYSTORE_FILE: ${{ secrets.SE_KEYSTORE_FILE }}
       SE_KEYSTORE_INFO_FILE: ${{ secrets.SE_KEYSTORE_INFO_FILE }}
@@ -86,9 +80,20 @@ jobs:
       artifactName: ${{ matrix.artifactName }}
       artifactPath: ${{ matrix.artifactPath }}
 
+  Build-Emscripten:
+    name: Build (Emscripten)
+    uses: ./.github/workflows/build.yml
+    with:
+      name: Emscripten
+      os: xcode-27
+      buildArgs: "webassembly -final -D officialBuild"
+      assetType: PNG
+      artifactName: EmscriptenBuild
+      artifactPath: export/release/webassembly/bin
+
   Deploy-Emscripten:
     name: Deploy (Emscripten)
-    needs: build
+    needs: Build-Emscripten
     uses: ./.github/workflows/deploy-emscripten.yml
     secrets:
       SE_WASM_TOKEN: ${{ secrets.SE_WASM_TOKEN }}
