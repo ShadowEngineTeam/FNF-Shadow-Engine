@@ -16,7 +16,7 @@ import flixel.input.keyboard.FlxKey;
 import flixel.animation.FlxAnimationController;
 import openfl.utils.Assets;
 import openfl.media.Sound;
-import openfl.events.KeyboardEvent;
+import backend.input.PreciseInput;
 import cutscenes.CutsceneHandler;
 import cutscenes.DialogueBoxPsych;
 import states.editors.CharacterEditorState;
@@ -738,8 +738,8 @@ class PlayState extends MusicBeatState
 
 		startCallback();
 
-		FlxG.stage.addEventListener(KeyboardEvent.KEY_DOWN, onKeyPress);
-		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, onKeyRelease);
+		PreciseInput.onKeyDown.add(onKeyPress);
+		PreciseInput.onKeyUp.add(onKeyRelease);
 
 		// PRECACHING THINGS THAT GET USED FREQUENTLY TO AVOID LAGSPIKES
 		// bro maybe do this shit in loading state?
@@ -1280,6 +1280,7 @@ class PlayState extends MusicBeatState
 		playVocals(opponentVocals, musicTime - opponentVocalsOffset, playbackRate);
 
 		Conductor.songPosition = musicTime + Conductor.offset;
+		PreciseInput.stampSong();
 	}
 
 	/**
@@ -1785,6 +1786,7 @@ class PlayState extends MusicBeatState
 		FlxG.sound.music.play();
 		FlxG.sound.music.pitch = playbackRate;
 		Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
+		PreciseInput.stampSong();
 
 		playVocals(vocals, FlxG.sound.music.time - vocalsOffset, playbackRate);
 		playVocals(opponentVocals, FlxG.sound.music.time - opponentVocalsOffset, playbackRate);
@@ -1848,6 +1850,7 @@ class PlayState extends MusicBeatState
 					Conductor.songPosition = Conductor.songPosition + 1000 * FlxMath.signOf(timeDiff);
 			}
 		}
+		PreciseInput.stampSong();
 
 		if (startingSong)
 		{
@@ -3073,25 +3076,22 @@ class PlayState extends MusicBeatState
 	// Note vibrations, like Funkin's NoteVibrationsHandler: 1 = hit, 2 = holding a sustain.
 	var noteVibrationStatus:Array<Int> = [];
 
-	private function onKeyPress(event:KeyboardEvent):Void
+	private function onKeyPress(eventKey:FlxKey, time:Float):Void
 	{
-		var eventKey:FlxKey = event.keyCode;
 		var key:Int = getKeyFromEvent(keysArray, eventKey);
 
 		if (!Funkin.controls.controllerMode)
-		{
-			#if debug
-			// Prevents crash specifically on debug without needing to try catch shit
-			@:privateAccess if (!FlxG.keys._keyListMap.exists(eventKey))
-				return;
-			#end
-
-			if (FlxG.keys.checkStatus(eventKey, JUST_PRESSED))
-				keyPressed(key);
-		}
+			keyPressed(key, time);
 	}
 
-	private function keyPressed(key:Int)
+	// Song positions of this frame's presses for the anas
+	final pressSongTimes:Array<Null<Float>> = [];
+
+	/**
+	 * @param time When the key went down, in `System.getTimer()` milliseconds. The hit is judged at the song
+	 * position of that moment rather than of the frame.
+	 */
+	private function keyPressed(key:Int, ?time:Float)
 	{
 		var char:Character = (!characterPlayingAsDad) ? boyfriend : dad;
 		if (cpuControlled || paused || inCutscene || key < 0 || key >= playerStrums.length || !generatedMusic || endingSong || char.stunned)
@@ -3100,6 +3100,11 @@ class PlayState extends MusicBeatState
 		var ret:Dynamic = callOnScripts('onKeyPressPre', [key]);
 		if (ret == ScriptResult.Stop)
 			return;
+
+		// Judge at the moment of the press, then go back to the frame's position so notes don't stutter
+		final frameSongPosition:Float = Conductor.songPosition;
+		Conductor.songPosition = PreciseInput.songTimeAt(time, playbackRate);
+		pressSongTimes[key] = Conductor.songPosition;
 
 		// obtain notes that the player can hit
 		var plrInputNotes:Array<Note> = notes.members.filter(function(n:Note):Bool
@@ -3139,6 +3144,8 @@ class PlayState extends MusicBeatState
 			noteMissPress(key);
 		}
 
+		Conductor.songPosition = frameSongPosition;
+
 		var spr:StrumNote = playerStrums.members[key];
 		if (strumsBlocked[key] != true && spr != null && spr.animation.curAnim.name != 'confirm')
 		{
@@ -3159,9 +3166,8 @@ class PlayState extends MusicBeatState
 		return FlxSort.byValues(FlxSort.ASCENDING, a.strumTime, b.strumTime);
 	}
 
-	private function onKeyRelease(event:KeyboardEvent):Void
+	private function onKeyRelease(eventKey:FlxKey, time:Float):Void
 	{
-		var eventKey:FlxKey = event.keyCode;
 		var key:Int = getKeyFromEvent(keysArray, eventKey);
 		if (!Funkin.controls.controllerMode && key > -1)
 			keyReleased(key);
@@ -3251,7 +3257,7 @@ class PlayState extends MusicBeatState
 
 		callOnScripts('onButtonPressPre', [buttonCode]);
 		if (button.justPressed)
-			keyPressed(buttonCode);
+			keyPressed(buttonCode, button.pressTime);
 		callOnScripts('onButtonPress', [buttonCode]);
 	}
 
@@ -3272,6 +3278,7 @@ class PlayState extends MusicBeatState
 	final holdArray:Array<Bool> = [];
 	final pressArray:Array<Bool> = [];
 	final releaseArray:Array<Bool> = [];
+	final gamepadPressTimes:Array<Float> = [];
 
 	// Hold notes
 	private function keysCheck():Void
@@ -3303,18 +3310,27 @@ class PlayState extends MusicBeatState
 
 			if (pressed)
 			{
+				// Gamepads are read by frame, so their presses are timed here
+				if (Funkin.controls.controllerMode)
+				{
+					gamepadPressTimes[i] = PreciseInput.gamepadPressTime(Controls.instance.gamepadBinds[key]);
+					pressSongTimes[i] = PreciseInput.songTimeAt(gamepadPressTimes[i], playbackRate);
+				}
+
 				// Any ana still sitting in this lane never reached a hit or a miss - record it now
 				// rather than leaving it to be re-pushed by every later note hit.
 				flushAna(i);
-				anas[i] = new Ana(Conductor.songPosition, null, false, "miss", i);
+				final pressSongTime:Null<Float> = pressSongTimes[i];
+				anas[i] = new Ana(pressSongTime != null ? pressSongTime : Conductor.songPosition, null, false, "miss", i);
 			}
+			pressSongTimes[i] = null;
 		}
 
 		// TO DO: Find a better way to handle controller inputs, this should work for now
 		if (Funkin.controls.controllerMode && anyPress)
 			for (i in 0...pressArray.length)
 				if (pressArray[i] && strumsBlocked[i] != true)
-					keyPressed(i);
+					keyPressed(i, gamepadPressTimes[i]);
 
 		var char:Character = (!characterPlayingAsDad) ? boyfriend : dad;
 
@@ -3825,8 +3841,8 @@ class PlayState extends MusicBeatState
 	{
 		instance = null;
 
-		FlxG.stage.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyPress);
-		FlxG.stage.removeEventListener(KeyboardEvent.KEY_UP, onKeyRelease);
+		PreciseInput.onKeyDown.remove(onKeyPress);
+		PreciseInput.onKeyUp.remove(onKeyRelease);
 
 		FlxG.animationTimeScale = 1;
 

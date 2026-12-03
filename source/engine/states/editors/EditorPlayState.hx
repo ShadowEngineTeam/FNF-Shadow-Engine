@@ -12,7 +12,7 @@ import objects.SustainSplash;
 import flixel.util.FlxSort;
 import flixel.animation.FlxAnimationController;
 import flixel.input.keyboard.FlxKey;
-import openfl.events.KeyboardEvent;
+import backend.input.PreciseInput;
 import objects.Character;
 import states.PlayState.Combo;
 import openfl.utils.Assets as OpenFlAssets;
@@ -167,8 +167,8 @@ class EditorPlayState extends MusicBeatSubstate
 		add(grpNoteSplashes);
 		add(grpHoldSplashes);
 
-		FlxG.stage.addEventListener(KeyboardEvent.KEY_DOWN, onKeyPress);
-		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, onKeyRelease);
+		PreciseInput.onKeyDown.add(onKeyPress);
+		PreciseInput.onKeyUp.add(onKeyRelease);
 
 		#if FEATURE_DISCORD_RPC
 		// Updating Discord Rich Presence (with Time Left)
@@ -219,6 +219,7 @@ class EditorPlayState extends MusicBeatSubstate
 		}
 		else
 			Conductor.songPosition += elapsed * 1000 * playbackRate;
+		PreciseInput.stampSong();
 
 		if (unspawnNotes[0] != null)
 		{
@@ -366,8 +367,8 @@ class EditorPlayState extends MusicBeatSubstate
 	{
 		NoteSplash.mainGroup = null;
 
-		FlxG.stage.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyPress);
-		FlxG.stage.removeEventListener(KeyboardEvent.KEY_UP, onKeyRelease);
+		PreciseInput.onKeyDown.remove(onKeyPress);
+		PreciseInput.onKeyUp.remove(onKeyRelease);
 		FlxG.mouse.visible = true;
 
 		SustainSplash.close();
@@ -771,33 +772,24 @@ class EditorPlayState extends MusicBeatSubstate
 		comboGroup.sort((o:Int, a:Combo, b:Combo) -> return FlxSort.byValues(FlxSort.ASCENDING, a.ID, b.ID));
 	}
 
-	private function onKeyPress(event:KeyboardEvent):Void
+	private function onKeyPress(eventKey:FlxKey, time:Float):Void
 	{
-		var eventKey:FlxKey = event.keyCode;
 		var key:Int = PlayState.getKeyFromEvent(keysArray, eventKey);
-		// trace('Pressed: ' + eventKey);
 
 		if (!Funkin.controls.controllerMode)
-		{
-			#if debug
-			// Prevents crash specifically on debug without needing to try catch shit
-			@:privateAccess if (!FlxG.keys._keyListMap.exists(eventKey))
-				return;
-			#end
-
-			if (FlxG.keys.checkStatus(eventKey, JUST_PRESSED))
-				keyPressed(key);
-		}
+			keyPressed(key, time);
 	}
 
-	private function keyPressed(key:Int)
+	private function keyPressed(key:Int, ?time:Float)
 	{
 		if (key < 0)
 			return;
 
-		// more accurate hit time for the ratings?
+		// Judge at the moment of the press, or else by the music
 		var lastTime:Float = Conductor.songPosition;
-		if (Conductor.songPosition >= 0)
+		if (time != null && !Math.isNaN(time))
+			Conductor.songPosition = PreciseInput.songTimeAt(time, playbackRate);
+		else if (Conductor.songPosition >= 0)
 			Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
 
 		// obtain notes that the player can hit
@@ -843,9 +835,8 @@ class EditorPlayState extends MusicBeatSubstate
 		}
 	}
 
-	private function onKeyRelease(event:KeyboardEvent):Void
+	private function onKeyRelease(eventKey:FlxKey, time:Float):Void
 	{
-		var eventKey:FlxKey = event.keyCode;
 		var key:Int = PlayState.getKeyFromEvent(keysArray, eventKey);
 		// trace('Pressed: ' + eventKey);
 
@@ -871,7 +862,7 @@ class EditorPlayState extends MusicBeatSubstate
 
 		var buttonCode:Int = (button.IDs[0].toString().startsWith('NOTE')) ? button.IDs[0] : button.IDs[1];
 		if (button.justPressed)
-			keyPressed(buttonCode);
+			keyPressed(buttonCode, button.pressTime);
 	}
 
 	private function onButtonRelease(button:TouchButton):Void
@@ -906,7 +897,7 @@ class EditorPlayState extends MusicBeatSubstate
 		if (Funkin.controls.controllerMode && pressArray.contains(true))
 			for (i in 0...pressArray.length)
 				if (pressArray[i])
-					keyPressed(i);
+					keyPressed(i, PreciseInput.gamepadPressTime(Controls.instance.gamepadBinds[keysArray[i]]));
 
 		// rewritten inputs???
 		if (notes.length > 0)
@@ -1110,6 +1101,7 @@ class EditorPlayState extends MusicBeatSubstate
 		FlxG.sound.music.play();
 		FlxG.sound.music.pitch = playbackRate;
 		Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
+		PreciseInput.stampSong();
 		PlayState.playVocals(vocals, FlxG.sound.music.time - vocalsOffset, playbackRate);
 		PlayState.playVocals(opponentVocals, FlxG.sound.music.time - opponentVocalsOffset, playbackRate);
 	}

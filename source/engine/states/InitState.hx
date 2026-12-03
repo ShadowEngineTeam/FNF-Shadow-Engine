@@ -56,6 +56,7 @@ class InitState extends FlxState
 			StoryMenuState.weekCompleted = FlxG.save.data.weekCompleted;
 
 		Controls.instance = new Controls();
+		backend.input.PreciseInput.init();
 		ClientPrefs.loadPrefs();
 		ClientPrefs.loadDefaultKeys();
 		Highscore.load();
