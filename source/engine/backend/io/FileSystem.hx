@@ -390,6 +390,10 @@ class FileSystem
 	@:allow(backend.io.File)
 	static function getCaseInsensitivePath(path:String):String
 	{
+		#if webassembly
+		// A stat from a pool thread waits for the main thread's next frame, so the listings answer instead
+		return getListedPath(path);
+		#else
 		if (SysFileSystem.exists(path))
 			return path;
 
@@ -426,6 +430,51 @@ class FileSystem
 		}
 
 		return current;
+		#end
+	}
+	#end
+
+	#if (webassembly && FEATURE_MODS)
+	// The working directory is set once in Main
+	static var workingDirectory:Null<String> = null;
+
+	/**
+	 * `path` matched against the cached listings: itself when it is cased right, the cased path when it is not,
+	 * or null when it is not there. Everything the game writes goes through backend.io, which clears them.
+	 */
+	static function getListedPath(path:String):Null<String>
+	{
+		if (workingDirectory == null)
+			workingDirectory = haxe.io.Path.removeTrailingSlashes(Sys.getCwd());
+
+		var current:String = path.charAt(0) == "/" ? "" : workingDirectory;
+		var exact:Bool = true;
+
+		for (part in path.split("/"))
+		{
+			if (part == "" || part == ".")
+				continue;
+
+			if (part == "..")
+			{
+				final slash:Int = current.lastIndexOf("/");
+				current = slash > 0 ? current.substr(0, slash) : "";
+				continue;
+			}
+
+			final entries:Null<Map<String, String>> = getDirEntries(current == "" ? "/" : current);
+			if (entries == null)
+				return null;
+
+			final found:Null<String> = entries.get(part.toLowerCase());
+			if (found == null)
+				return null;
+
+			exact = exact && found == part;
+			current += "/" + found;
+		}
+
+		return exact ? path : current;
 	}
 	#end
 }

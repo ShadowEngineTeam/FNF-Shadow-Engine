@@ -51,9 +51,7 @@ class File
 		#if (linux || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
-		if (actualPath == null)
-			actualPath = path;
-		if (SysFileSystem.exists(actualPath))
+		if (actualPath != null)
 			return SysFile.getContent(actualPath);
 		#else
 		if (SysFileSystem.exists(cwd(path)))
@@ -85,9 +83,7 @@ class File
 		#if (linux || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
-		if (actualPath == null)
-			actualPath = path;
-		if (SysFileSystem.exists(actualPath))
+		if (actualPath != null)
 			return SysFile.getBytes(actualPath);
 		#else
 		if (SysFileSystem.exists(cwd(path)))
