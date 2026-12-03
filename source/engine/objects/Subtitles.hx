@@ -14,6 +14,7 @@ class Subtitles extends FlxSpriteGroup
 	var background:FlxSprite;
 	var subtitlesData:Array<SubtitleEntry>;
 	var assignedSound:FlxSound;
+	var soundStarted:Bool = false;
 
 	// Whether each sung syllable was sung while the player was missing
 	var missedSyllables:Map<KaraokeSyllable, Bool> = [];
@@ -90,6 +91,17 @@ class Subtitles extends FlxSpriteGroup
 		if (assignedSound == null || subtitlesData == null)
 			return;
 
+		// A sound that was stopped or destroyed, like a skipped cutscene's, takes its lines with it
+		@:privateAccess
+		final paused:Bool = assignedSound._paused;
+		if (assignedSound.playing || paused)
+			soundStarted = true;
+		else if (soundStarted || !assignedSound.exists)
+		{
+			assignSubtitles(null, null);
+			return;
+		}
+
 		final time:Float = assignedSound.time;
 		final currentLines:Array<String> = [];
 		for (data in subtitlesData)
@@ -108,6 +120,7 @@ class Subtitles extends FlxSpriteGroup
 
 		subtitlesData = null;
 		assignedSound = null;
+		soundStarted = false;
 		missedSyllables.clear();
 		missing = false;
 
