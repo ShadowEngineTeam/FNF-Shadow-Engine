@@ -56,7 +56,7 @@ class RenderSettings
 
 		final table:Array<String> = [name.toLowerCase()];
 
-		for (fallback in #if windows ['d3d11', 'opengl', 'opengles'] #elseif (mac || ios) ['metal'] #else ['vulkan', 'opengl', 'opengles'] #end)
+		for (fallback in #if windows ['d3d11', 'vulkan', 'opengl', 'opengles'] #elseif (mac || ios) ['metal'] #else ['vulkan', 'opengl', 'opengles'] #end)
 			if (fallback != table[0] && !(fallback == 'd3d11' && table[0] == 'direct3d11'))
 				table.push(fallback);
 
