@@ -385,8 +385,11 @@ class LoadingState extends MusicBeatState
 			sounds.push({path: 'sounds', key: sound});
 		for (music in unique(musicToPrepare))
 			sounds.push({path: 'music', key: music});
+		// PlayState streams the song, so decoding it here would only cost time and memory
+		#if !lime_miniaudio
 		for (song in unique(songsToPrepare))
 			sounds.push({path: null, key: 'songs/$song'});
+		#end
 
 		final jsons:Array<String> = unique(jsonsToPrepare);
 		final charts:Array<String> = unique(chartsToPrepare);

@@ -1328,10 +1328,10 @@ class PlayState extends MusicBeatState
 		callOnScripts('onSkipDialogue', [dialogueCount]);
 
 	inline function findInst():Sound
-		return Song.findInst(SONG.song, SONG.variant, altInstrumental);
+		return Song.findInst(SONG.song, SONG.variant, altInstrumental, true);
 
 	inline function findVocals(?name:String):Sound
-		return Song.findVocals(SONG.song, SONG.variant, name);
+		return Song.findVocals(SONG.song, SONG.variant, name, true);
 
 	function startSong():Void
 	{
@@ -1411,8 +1411,8 @@ class PlayState extends MusicBeatState
 				vocals.pitch = playbackRate;
 
 				final oppVocals:Sound = findVocals(dad.vocalsFile) ?? findVocals('Opponent');
-				// Paths caches sounds, so the same file would be the same Sound playing twice
-				if (oppVocals != null && oppVocals != playerVocals) {
+				// The same file would play twice
+				if (oppVocals != null && !Paths.isSameSound(oppVocals, playerVocals)) {
 					opponentVocals.loadEmbedded(oppVocals);
 					opponentVocals.pitch = playbackRate;
 				}

@@ -178,7 +178,7 @@ class NoteOffsetState extends MusicBeatState
 		_lastControllerMode = true;
 
 		Conductor.bpm = 128.0;
-		Paths.loadSoundAsync('music', 'offsetSong', (song:Null<Sound>) ->
+		Paths.loadStreamedSoundAsync('music', 'offsetSong', (song:Null<Sound>) ->
 		{
 			if (song != null && !leaving)
 				FlxG.sound.playMusic(song, 1, true);

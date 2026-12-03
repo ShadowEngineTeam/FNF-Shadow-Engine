@@ -323,7 +323,7 @@ class FreeplayState extends MusicBeatState
 					final selected:Int = curSelected;
 					final request:Int = ++previewRequest;
 					previewLoading = selected;
-					Paths.loadSoundAsync(null, Paths.instKey(PlayState.SONG.song, Difficulty.getSongPrefix(curDifficulty, false)), (inst:Null<Sound>) ->
+					Paths.loadStreamedSoundAsync(null, Paths.instKey(PlayState.SONG.song, Difficulty.getSongPrefix(curDifficulty, false)), (inst:Null<Sound>) ->
 					{
 						if (request != previewRequest)
 							return;

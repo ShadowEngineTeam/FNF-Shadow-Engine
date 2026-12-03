@@ -174,25 +174,31 @@ class Song
 		return list;
 	}
 
-	public static function findInst(song:String, ?variant:String, ?altInstrumental:String):Null<Sound>
+	/**
+	 * @param stream Whether to decode it while it plays, see `Paths.streamSound()`.
+	 */
+	public static function findInst(song:String, ?variant:String, ?altInstrumental:String, stream:Bool = false):Null<Sound>
 	{
 		if (altInstrumental != null)
 		{
-			final snd:Null<Sound> = Paths.inst(song, altInstrumental);
+			final snd:Null<Sound> = Paths.inst(song, altInstrumental, stream);
 			if (snd != null)
 				return snd;
 		}
 
 		for (suffix in audioSuffixes(variant))
 		{
-			final snd:Null<Sound> = Paths.inst(song, suffix);
+			final snd:Null<Sound> = Paths.inst(song, suffix, stream);
 			if (snd != null)
 				return snd;
 		}
 		return null;
 	}
 
-	public static function findVocals(song:String, ?variant:String, ?name:String):Null<Sound>
+	/**
+	 * @param stream Whether to decode it while it plays, see `Paths.streamSound()`.
+	 */
+	public static function findVocals(song:String, ?variant:String, ?name:String, stream:Bool = false):Null<Sound>
 	{
 		if (name != null && name.length == 0)
 			return null;
@@ -200,7 +206,7 @@ class Song
 		for (suffix in audioSuffixes(variant))
 		{
 			final postfix:Null<String> = (name != null && suffix != null) ? '$name-$suffix' : (name ?? suffix);
-			final snd:Null<Sound> = Paths.voices(song, postfix);
+			final snd:Null<Sound> = Paths.voices(song, postfix, stream);
 			if (snd != null)
 				return snd;
 		}

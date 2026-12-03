@@ -622,20 +622,23 @@ class Paths
 		return sound(key + FlxG.random.int(min, max), library);
 	}
 
-	inline public static function music(key:String, ?library:String):Sound
+	/**
+	 * @param stream Whether to decode the music while it plays, see `streamSound()`. Pass false to cache it decoded.
+	 */
+	inline public static function music(key:String, ?library:String, stream:Bool = true):Sound
 	{
-		return returnSound('music', key, library);
+		return returnSound('music', key, library, stream);
 	}
 
-	inline public static function voices(song:String, postfix:String = null):Any
+	inline public static function voices(song:String, postfix:String = null, stream:Bool = false):Any
 	{
 		var songKey:String = 'songs/${formatToSongPath(song)}/Voices${postfix != null ? '-$postfix' : ''}';
-		return returnSound(null, songKey);
+		return returnSound(null, songKey, null, stream);
 	}
 
-	inline public static function inst(song:String, postfix:String = null):Sound
+	inline public static function inst(song:String, postfix:String = null, stream:Bool = false):Sound
 	{
-		return returnSound(null, instKey(song, postfix));
+		return returnSound(null, instKey(song, postfix), null, stream);
 	}
 
 	inline public static function instKey(song:String, postfix:String = null):String
@@ -643,8 +646,11 @@ class Paths
 		return 'songs/${formatToSongPath(song)}/Inst${postfix != null ? '-$postfix' : ''}';
 	}
 
-	public static function returnSound(path:Null<String>, key:String, ?library:String):Sound
+	public static function returnSound(path:Null<String>, key:String, ?library:String, stream:Bool = false):Sound
 	{
+		if (stream)
+			return streamSound(path, key, library);
+
 		#if FEATURE_MODS
 		var modLibPath:String = '';
 		if (library != null)
@@ -686,6 +692,84 @@ class Paths
 		}
 
 		return null;
+	}
+
+	/**
+	 * Gets a sound that is decoded while it plays instead of all at once, so it is ready right away and holds only
+	 * its compressed data. A decoded copy is used instead when one is cached already.
+	 *
+	 * A streamed sound is not cached: it plays from one place at a time, and the `FlxSound` playing it closes it
+	 * when it is done with it. Its `url` is the file it streams from.
+	 */
+	public static function streamSound(path:Null<String>, key:String, ?library:String):Null<Sound>
+	{
+		#if lime_miniaudio
+		final found:Null<{key:String, file:String, mod:Bool}> = findSoundFile(path, key, library);
+		if (found == null)
+			return null;
+
+		if (currentTrackedSounds.exists(found.key))
+			return cacheSound(found.key, currentTrackedSounds.get(found.key));
+
+		var sound:Null<Sound> = null;
+		try
+		{
+			if (found.mod)
+				sound = Sound.fromFile(found.file, true);
+			else
+			{
+				final bytes:Null<haxe.io.Bytes> = File.getBytes(found.file);
+				final buffer:Null<lime.media.AudioBuffer> = bytes != null ? lime.media.AudioBuffer.fromBytes(bytes, true) : null;
+				if (buffer != null)
+					sound = Sound.fromAudioBuffer(buffer);
+			}
+		}
+		catch (e:Dynamic)
+			trace('ERROR! fail on streaming sound ${found.file}: $e');
+
+		if (sound != null)
+			@:privateAccess sound.url = found.file;
+		return sound;
+		#else
+		return returnSound(path, key, library);
+		#end
+	}
+
+	/**
+	 * Gets a sound to play, streamed when miniaudio can stream it, and otherwise decoded on the thread pool like
+	 * `loadSoundAsync()`.
+	 * @param callback Runs on the main thread with the sound, or null if there is none. Right away unless it has to
+	 * be downloaded or decoded first.
+	 */
+	public static function loadStreamedSoundAsync(path:Null<String>, key:String, callback:Null<Sound>->Void, ?library:String):Void
+	{
+		#if lime_miniaudio
+		#if ON_DEMAND_ASSETS
+		final found:Null<{key:String, file:String, mod:Bool}> = findSoundFile(path, key, library);
+		if (found != null && !found.mod && WebAssets.needsDownload(found.file))
+		{
+			WebAssets.download(found.file, () ->
+			{
+				final sound:Null<Sound> = streamSound(path, key, library);
+				// The sound holds the bytes now
+				WebAssets.release(found.file);
+				callback(sound);
+			});
+			return;
+		}
+		#end
+		callback(streamSound(path, key, library));
+		#else
+		loadSoundAsync(path, key, callback, library);
+		#end
+	}
+
+	/**
+	 * Whether `a` and `b` play the same file: the same cached sound, or streamed from the same file.
+	 */
+	public static function isSameSound(a:Null<Sound>, b:Null<Sound>):Bool
+	{
+		return a == b || (a != null && b != null && a.url != null && a.url == b.url);
 	}
 
 	/**

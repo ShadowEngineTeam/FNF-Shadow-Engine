@@ -122,9 +122,12 @@ class OptionsState extends MusicBeatState
 		addTouchPad("UP_DOWN", #if android "A_B_X_Y" #else "A_B_C" #end);
 		#end
 
+		// Streamed music needs no wait
+		#if !lime_miniaudio
 		for (i in VisualsUISubState.pauseMusics)
 			if (i.toLowerCase() != "none")
 				Paths.loadSoundAsync('music', Paths.formatToSongPath(i), _ -> {});
+		#end
 
 		super.create();
 	}

@@ -234,13 +234,15 @@ class PauseSubState extends MusicBeatSubstate
 	}
 
 	/**
-	 * Loads the pause music in the background, so the first pause doesn't wait for it.
+	 * Loads the pause music in the background, so the first pause doesn't wait for it. Streamed music needs no wait.
 	 */
 	public static function preloadMusic():Void
 	{
+		#if !lime_miniaudio
 		final pauseSong:Null<String> = getPauseSong();
 		if (pauseSong != null)
 			Paths.loadSoundAsync('music', pauseSong, _ -> {});
+		#end
 	}
 
 	var holdTime:Float = 0;

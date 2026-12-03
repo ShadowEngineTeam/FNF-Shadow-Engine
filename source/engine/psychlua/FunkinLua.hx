@@ -916,7 +916,7 @@ class FunkinLua
 			Paths.image(name);
 		});
 		set("precacheSound", Paths.sound);
-		set("precacheMusic", Paths.music);
+		set("precacheMusic", (name:String) -> Paths.music(name, null, false));
 
 		set("cameraShake", function(camera:String, intensity:Float, duration:Float)
 		{

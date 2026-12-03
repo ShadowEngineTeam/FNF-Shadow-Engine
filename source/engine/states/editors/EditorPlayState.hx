@@ -439,13 +439,14 @@ class EditorPlayState extends MusicBeatSubstate
 		{
 			if (songData.needsVoices)
 			{
-				final playerVocals:Sound = Song.findVocals(songData.song, songData.variant, boyfriendVocals) ?? Song.findVocals(songData.song, songData.variant, 'Player')
-					?? Song.findVocals(songData.song, songData.variant);
+				final playerVocals:Sound = Song.findVocals(songData.song, songData.variant, boyfriendVocals, true)
+					?? Song.findVocals(songData.song, songData.variant, 'Player', true) ?? Song.findVocals(songData.song, songData.variant, null, true);
 				vocals.loadEmbedded(playerVocals);
 
-				// Paths caches sounds, so the same file would be the same Sound playing twice
-				final oppVocals:Sound = Song.findVocals(songData.song, songData.variant, dadVocals) ?? Song.findVocals(songData.song, songData.variant, 'Opponent');
-				if (oppVocals != null && oppVocals != playerVocals)
+				// The same file would play twice
+				final oppVocals:Sound = Song.findVocals(songData.song, songData.variant, dadVocals, true)
+					?? Song.findVocals(songData.song, songData.variant, 'Opponent', true);
+				if (oppVocals != null && !Paths.isSameSound(oppVocals, playerVocals))
 					opponentVocals.loadEmbedded(oppVocals);
 			}
 		}
@@ -460,7 +461,7 @@ class EditorPlayState extends MusicBeatSubstate
 		FlxG.sound.list.add(vocals);
 		FlxG.sound.list.add(opponentVocals);
 
-		inst = new FlxSound().loadEmbedded(Song.findInst(songData.song, songData.variant));
+		inst = new FlxSound().loadEmbedded(Song.findInst(songData.song, songData.variant, null, true));
 		FlxG.sound.list.add(inst);
 		FlxG.sound.music.volume = 0;
 
