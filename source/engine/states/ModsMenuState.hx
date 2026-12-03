@@ -964,6 +964,11 @@ class ModsMenuState extends MusicBeatState
 
 		var path:String = #if mobile Sys.getCwd() + #end 'modsList.txt';
 		File.saveContent(path, fileStr);
+
+		#if (sys && !webassembly)
+		if (ClientPrefs.data.shaders)
+			shaders.ShaderPrecompiler.compileAll();
+		#end
 	}
 }
 

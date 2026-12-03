@@ -65,12 +65,63 @@ class ApplicationMain
 		loadEnvTable();
 		#end
 
-		#if android
-		lime.system.System.setHint('ANDROID_DRAW_SCALE', (sys.FileSystem.exists(lime.system.System.applicationStorageDirectory + 'scaleSize.txt') ? sys.io.File.getContent(lime.system.System.applicationStorageDirectory + 'scaleSize.txt') : "1"));
+		#if (native && !webassembly)
+		applyRenderSettings();
 		#end
 
 		create(null);
 	}
+
+	#if (native && !webassembly)
+	/**
+	 * Applies the Renderer and Render Scale options, which have to be set before the window is made.
+	 */
+	static function applyRenderSettings():Void
+	{
+		final storage:String = lime.system.System.applicationStorageDirectory;
+
+		var renderers:String = readSetting(storage + 'renderer.txt');
+
+		#if android
+		// Vulkan on MediaTek chips is unreliable, so Auto starts with OpenGL ES there
+		if (renderers == null)
+		{
+			final soc:String = (android.os.Build.SOC_MANUFACTURER ?? '').toLowerCase();
+			final hardware:String = (android.os.Build.HARDWARE ?? '').toLowerCase();
+
+			if (soc.length > 0 ? StringTools.startsWith(soc, 'mediatek') : StringTools.startsWith(hardware, 'mt'))
+				renderers = 'opengles,vulkan,software';
+		}
+		#end
+
+		if (renderers != null)
+			lime.system.System.setHint('LIME_BGFX_RENDERER', renderers);
+
+		#if mobile
+		final scale:String = readSetting(storage + 'scaleSize.txt');
+
+		if (scale != null)
+			lime.system.System.setHint(#if android 'ANDROID_RENDER_SCALE' #else 'IOS_RENDER_SCALE' #end, scale);
+		#end
+	}
+
+	static function readSetting(path:String):Null<String>
+	{
+		try
+		{
+			if (sys.FileSystem.exists(path))
+			{
+				final value:String = StringTools.trim(sys.io.File.getContent(path));
+
+				if (value.length > 0)
+					return value;
+			}
+		}
+		catch (e:Dynamic) {}
+
+		return null;
+	}
+	#end
 
 	#if mobile
 	/**

@@ -104,8 +104,14 @@ import states.TitleState;
 	public var popUpRating:Bool = true;
 	#if native
 	public var vsync:Bool = false;
+	#if !webassembly
+	public var renderer:String = 'Auto';
+	#end
+	#if desktop
+	public var lowLatency:String = 'Off';
+	#end
 	#if mobile
-	public var downscaleGame:Bool = false;
+	public var renderScale:String = 'Native';
 	#end
 	#end
 	public var showNoteTiming:Bool = false;

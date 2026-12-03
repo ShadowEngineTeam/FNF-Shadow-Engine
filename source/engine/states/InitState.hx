@@ -83,6 +83,15 @@ class InitState extends FlxState
 		FlxG.stage.application.window.setVSyncMode(ClientPrefs.data.vsync ? WindowVSyncMode.ON : WindowVSyncMode.OFF);
 		#end
 
+		#if desktop
+		backend.RenderSettings.applyLowLatency();
+		#end
+
+		#if (sys && !webassembly)
+		if (ClientPrefs.data.shaders)
+			shaders.ShaderPrecompiler.compileAll();
+		#end
+
 
 		TitleState.showIntro = true;
 		var nextState:Class<FlxState> = FlxG.save.data.flashing == null && !FlashingState.leftState ? FlashingState : TitleState;

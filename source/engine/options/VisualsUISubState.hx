@@ -110,10 +110,27 @@ class VisualsUISubState extends BaseOptionsMenu
 		option.onChange = onChangeVSync;
 		addOption(option);
 
+		#if !webassembly
+		var option:Option = new Option('Renderer', 'Which graphics API the game draws with. Auto picks the best one for this device.\n(Must restart the game to have an effect)',
+			'renderer', 'string', backend.RenderSettings.getRendererNames());
+		option.onChange = backend.RenderSettings.saveRenderer;
+		addOption(option);
+		#end
+
+		#if desktop
+		if (backend.RenderSettings.supportsLowLatency())
+		{
+			var option:Option = new Option('Low Latency',
+				'NVIDIA Reflex: keeps the CPU and GPU in step to cut input latency. Boost also keeps the GPU clocks high.', 'lowLatency', 'string',
+				backend.RenderSettings.LOW_LATENCY_MODES);
+			option.onChange = backend.RenderSettings.applyLowLatency;
+			addOption(option);
+		}
+		#end
+
 		#if mobile
-		var option:Option = new Option('Downscale Game',
-			'If checked, Renders the game at a lower resolution (near 0.67x) for better performance.' #if android + '\n(Must restart the game to have an effect)' #end,
-			'downscaleGame', 'bool');
+		var option:Option = new Option('Render Scale', 'How much the resolution the game renders at is lowered, for better performance.', 'renderScale',
+			'string', mobile.backend.RenderScale.LEVELS);
 		option.onChange = mobile.backend.RenderScale.save;
 		addOption(option);
 		#end

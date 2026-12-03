@@ -3,13 +3,13 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "6d5cf2795a5ab8ab03c79fe6b6d8d75d582e73aa",
+      "ref": "0aad2375a01ccfbc6887bd285cd2f5ce9749886c",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
       "name": "openfl",
       "type": "git",
-      "ref": "e43841a0987940085e931000fb2d912a42aa7146",
+      "ref": "0d716a1da99314293911aa0b4621c9ac816bb9e5",
       "url": "https://github.com/ShadowEngineTeam/openfl"
     },
     {

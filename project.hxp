@@ -218,6 +218,7 @@ class Project extends HXProject
 		{
 			window.fullscreen = false;
 			window.resizable = true;
+			window.allowHighDPI = true;
 		}
 		else if (isMobile())
 		{
