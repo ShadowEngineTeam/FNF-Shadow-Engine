@@ -1,6 +1,7 @@
 package psychlua;
 
 import flixel.sound.FlxSound;
+import backend.audio.SoundEffects;
 
 class SoundFunctions
 {
@@ -170,5 +171,48 @@ class SoundFunctions
 				}
 			}
 		});
+
+		// Live effects, see backend.audio.SoundEffects for the filter types and their arguments
+		funk.set("addSoundFilter", function(tag:String, name:String, type:String, ?a:Float, ?b:Float, ?c:Float):Bool
+		{
+			return SoundEffects.addFilter(getSound(game, tag), name, type, a, b, c);
+		});
+		funk.set("setSoundFilter", function(tag:String, name:String, property:String, value:Float):Bool
+		{
+			return SoundEffects.setFilter(getSound(game, tag), name, property, value);
+		});
+		funk.set("getSoundFilter", function(tag:String, name:String, property:String):Float
+		{
+			return SoundEffects.getFilterProperty(getSound(game, tag), name, property);
+		});
+		funk.set("removeSoundFilter", function(tag:String, ?name:String):Void
+		{
+			SoundEffects.removeFilter(getSound(game, tag), name);
+		});
+		funk.set("getSoundPeak", function(tag:String, channel:Int = -1):Float
+		{
+			return SoundEffects.getPeak(getSound(game, tag), channel);
+		});
+	}
+
+	/**
+	 * The sound tagged `tag`, or the music for an empty tag, `music` or `inst`, and the song's vocals for `vocals` and
+	 * `opponentVocals`.
+	 */
+	static function getSound(game:Dynamic, tag:String):Null<FlxSound>
+	{
+		if (tag == null || tag.length == 0)
+			return FlxG.sound.music;
+
+		final sounds:Null<Map<String, FlxSound>> = game != null ? game.modchartSounds : null;
+		if (sounds != null && sounds.exists(tag))
+			return sounds.get(tag);
+
+		return switch (tag)
+		{
+			case 'music' | 'inst': FlxG.sound.music;
+			case 'vocals' | 'opponentVocals' if (game != null): Reflect.getProperty(game, tag);
+			default: null;
+		}
 	}
 }

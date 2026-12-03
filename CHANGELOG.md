@@ -42,6 +42,7 @@
 - Songs are judged and drawn behind the audio device's buffer
 - Songs and music stream while they play instead of being decoded whole, so they start at once and use less memory
 - Mod icons can be animated GIF or WebP (`pack.gif`, `pack.webp`)
+- Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
 - Fixed doubled vocals and stacked song sync threads
 - Fixed vocals playing after leaving PlayState
 - Fixed a crash on ghost-tap misses
