@@ -263,6 +263,9 @@ class Project extends HXProject
 		setHaxedef("HXCPP_PCRE_JIT");
 		if (isLinux())
 			setHaxedef("HXCPP_PTHREAD_FAST_TLS");
+		// hxcpp's mimalloc keeps freed memory until a full collection, too much for a 32-bit address space
+		if (isLinux() && isLinux32())
+			setHaxedef("HXCPP_NO_MIMALLOC");
 
 		if (isFinal())
 		{
@@ -740,6 +743,17 @@ class Project extends HXProject
 
 	inline function isLinux():Bool
 		return target == Platform.LINUX;
+
+	// Like lime: -32 or -armv7 pick 32-bit, -64 or -arm64 64-bit, and otherwise the host's architecture
+	function isLinux32():Bool
+	{
+		if (targetFlags.exists("32") || targetFlags.exists("x86_32") || targetFlags.exists("armv7")
+			|| defines.exists("HXCPP_M32") || defines.exists("HXCPP_ARMV7"))
+			return true;
+		if (targetFlags.exists("64") || targetFlags.exists("arm64") || defines.exists("HXCPP_M64") || defines.exists("HXCPP_ARM64"))
+			return false;
+		return System.hostArchitecture == HostArchitecture.X86 || System.hostArchitecture == HostArchitecture.ARMV7;
+	}
 
 	inline function isAndroid():Bool
 		return target == Platform.ANDROID;
