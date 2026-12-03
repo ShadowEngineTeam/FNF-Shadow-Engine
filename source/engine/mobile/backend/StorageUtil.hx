@@ -8,7 +8,14 @@ class StorageUtil
 {
 	#if sys
 	public static function getStorageDirectory():String
-		return #if mobile haxe.io.Path.addTrailingSlash(#if android getAndroidStorageDirectory() #elseif ios lime.system.System.documentsDirectory #else lime.system.System.applicationStorageDirectory #end) #else Sys.getCwd() #end;
+		return #if mobile haxe.io.Path.addTrailingSlash(#if android getAndroidStorageDirectory() #elseif ios lime.system.System.documentsDirectory #else lime.system.System.applicationStorageDirectory #end) #elseif webassembly WEB_STORAGE_DIRECTORY #else Sys.getCwd() #end;
+
+	#if webassembly
+	/**
+	 * Kept in IndexedDB by the page, as `lime-web-persist` in project.hxp
+	 */
+	public static inline final WEB_STORAGE_DIRECTORY:String = '/home/web_user/';
+	#end
 
 	#if android
 	private static function getAndroidStorageDirectory():String
