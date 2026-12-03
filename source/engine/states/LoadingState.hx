@@ -307,6 +307,33 @@ class LoadingState extends MusicBeatState
 			preloadCharacter(song.gameOverChar);
 		#end
 
+		// Characters the stage's scripts make: a list, or the ones each of the song's characters brings
+		final stageCharacters:Dynamic = stageData?.preload?.characters;
+		if (stageCharacters != null)
+		{
+			final extra:Array<String> = [];
+			function addAll(value:Dynamic):Void
+			{
+				if (value is String)
+					extra.push(value);
+				else if (value is Array)
+					for (name in (value : Array<Dynamic>))
+						if (name is String)
+							extra.push(name);
+			}
+
+			if (stageCharacters is Array)
+				addAll(stageCharacters);
+			else
+				for (char in [player1, player2, gfVersion])
+					if (char != null)
+						addAll(Reflect.field(stageCharacters, char));
+
+			for (char in unique(extra))
+				if (char != player1 && char != player2 && char != gfVersion)
+					preloadCharacter(char);
+		}
+
 		if (!dontPreloadDefaultVoices && needsVoices)
 			songsToPrepare.push(prefixVocals);
 
@@ -672,6 +699,25 @@ class LoadingState extends MusicBeatState
 
 			for (image in images)
 				prepareCharacterImage(image);
+
+			// Images the character's script loads itself, like Nene's speaker, are only downloaded when asked for
+			#if ON_DEMAND_ASSETS
+			for (ext in ['hx', 'lua'])
+			{
+				final script:String = Paths.getPath('characters/$char.$ext', TEXT, null, true);
+				if (!FileSystem.exists(script))
+					continue;
+
+				final paths:EReg = ~/["'](characters\/[^"'\n]+)["']/g;
+				var content:String = File.getContent(script) ?? '';
+				while (paths.match(content))
+				{
+					prepareCharacterImage(paths.matched(1));
+					content = paths.matchedRight();
+				}
+			}
+			#end
+
 			if (prefixVocals != null && character.vocals_file != null)
 			{
 				songsToPrepare.push(prefixVocals + "-" + character.vocals_file + Difficulty.getSongPrefix());
