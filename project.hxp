@@ -252,6 +252,10 @@ class Project extends HXProject
 		if (wasmPthreads)
 			setHaxedef("HXCPP_WASM_PTHREAD_POOL_SIZE", defines.exists("HXCPP_WASM_PTHREAD_POOL_SIZE") ? Std.string(defines.get("HXCPP_WASM_PTHREAD_POOL_SIZE")) : "8");
 
+		// The web keeps this folder in IndexedDB, the game runs from it so mods and modsList.txt stay between visits
+		if (isWeb())
+			setHaxedef("lime-web-persist", "/home/web_user");
+
 		if (FEATURE_FUNKIN_CONTENT.isEnabled())
 			FEATURE_HSCRIPT.integrate(true);
 

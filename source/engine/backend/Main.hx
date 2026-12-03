@@ -25,6 +25,11 @@ class Main extends Sprite
 
 	public function new():Void
 	{
+		// Kept in IndexedDB by the page (lime-web-persist in project.hxp)
+		#if webassembly
+		Sys.setCwd('/home/web_user');
+		#end
+
 		backend.CrashHandler.init();
 		backend.TaskHandler.initialize();
 
