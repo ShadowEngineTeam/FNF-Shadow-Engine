@@ -10,6 +10,7 @@
 - Added an Unlocked Framerate option (desktop and Android)
 - Updated hxluau to Luau 0.748 and libffi 3.8.2
 - Switched hxcpp's GC to the generational one
+- Linux uses mimalloc, except on 32-bit
 - Added new Tracy profiler calls
 - Base Game synced with Funkin (stages, cutscenes, deaths, dialogue, Erect tempo changes, re-charts and more)
 - Base Game textures re-encoded as BC7 and ASTC
@@ -18,7 +19,7 @@
 - Added Subtitles and Naughtyness options
 - Missed notes turn the karaoke subtitles red until the next hit
 - Characters singing alongside the player hold their miss poses as long as the player does
-- Added Vibration, Menu Vibration and Note Vibration options and `HapticUtil`
+- Added Vibration, Menu Vibration and Note Vibration options and `HapticUtil`, which also rumble gamepads
 - Reworked the game over: it uses the playing character when it has death animations, and characters can set its camera offset and zoom with `gameover`
 - Added fakeout deaths and the `onGameOverStart`, `onGameOverMusicStart` and `onGameOverConfirm` script calls
 - GF and Nene react to combos and drops
@@ -36,6 +37,11 @@
 - Chart editor waveforms read F32 audio
 - Scripts' `FileSystem` and `File` are the engine's `backend.io` ones
 - Image paths and directory listings are cached, so assets resolve faster
+- Keys, gamepad buttons and touches are handled the moment they happen and judged at their exact time, not the frame's
+- The hit window is checked at the time of the press, so low framerates no longer drop early hits or allow very late ones
+- Songs are judged and drawn behind the audio device's buffer
+- Songs and music stream while they play instead of being decoded whole, so they start at once and use less memory
+- Mod icons can be animated GIF or WebP (`pack.gif`, `pack.webp`)
 - Fixed doubled vocals and stacked song sync threads
 - Fixed vocals playing after leaving PlayState
 - Fixed a crash on ghost-tap misses
