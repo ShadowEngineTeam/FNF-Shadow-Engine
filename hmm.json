@@ -9,7 +9,7 @@
     {
       "name": "openfl",
       "type": "git",
-      "ref": "1aab5a8565e997d02ffe3eb814efb8c6e3a01329",
+      "ref": "e43841a0987940085e931000fb2d912a42aa7146",
       "url": "https://github.com/ShadowEngineTeam/openfl"
     },
     {
@@ -27,7 +27,7 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "2732ee9660e1877e106b4eff5a4ed46e055d2124",
+      "ref": "f7e6b9ad63a267ceb50d1a9afacf17343e959636",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
