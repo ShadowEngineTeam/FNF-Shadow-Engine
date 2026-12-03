@@ -20,12 +20,12 @@ import states.TitleState;
 	public var useExternalStorage:Bool = false;
 	#end
 	public var hitboxType:String = "Gradient";
-	#if FEATURE_HAPTICS
+	// end of Mobile and Mobile Controls Releated
+
+	// The device vibrates on mobile, and a gamepad rumbles while it is being played with
 	public var vibration:Bool = true;
 	public var menuVibration:Bool = true;
 	public var noteVibration:Bool = true;
-	#end
-	// end of Mobile and Mobile Controls Releated
 
 	public var downScroll:Bool = false;
 	public var middleScroll:Bool = false;

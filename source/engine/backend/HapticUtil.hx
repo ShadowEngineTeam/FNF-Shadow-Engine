@@ -40,11 +40,13 @@ class HapticUtil
 	public static function vibrate(period:Float = DEFAULT_VIBRATION_PERIOD, duration:Float = DEFAULT_VIBRATION_DURATION,
 			amplitude:Float = DEFAULT_VIBRATION_AMPLITUDE, sharpness:Float = DEFAULT_VIBRATION_SHARPNESS, type:VibrationType = GAMEPLAY):Void
 	{
-		#if FEATURE_HAPTICS
 		if (!isEnabled(type))
 			return;
 
 		final amplitudeValue:Float = Math.max(0, Math.min(MAX_VIBRATION_AMPLITUDE, amplitude));
+		rumbleGamepads(duration, amplitudeValue, sharpness);
+
+		#if FEATURE_HAPTICS
 
 		if (period > 0)
 		{
@@ -67,6 +69,21 @@ class HapticUtil
 			Haptic.vibrateOneShot(duration, amplitudeValue, sharpness);
 		}
 		#end
+	}
+
+	/**
+	 * Rumbles the gamepads while one is being played with, for `duration` seconds. The low frequency motor follows
+	 * `amplitude`, and the high frequency one is scaled by `sharpness` too.
+	 */
+	static function rumbleGamepads(duration:Float, amplitude:Float, sharpness:Float):Void
+	{
+		if (Controls.instance == null || !Controls.instance.controllerMode || amplitude <= 0)
+			return;
+
+		final milliseconds:Int = Math.ceil(duration * 1000);
+		final high:Float = amplitude * Math.max(0, Math.min(1, sharpness));
+		for (gamepad in FlxG.gamepads.getActiveGamepads())
+			gamepad.rumble(amplitude, high, milliseconds);
 	}
 
 	/**
@@ -108,16 +125,12 @@ class HapticUtil
 	 */
 	public static function isEnabled(type:VibrationType):Bool
 	{
-		#if FEATURE_HAPTICS
 		return switch (type)
 		{
 			case MENU: ClientPrefs.data.menuVibration;
 			case NOTES: ClientPrefs.data.noteVibration;
 			default: ClientPrefs.data.vibration;
 		}
-		#else
-		return false;
-		#end
 	}
 
 	static function get_hapticsAvailable():Bool
