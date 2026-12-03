@@ -82,7 +82,7 @@ class EditorPlayState extends MusicBeatSubstate
 		this.playbackRate = playbackRate;
 		this.startPos = Conductor.songPosition;
 
-		Conductor.offset = Song.getInstrumentalOffset(PlayState.SONG);
+		Conductor.offset = Song.getInstrumentalOffset(PlayState.SONG) - Conductor.getOutputLatency();
 		vocalsOffset = Song.getVocalOffset(PlayState.SONG, PlayState.SONG.player1);
 		opponentVocalsOffset = Song.getVocalOffset(PlayState.SONG, PlayState.SONG.player2);
 

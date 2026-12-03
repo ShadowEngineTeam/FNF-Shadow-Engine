@@ -20,6 +20,19 @@ class Conductor
 	public static var songPosition:Float = 0;
 	public static var offset:Float = 0;
 
+	/**
+	 * How far behind the music's position the sound is heard, in milliseconds, from the audio device's buffer.
+	 */
+	public static function getOutputLatency():Float
+	{
+		#if lime_miniaudio
+		final engine:Null<lime.media.miniaudio.MAEngine> = lime.media.AudioManager.engine;
+		return engine != null ? engine.get_latency() : 0;
+		#else
+		return 0;
+		#end
+	}
+
 	// public static var safeFrames:Int = 10;
 	public static var safeZoneOffset:Float = 0; // is calculated in create(), is safeFrames in milliseconds
 

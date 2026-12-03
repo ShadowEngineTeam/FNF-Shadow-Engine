@@ -1392,7 +1392,8 @@ class PlayState extends MusicBeatState
 		}
 
 		Conductor.bpm = SONG.bpm;
-		Conductor.offset = Song.getInstrumentalOffset(SONG, altInstrumental);
+		// The song is heard after the device's buffer plays out, so it is judged and drawn that far behind the music
+		Conductor.offset = Song.getInstrumentalOffset(SONG, altInstrumental) - Conductor.getOutputLatency();
 		vocalsOffset = Song.getVocalOffset(SONG, SONG.player1, altInstrumental);
 		opponentVocalsOffset = Song.getVocalOffset(SONG, SONG.player2, altInstrumental);
 
