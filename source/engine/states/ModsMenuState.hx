@@ -785,12 +785,14 @@ class ModsMenuState extends MusicBeatState
 		}
 		updateItemPositions();
 
-		icon.loadGraphic(curMod.icon.graphic, true, 150, 150);
+		icon.loadGraphic(curMod.icon.graphic, true, curMod.iconFrameWidth, curMod.iconFrameHeight);
 		icon.antialiasing = curMod.icon.antialiasing;
+		icon.setGraphicSize(150, 150);
+		icon.updateHitbox();
 
 		if (curMod.totalFrames > 0)
 		{
-			icon.animation.add("icon", [for (i in 0...curMod.totalFrames) i], curMod.iconFps);
+			icon.animation.add("icon", curMod.iconFrames, curMod.iconFrameRate);
 			icon.animation.play("icon");
 			icon.animation.curAnim.curFrame = curMod.icon.animation.curAnim.curFrame;
 		}
@@ -971,6 +973,10 @@ class ModItem extends FlxSpriteGroup
 	public var icon:FlxSprite;
 	public var text:FlxText;
 	public var totalFrames:Int = 0;
+	public var iconFrameWidth:Int = 150;
+	public var iconFrameHeight:Int = 150;
+	public var iconFrames:Array<Int> = [];
+	public var iconFrameRate:Float = 10;
 
 	// options
 	public var name:String = 'Unknown Mod';
@@ -1022,22 +1028,44 @@ class ModItem extends FlxSpriteGroup
 		add(text);
 
 		var isPixel = false;
-		var bmp = Paths.cacheBitmap(Paths.mods('$folder/pack.png'));
+		var bmp:Null<FlxGraphic> = null;
+		var animated:Null<AnimatedIcon> = null;
+		#if lime_cffi
+		for (name in ['pack', 'pack-pixel'])
+		{
+			animated = loadAnimatedIcon(Paths.mods('$folder/$name.gif'), GIF) ?? loadAnimatedIcon(Paths.mods('$folder/$name.webp'), WEBP);
+			if (animated != null)
+			{
+				isPixel = name == 'pack-pixel';
+				bmp = animated.graphic;
+				break;
+			}
+		}
+		#end
 		if (bmp == null)
 		{
-			bmp = Paths.cacheBitmap(Paths.mods('$folder/pack-pixel.png'));
-			isPixel = true;
+			bmp = Paths.cacheBitmap(Paths.mods('$folder/pack.png'));
+			if (bmp == null)
+			{
+				bmp = Paths.cacheBitmap(Paths.mods('$folder/pack-pixel.png'));
+				isPixel = true;
+			}
+		}
+		if (animated != null)
+		{
+			iconFrameWidth = animated.width;
+			iconFrameHeight = animated.height;
 		}
 
 		if (bmp != null)
 		{
-			icon.loadGraphic(bmp, true, 150, 150);
+			icon.loadGraphic(bmp, true, iconFrameWidth, iconFrameHeight);
 			if (isPixel)
 				icon.antialiasing = false;
 		}
 		else
 			icon.loadGraphic(Paths.image('unknownMod'), true, 150, 150);
-		icon.scale.set(0.5, 0.5);
+		icon.setGraphicSize(75, 75);
 		icon.updateHitbox();
 
 		this.name = folder;
@@ -1058,15 +1086,122 @@ class ModItem extends FlxSpriteGroup
 		}
 		text.text = this.name;
 
-		if (bmp != null)
+		if (animated != null)
+		{
+			totalFrames = animated.frameCount;
+			iconFrames = animated.frames;
+			iconFrameRate = animated.frameRate;
+		}
+		else if (bmp != null)
 		{
 			totalFrames = Math.floor(bmp.width / 150) * Math.floor(bmp.height / 150);
-			icon.animation.add("icon", [for (i in 0...totalFrames) i], iconFps);
+			iconFrames = [for (i in 0...totalFrames) i];
+			iconFrameRate = iconFps;
+		}
+		if (totalFrames > 0)
+		{
+			icon.animation.add("icon", iconFrames, iconFrameRate);
 			icon.animation.play("icon");
 		}
 		selectBg.scale.set(width + 5, height + 5);
 		selectBg.updateHitbox();
 	}
+
+	#if lime_cffi
+	// Frames past these are left out, so the sheet stays within what every GPU takes
+	static inline final MAX_ICON_FRAMES:Int = 512;
+	static inline final MAX_ICON_SHEET_SIZE:Int = 4096;
+
+	/**
+	 * Decodes an animated GIF or WebP into one sprite sheet. flixel plays every frame for as long as the others, so
+	 * frames are repeated on a shared time step to keep each one's own delay.
+	 */
+	static function loadAnimatedIcon(file:String, type:lime.graphics.AnimationDecoderType):Null<AnimatedIcon>
+	{
+		if (!FileSystem.exists(file))
+			return null;
+
+		final bytes:Null<haxe.io.Bytes> = File.getBytes(file);
+		final decoder:Null<lime.graphics.AnimationDecoder> = bytes != null ? lime.graphics.AnimationDecoder.fromBytes(bytes, type) : null;
+		if (decoder == null)
+			return null;
+
+		final images:Array<lime.graphics.Image> = [];
+		final durations:Array<Int> = [];
+		while (decoder.getStatus() == OK && images.length < MAX_ICON_FRAMES)
+		{
+			final frame:Null<lime.graphics.AnimationDecoderFrame> = decoder.getFrame();
+			if (frame == null || frame.buffer == null || frame.buffer.width <= 0 || frame.buffer.height <= 0)
+				break;
+
+			images.push(new lime.graphics.Image(frame.buffer));
+			// Browsers play delays this short as 100ms too
+			durations.push(frame.duration > 10 ? frame.duration : 100);
+		}
+		if (images.length == 0)
+			return null;
+
+		final width:Int = images[0].width;
+		final height:Int = images[0].height;
+		if (width > MAX_ICON_SHEET_SIZE || height > MAX_ICON_SHEET_SIZE)
+			return null;
+
+		final columns:Int = Std.int(Math.min(images.length, Math.floor(MAX_ICON_SHEET_SIZE / width)));
+		final maxRows:Int = Math.floor(MAX_ICON_SHEET_SIZE / height);
+		final frameCount:Int = Std.int(Math.min(images.length, columns * maxRows));
+		final rows:Int = Math.ceil(frameCount / columns);
+
+		final sheet:lime.graphics.Image = new lime.graphics.Image(null, 0, 0, columns * width, rows * height, 0x00000000);
+		final source:lime.math.Rectangle = new lime.math.Rectangle(0, 0, width, height);
+		final destination:lime.math.Vector2 = new lime.math.Vector2();
+		for (i in 0...frameCount)
+		{
+			destination.setTo((i % columns) * width, Math.floor(i / columns) * height);
+			sheet.copyPixels(images[i], source, destination);
+		}
+
+		var step:Int = durations[0];
+		for (i in 1...frameCount)
+			step = gcd(step, durations[i]);
+		step = Std.int(Math.max(step, 10));
+
+		final frames:Array<Int> = [];
+		for (i in 0...frameCount)
+			for (_ in 0...Std.int(Math.max(1, Math.round(durations[i] / step))))
+				frames.push(i);
+
+		final graphic:FlxGraphic = FlxGraphic.fromBitmapData(openfl.display.BitmapData.fromImage(sheet), false, file);
+		return {
+			graphic: graphic,
+			width: width,
+			height: height,
+			frameCount: frameCount,
+			frames: frames,
+			frameRate: 1000 / step
+		};
+	}
+
+	static function gcd(a:Int, b:Int):Int
+	{
+		while (b != 0)
+		{
+			final t:Int = b;
+			b = a % b;
+			a = t;
+		}
+		return a;
+	}
+	#end
+}
+
+typedef AnimatedIcon =
+{
+	var graphic:FlxGraphic;
+	var width:Int;
+	var height:Int;
+	var frameCount:Int;
+	var frames:Array<Int>;
+	var frameRate:Float;
 }
 
 class MenuButton extends FlxSpriteGroup
