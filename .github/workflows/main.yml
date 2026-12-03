@@ -87,11 +87,11 @@ jobs:
       artifactName: ${{ matrix.artifactName }}
       artifactPath: ${{ matrix.artifactPath }}
 
-  WASM:
-    name: Deploy WASM
+  Deploy-Emscripten:
+    name: Deploy (Emscripten)
     needs: Build
     if: ${{ !cancelled() }}
-    uses: ./.github/workflows/wasm.yml
+    uses: ./.github/workflows/deploy-emscripten.yml
     secrets:
       SE_WASM_TOKEN: ${{ secrets.SE_WASM_TOKEN }}
     with:
