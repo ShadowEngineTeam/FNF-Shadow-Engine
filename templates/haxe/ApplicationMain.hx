@@ -83,7 +83,7 @@ class ApplicationMain
 		var renderers:String = readSetting(storage + 'renderer.txt');
 
 		#if android
-		// Vulkan on MediaTek chips is unreliable, so Auto starts with OpenGL ES there
+		// As FunkinCrew/Funkin does, Auto starts with OpenGL ES on MediaTek chips
 		if (renderers == null)
 		{
 			final soc:String = (android.os.Build.SOC_MANUFACTURER ?? '').toLowerCase();
