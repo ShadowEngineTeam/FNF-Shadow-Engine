@@ -87,6 +87,16 @@ jobs:
       artifactName: ${{ matrix.artifactName }}
       artifactPath: ${{ matrix.artifactPath }}
 
+  WASM:
+    name: Deploy WASM
+    needs: Build
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/wasm.yml
+    secrets:
+      SE_WASM_TOKEN: ${{ secrets.SE_WASM_TOKEN }}
+    with:
+      artifactName: EmscriptenBuild-PNG
+
   Build-macOS-x86_64:
     name: Build (macOS x86_64)
     uses: ./.github/workflows/build.yml

@@ -1,0 +1,50 @@
+name: Deploy WASM
+
+on:
+  workflow_call:
+    inputs:
+      artifactName:
+        required: true
+        type: string
+    secrets:
+      SE_WASM_TOKEN:
+        required: true
+
+concurrency:
+  group: wasm-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Push to ShadowEngine-WASM
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Emscripten Build
+        uses: actions/download-artifact@main
+        with:
+          name: ${{ inputs.artifactName }}
+          path: build
+
+      - name: Checkout ShadowEngine-WASM
+        uses: actions/checkout@main
+        with:
+          repository: ShadowEngineTeam/ShadowEngine-WASM
+          token: ${{ secrets.SE_WASM_TOKEN }}
+          path: site
+
+      - name: Push The Build
+        shell: bash
+        run: |
+          test "$(xxd -p -l 4 build/ShadowEngine.wasm)" = "0061736d"
+          rsync -a --delete --exclude .git --exclude .github --exclude .gitattributes --exclude LICENSE build/ site/
+          cd site
+          git lfs install --local --skip-smudge
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed"
+            exit 0
+          fi
+          git commit -q -m "${{ github.workflow }} build of ${{ github.repository }}@${GITHUB_SHA::7}"
+          git push origin HEAD:main
