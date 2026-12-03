@@ -80,19 +80,7 @@ class ApplicationMain
 	{
 		final storage:String = lime.system.System.applicationStorageDirectory;
 
-		var renderers:String = readSetting(storage + 'renderer.txt');
-
-		#if android
-		// As FunkinCrew/Funkin does, Auto starts with OpenGL ES on MediaTek chips
-		if (renderers == null)
-		{
-			final soc:String = (android.os.Build.SOC_MANUFACTURER ?? '').toLowerCase();
-			final hardware:String = (android.os.Build.HARDWARE ?? '').toLowerCase();
-
-			if (soc.length > 0 ? StringTools.startsWith(soc, 'mediatek') : StringTools.startsWith(hardware, 'mt'))
-				renderers = 'opengles,vulkan,software';
-		}
-		#end
+		final renderers:String = readSetting(storage + 'renderer.txt');
 
 		if (renderers != null)
 			lime.system.System.setHint('LIME_BGFX_RENDERER', renderers);
