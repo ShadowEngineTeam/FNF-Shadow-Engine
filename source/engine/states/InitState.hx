@@ -87,7 +87,7 @@ class InitState extends FlxState
 		backend.RenderSettings.applyLowLatency();
 		#end
 
-		#if (sys && !webassembly)
+		#if sys
 		if (ClientPrefs.data.shaders)
 			shaders.ShaderPrecompiler.compileAll();
 		#end

@@ -56,9 +56,9 @@ class TaskHandler
 		#if (emscripten && !HXCPP_NO_WASM_PTHREADS)
 		// A pthreads build starts its workers before main runs, one for each thread there will ever be. A thread past
 		// them waits for a worker that can only start once the main thread returns, and it does not while it waits.
-		// So the pool stays under the workers, with some left for ThreadUtil and the loading thread
+		// So the pool stays under the workers, with some left for ThreadUtil, the loading thread and the shader pre-compiler
 		final configured:Null<Int> = Std.parseInt(haxe.macro.Compiler.getDefine("HXCPP_WASM_PTHREAD_POOL_SIZE"));
-		final limit:Int = Std.int(Math.max(1, (configured == null ? 4 : configured) - 3));
+		final limit:Int = Std.int(Math.max(1, (configured == null ? 4 : configured) - 3 - shaders.ShaderPrecompiler.threadCount));
 		maxThreads = Std.int(Math.min(maxThreads, limit));
 		blockingThreads = Std.int(Math.min(blockingThreads, limit));
 		#end

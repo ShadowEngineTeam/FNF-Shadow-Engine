@@ -249,9 +249,10 @@ class Project extends HXProject
 		FEATURE_MULTITHREADING.integrate(isCPP() && (!isWeb() || wasmPthreads));
 
 		// The workers are all started before main runs, so the pool size is also the most threads there can be.
-		// -DHXCPP_WASM_PTHREAD_POOL_SIZE=n changes it, hxcpp gets the same value and TaskHandler stays under it
+		// -DHXCPP_WASM_PTHREAD_POOL_SIZE=n changes it, hxcpp gets the same value and TaskHandler stays under it.
+		// 12 is the 8 the game used before and 4 for the shader pre-compiler, which has its own so loading never waits on it
 		if (wasmPthreads)
-			setHaxedef("HXCPP_WASM_PTHREAD_POOL_SIZE", defines.exists("HXCPP_WASM_PTHREAD_POOL_SIZE") ? Std.string(defines.get("HXCPP_WASM_PTHREAD_POOL_SIZE")) : "8");
+			setHaxedef("HXCPP_WASM_PTHREAD_POOL_SIZE", defines.exists("HXCPP_WASM_PTHREAD_POOL_SIZE") ? Std.string(defines.get("HXCPP_WASM_PTHREAD_POOL_SIZE")) : "12");
 
 		// The web keeps this folder in IndexedDB, the game runs from it so mods and modsList.txt stay between visits
 		if (isWeb())

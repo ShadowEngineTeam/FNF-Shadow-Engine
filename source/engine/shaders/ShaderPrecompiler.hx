@@ -1,6 +1,6 @@
 package shaders;
 
-#if (sys && !webassembly)
+#if sys
 import flixel.addons.display.FlxRuntimeShader;
 import lime.graphics.BGFXRenderContext;
 import lime.system.ThreadPool;
@@ -18,7 +18,10 @@ import openfl.display3D._internal.ShaderCache;
  */
 class ShaderPrecompiler
 {
-	public static var threadCount:Int = #if mobile 2 #else 4 #end;
+	/**
+	 * The threads shaders compile on. A WebAssembly build has a worker set aside for each of them, see project.hxp.
+	 */
+	public static inline final threadCount:Int = #if mobile 2 #else 4 #end;
 
 	static var pool:Null<ThreadPool> = null;
 
@@ -29,7 +32,8 @@ class ShaderPrecompiler
 
 	public static function compileAll(?onComplete:Void->Void):Void
 	{
-		if (!ShaderCache.enabled || busy || Lib.current.stage.context3D == null)
+		// Without threads the shaders compile when they are first used, as before
+		if (#if !target.threaded true || #end !ShaderCache.enabled || busy || Lib.current.stage.context3D == null)
 		{
 			if (onComplete != null)
 				onComplete();
@@ -83,6 +87,7 @@ class ShaderPrecompiler
 			return;
 		}
 
+		#if target.threaded
 		final queue:sys.thread.Deque<ShaderCompileJob> = new sys.thread.Deque();
 		for (job in jobs)
 			queue.add(job);
@@ -116,6 +121,7 @@ class ShaderPrecompiler
 
 		for (_ in 0...threads)
 			pool.run(compileJob, ({queue: queue, bgfx: bgfx} : ShaderCompileState));
+		#end
 	}
 
 	/**
@@ -199,6 +205,7 @@ class ShaderPrecompiler
 			trace('Could not pre-compile shader $shader:\n$error');
 	}
 
+	#if target.threaded
 	static function compileJob(state:ShaderCompileState, output:WorkOutput):Void
 	{
 		final job:Null<ShaderCompileJob> = state.queue.pop(false);
@@ -222,6 +229,7 @@ class ShaderPrecompiler
 
 		output.sendProgress(({name: job.name, error: error} : ShaderCompileResult));
 	}
+	#end
 }
 
 typedef ShaderFiles =
@@ -243,11 +251,13 @@ typedef ShaderCompileJob =
 	var fragment:String;
 }
 
+#if target.threaded
 typedef ShaderCompileState =
 {
 	var queue:sys.thread.Deque<ShaderCompileJob>;
 	var bgfx:BGFXRenderContext;
 }
+#end
 
 typedef ShaderCompileResult =
 {
