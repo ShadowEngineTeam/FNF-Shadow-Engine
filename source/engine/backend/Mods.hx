@@ -252,6 +252,21 @@ class Mods
 
 	#if FEATURE_MODS
 	/**
+	 * The name of a zip without its extension, from its path or, on Android, the content:// address the file picker gives.
+	 * The address has the file's path, encoded, as its last part, like `primary%3ADownload%2Fmod.zip`.
+	 */
+	static function zipName(path:String):String
+	{
+		var name:String = path.replace('\\', '/');
+		if (name.startsWith('content://'))
+			name = StringTools.urlDecode(name.substr(name.lastIndexOf('/') + 1));
+
+		name = haxe.io.Path.withoutDirectory(name);
+		name = name.substr(name.lastIndexOf(':') + 1);
+		return haxe.io.Path.withoutExtension(name);
+	}
+
+	/**
 	 * Installs a mod zip into the mods folder. The mod can sit at the root of the zip
 	 * (installed under the zip's name) or inside a single folder (installed under that folder's name).
 	 * @return The installed folder, or throws with the reason the zip was refused.
@@ -304,7 +319,7 @@ class Mods
 		var folder:String;
 		var prefix:String = '';
 		if (isModRoot(''))
-			folder = haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(path.replace('\\', '/')));
+			folder = zipName(path);
 		else
 		{
 			var top:String = files[0].name.split('/')[0];
