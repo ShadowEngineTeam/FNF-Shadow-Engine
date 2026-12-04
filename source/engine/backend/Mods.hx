@@ -370,6 +370,29 @@ class Mods
 		return folder;
 	}
 
+	/**
+	 * Deletes an installed mod's folder and everything in it.
+	 */
+	public static function deleteMod(folder:String):Void
+	{
+		if (folder.trim().length == 0 || folder.indexOf('/') != -1 || folder.indexOf('\\') != -1 || folder.indexOf('..') != -1)
+			throw 'The mod folder name "$folder" can not be deleted.';
+
+		deletePath(haxe.io.Path.removeTrailingSlashes(Paths.mods(folder)));
+	}
+
+	static function deletePath(path:String):Void
+	{
+		if (FileSystem.isDirectory(path))
+		{
+			for (name in FileSystem.readDirectory(path))
+				deletePath(path + '/' + name);
+			FileSystem.deleteDirectory(path);
+		}
+		else
+			FileSystem.deleteFile(path);
+	}
+
 	static inline final ZIP_CHUNK:Int = 1 << 16;
 
 	// Reads the zip's central directory, which lists every file with its sizes and where its data is

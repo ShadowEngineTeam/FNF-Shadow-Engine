@@ -20,6 +20,9 @@ class ModsMenuState extends MusicBeatState
 	var modName:Alphabet;
 	var modDesc:FlxText;
 	var modRestartText:FlxText;
+	var deleteButton:MenuButton;
+	// The mod the delete button was pressed once for, a second press deletes it
+	var deleteArmed:Null<String> = null;
 	var modsList:ModsList = null;
 
 	var bgList:FlxSprite;
@@ -105,8 +108,11 @@ class ModsMenuState extends MusicBeatState
 
 		var buttonX = bgList.x;
 		var buttonWidth = Std.int(bgList.width);
-		var buttonHeight = 55;
 		var daY = 15;
+
+		// The buttons under the list share the space down to the bottom bar, so they are as big as they can be on touch screens
+		var rows:Int = 1 #if !web + 1 #end + (Funkin.controls.mobileC ? 0 : 1);
+		var buttonHeight:Int = Std.int(Math.min(90, (FlxG.height - 36 - (bgList.y + bgList.height + daY) - daY * (rows - 1)) / rows));
 
 		var halfWidth:Int = Std.int((buttonWidth - 20) / 2);
 		buttonReload = new MenuButton(buttonX, bgList.y + bgList.height + daY, halfWidth, buttonHeight, "RELOAD", reload);
@@ -231,7 +237,7 @@ class ModsMenuState extends MusicBeatState
 		bgButtons.alpha = 0.2;
 		add(bgButtons);
 
-		var buttonsX = bgButtons.x + 320;
+		var buttonsX = bgButtons.x + 15;
 		var buttonsY = bgButtons.y + 10;
 
 		var button = new MenuButton(buttonsX, buttonsY, 80, 80, Paths.image('modsMenuButtons'), function() moveModToPosition(0), 54, 54); // Move to the top
@@ -309,6 +315,13 @@ class ModsMenuState extends MusicBeatState
 			if (!focus)
 				button.bg.color = modsList.enabled.contains(modsGroup.members[curSelectedMod].folder) ? FlxColor.GREEN : 0xFFFF6666;
 		};
+
+		deleteButton = new MenuButton(buttonsX + 500, buttonsY, Std.int(bgButtons.width - 530), 80, "DELETE", deleteMod);
+		deleteButton.bg.color = 0xFFFF6666;
+		deleteButton.focusChangeCallback = function(focus:Bool) if (!focus)
+			deleteButton.bg.color = 0xFFFF6666;
+		add(deleteButton);
+		buttons.push(deleteButton);
 
 		if (modsList.all.length < 1)
 		{
@@ -807,6 +820,7 @@ class ModsMenuState extends MusicBeatState
 		modName.setScale(newScale, Math.min(newScale * 1.35, 0.8));
 		modName.y = modNameInitialY - (modName.height / 2);
 		modRestartText.visible = curMod.mustRestart;
+		setDeleteArmed(null);
 		modDesc.text = curMod.desc;
 
 		for (button in buttons)
@@ -981,6 +995,50 @@ class ModsMenuState extends MusicBeatState
 		}
 
 		onComplete();
+	}
+
+	function setDeleteArmed(folder:Null<String>)
+	{
+		deleteArmed = folder;
+		if (deleteButton != null)
+		{
+			final label:String = folder != null ? "SURE?" : "DELETE";
+			deleteButton.textOn.text = deleteButton.textOff.text = label;
+			deleteButton.centerOnBg(deleteButton.textOn);
+			deleteButton.textOn.y -= 30;
+			deleteButton.centerOnBg(deleteButton.textOff);
+		}
+	}
+
+	function deleteMod()
+	{
+		var curMod:ModItem = modsGroup.members[curSelectedMod];
+		if (curMod == null)
+			return;
+
+		if (deleteArmed != curMod.folder)
+		{
+			setDeleteArmed(curMod.folder);
+			FlxG.sound.play(Paths.sound('scrollMenu'), 0.6);
+			return;
+		}
+
+		setDeleteArmed(null);
+		try
+		{
+			Mods.deleteMod(curMod.folder);
+		}
+		catch (e:Dynamic)
+		{
+			CoolUtil.showPopUp('Could not delete the mod.\n$e', 'Delete Mod');
+			return;
+		}
+
+		modsList.all.remove(curMod.folder);
+		modsList.enabled.remove(curMod.folder);
+		modsList.disabled.remove(curMod.folder);
+		FlxG.sound.play(Paths.sound('cancelMenu'));
+		reload();
 	}
 
 	function saveTxt()
