@@ -362,19 +362,22 @@ class ModsMenuState extends MusicBeatState
 			saveTxt();
 
 			FlxG.sound.play(Paths.sound('cancelMenu'));
-			if (waitingToRestart)
+			compileShaders(() ->
 			{
-				TitleState.showIntro = true;
-				FlxG.sound.music.fadeOut(0.3);
-				if (FreeplayState.vocals != null)
+				if (waitingToRestart)
 				{
-					FreeplayState.vocals.fadeOut(0.3);
-					FreeplayState.vocals = null;
+					TitleState.showIntro = true;
+					FlxG.sound.music.fadeOut(0.3);
+					if (FreeplayState.vocals != null)
+					{
+						FreeplayState.vocals.fadeOut(0.3);
+						FreeplayState.vocals = null;
+					}
+					FlxG.camera.fade(FlxColor.BLACK, 0.5, false, FlxG.resetGame, false);
 				}
-				FlxG.camera.fade(FlxColor.BLACK, 0.5, false, FlxG.resetGame, false);
-			}
-			else
-				Funkin.switchState(MainMenuState);
+				else
+					Funkin.switchState(MainMenuState);
+			});
 
 			persistentUpdate = false;
 			FlxG.autoPause = ClientPrefs.data.autoPause;
@@ -939,10 +942,27 @@ class ModsMenuState extends MusicBeatState
 		#end
 		saveTxt();
 		FlxG.autoPause = ClientPrefs.data.autoPause;
-		FlxTransitionableState.skipNextTransIn = true;
-		FlxTransitionableState.skipNextTransOut = true;
 		var curMod:ModItem = modsGroup.members[curSelectedMod];
-		Funkin.switchState(ModsMenuState, [curMod != null ? curMod.folder : null]);
+		compileShaders(() ->
+		{
+			FlxTransitionableState.skipNextTransIn = true;
+			FlxTransitionableState.skipNextTransOut = true;
+			Funkin.switchState(ModsMenuState, [curMod != null ? curMod.folder : null]);
+		});
+	}
+
+	// The mods' shaders compile before the menu is left
+	function compileShaders(onComplete:Void->Void):Void
+	{
+		#if sys
+		if (ClientPrefs.data.shaders)
+		{
+			openSubState(new substates.ShaderCompileSubState(onComplete));
+			return;
+		}
+		#end
+
+		onComplete();
 	}
 
 	function saveTxt()
@@ -964,11 +984,6 @@ class ModsMenuState extends MusicBeatState
 
 		var path:String = #if mobile Sys.getCwd() + #end 'modsList.txt';
 		File.saveContent(path, fileStr);
-
-		#if sys
-		if (ClientPrefs.data.shaders)
-			shaders.ShaderPrecompiler.compileAll();
-		#end
 	}
 }
 

@@ -31,61 +31,24 @@ class ShaderPrecompiler
 	public static function compileAll(?onProgress:(done:Int, total:Int) -> Void, ?onComplete:Void->Void):Void
 	{
 		// Without threads the shaders compile when they are first used, as before
-		if (#if !target.threaded true || #end !ShaderCache.enabled || busy || Lib.current.stage.context3D == null)
+		if (#if !target.threaded true || #end busy)
 		{
 			if (onComplete != null)
 				onComplete();
 			return;
 		}
 
-		final bgfx:BGFXRenderContext = Lib.current.stage.context3D.bgfx;
-		final sources:Map<String, ShaderSources> = [];
-		final errors:Map<String, String> = [];
-
-		for (name => files in listShaderFiles())
-		{
-			try
-			{
-				final shader:FlxRuntimeShader = files.fragment != null && files.fragment.contains('RUNTIME_POST_EFFECT_SHADER') ? new RuntimePostEffectShader(files.fragment) : new FlxRuntimeShader(files.fragment,
-					files.vertex);
-				sources.set(name, process(shader));
-			}
-			catch (e:haxe.Exception)
-			{
-				errors.set(name, e.details());
-			}
-		}
-
-		for (shaderClass in getShaderClasses())
-		{
-			final name:String = Type.getClassName(shaderClass);
-
-			try
-			{
-				sources.set(name, process(Type.createInstance(shaderClass, [])));
-			}
-			catch (e:haxe.Exception)
-			{
-				errors.set(name, e.details());
-			}
-		}
-
-		final jobs:Array<ShaderCompileJob> = [
-			for (name => source in sources)
-				if (!ShaderCache.exists(ShaderCache.getKey(bgfx, source.vertex, source.fragment, true))
-					|| !ShaderCache.exists(ShaderCache.getKey(bgfx, source.vertex, source.fragment, false)))
-					{name: name, vertex: source.vertex, fragment: source.fragment}
-		];
+		final jobs:Array<ShaderCompileJob> = getJobs();
 
 		if (jobs.length == 0)
 		{
-			showErrors(errors);
 			if (onComplete != null)
 				onComplete();
 			return;
 		}
 
 		#if target.threaded
+		final errors:Map<String, String> = [];
 		final queue:sys.thread.Deque<ShaderCompileJob> = new sys.thread.Deque();
 		for (job in jobs)
 			queue.add(job);
@@ -122,8 +85,104 @@ class ShaderPrecompiler
 		});
 
 		for (_ in 0...threads)
-			pool.run(compileJob, ({queue: queue, bgfx: bgfx} : ShaderCompileState));
+			pool.run(poolJob, queue);
 		#end
+	}
+
+	/**
+	 * The shaders that are not in the cache yet, ready for `compile()`. Call it from the main thread.
+	 * @param filter Picks the `.frag`/`.vert` shaders to include by name, as `initLuaShader` takes it. The engine's own shaders are always included.
+	 */
+	public static function getJobs(?filter:String->Bool):Array<ShaderCompileJob>
+	{
+		if (!ShaderCache.enabled || Lib.current.stage.context3D == null)
+			return [];
+
+		final bgfx:BGFXRenderContext = Lib.current.stage.context3D.bgfx;
+		final sources:Map<String, ShaderSources> = [];
+		final errors:Map<String, String> = [];
+
+		for (name => files in listShaderFiles())
+		{
+			if (filter != null && !filter(haxe.io.Path.withoutDirectory(name)))
+				continue;
+
+			try
+			{
+				final shader:FlxRuntimeShader = files.fragment != null && files.fragment.contains('RUNTIME_POST_EFFECT_SHADER') ? new RuntimePostEffectShader(files.fragment) : new FlxRuntimeShader(files.fragment,
+					files.vertex);
+				sources.set(name, process(shader));
+			}
+			catch (e:haxe.Exception)
+			{
+				errors.set(name, e.details());
+			}
+		}
+
+		for (shaderClass in getShaderClasses())
+		{
+			final name:String = Type.getClassName(shaderClass);
+
+			try
+			{
+				sources.set(name, process(Type.createInstance(shaderClass, [])));
+			}
+			catch (e:haxe.Exception)
+			{
+				errors.set(name, e.details());
+			}
+		}
+
+		showErrors(errors);
+
+		return [
+			for (name => source in sources)
+				if (!ShaderCache.exists(ShaderCache.getKey(bgfx, source.vertex, source.fragment, true))
+					|| !ShaderCache.exists(ShaderCache.getKey(bgfx, source.vertex, source.fragment, false)))
+					{name: name, vertex: source.vertex, fragment: source.fragment, bgfx: bgfx}
+		];
+	}
+
+	/**
+	 * Compiles a shader from `getJobs()` into the cache. Safe to call from any thread.
+	 * @return The error, if it could not be compiled.
+	 */
+	public static function compile(job:ShaderCompileJob):Null<String>
+	{
+		try
+		{
+			return ShaderCache.precompile(job.bgfx, job.vertex, job.fragment);
+		}
+		catch (e:haxe.Exception)
+		{
+			return e.details();
+		}
+	}
+
+	/**
+	 * A filter for `getJobs()` that picks the shaders the given scripts name.
+	 */
+	public static function usedByScripts(scripts:Array<String>):String->Bool
+	{
+		final contents:Array<String> = [];
+
+		for (script in scripts)
+		{
+			try
+			{
+				contents.push(File.getContent(script));
+			}
+			catch (e:haxe.Exception) {}
+		}
+
+		return function(name:String):Bool
+		{
+			for (content in contents)
+				if (content.contains("'" + name + "'") || content.contains('"' + name + '"'))
+					return true;
+
+			return false;
+		};
 	}
 
 	/**
@@ -208,9 +267,9 @@ class ShaderPrecompiler
 	}
 
 	#if target.threaded
-	static function compileJob(state:ShaderCompileState, output:WorkOutput):Void
+	static function poolJob(queue:sys.thread.Deque<ShaderCompileJob>, output:WorkOutput):Void
 	{
-		final job:Null<ShaderCompileJob> = state.queue.pop(false);
+		final job:Null<ShaderCompileJob> = queue.pop(false);
 
 		if (job == null)
 		{
@@ -218,18 +277,7 @@ class ShaderPrecompiler
 			return;
 		}
 
-		var error:Null<String> = null;
-
-		try
-		{
-			error = ShaderCache.precompile(state.bgfx, job.vertex, job.fragment);
-		}
-		catch (e:haxe.Exception)
-		{
-			error = e.details();
-		}
-
-		output.sendProgress(({name: job.name, error: error} : ShaderCompileResult));
+		output.sendProgress(({name: job.name, error: compile(job)} : ShaderCompileResult));
 	}
 	#end
 }
@@ -251,15 +299,8 @@ typedef ShaderCompileJob =
 	var name:String;
 	var vertex:String;
 	var fragment:String;
-}
-
-#if target.threaded
-typedef ShaderCompileState =
-{
-	var queue:sys.thread.Deque<ShaderCompileJob>;
 	var bgfx:BGFXRenderContext;
 }
-#end
 
 typedef ShaderCompileResult =
 {

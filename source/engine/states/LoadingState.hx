@@ -132,6 +132,7 @@ class LoadingState extends MusicBeatState
 		songsToPrepare = [];
 		jsonsToPrepare = [];
 		chartsToPrepare = [];
+		scriptsToScan = [];
 
 		FlxG.camera.visible = false;
 		// FlxTransitionableState.skipNextTransIn = true;
@@ -217,6 +218,7 @@ class LoadingState extends MusicBeatState
 					songsToPrepare = [];
 					jsonsToPrepare = [];
 					chartsToPrepare = [];
+					scriptsToScan = [];
 					TaskHandler.setBlocking(false);
 					break;
 				}
@@ -233,6 +235,7 @@ class LoadingState extends MusicBeatState
 	static var songsToPrepare:Array<String> = [];
 	// Parsed on the pool and handed to Paths.takeParsed(): texture atlas jsons, and song jsons (events).
 	static var jsonsToPrepare:Array<String> = [];
+	static var scriptsToScan:Array<String> = [];
 	static var chartsToPrepare:Array<String> = [];
 
 	public static function prepare(images:Array<String> = null, sounds:Array<String> = null, music:Array<String> = null)
@@ -344,7 +347,41 @@ class LoadingState extends MusicBeatState
 		final events:Null<{file:String, folder:String}> = Song.findEvents(song, erect);
 		if (events != null)
 			chartsToPrepare.push(Song.jsonPath(events.file, events.folder));
+
+		// The scripts PlayState runs, to find the shaders they use
+		#if sys
+		if (ClientPrefs.data.shaders)
+		{
+			addScripts('scripts/');
+			addScripts('stages/', song.stage);
+			addScripts('data/$folder/');
+			if (song.variant?.length > 0)
+				addScripts('data/$folder/${song.variant}/');
+			for (char in [player1, player2, gfVersion])
+				if (char != null)
+					addScripts('characters/', char);
+			addScripts('custom_events/');
+			addScripts('custom_notetypes/');
+		}
+		#end
 	}
+
+	#if sys
+	static function addScripts(path:String, ?name:String):Void
+	{
+		for (folder in Mods.directoriesWithFile(Paths.getPreloadPath(), path))
+		{
+			for (file in FileSystem.readDirectory(folder))
+			{
+				if (name != null && haxe.io.Path.withoutExtension(file) != name)
+					continue;
+
+				if (['lua', 'luau', 'hx', 'hscript', 'hxs', 'hxc'].contains(haxe.io.Path.extension(file).toLowerCase()))
+					scriptsToScan.push(folder + file);
+			}
+		}
+	}
+	#end
 
 	public static function clearInvalids()
 	{
@@ -424,8 +461,17 @@ class LoadingState extends MusicBeatState
 		final jsons:Array<String> = unique(jsonsToPrepare);
 		final charts:Array<String> = unique(chartsToPrepare);
 
-		loadMax = images.length + sounds.length + jsons.length + charts.length;
+		#if sys
+		final shaderJobs:Array<shaders.ShaderPrecompiler.ShaderCompileJob> = scriptsToScan.length > 0 ? shaders.ShaderPrecompiler.getJobs(shaders.ShaderPrecompiler.usedByScripts(unique(scriptsToScan))) : [];
+		#end
+
+		loadMax = images.length + sounds.length + jsons.length + charts.length #if sys + shaderJobs.length #end;
 		loaded = 0;
+
+		#if sys
+		for (job in shaderJobs)
+			compileShader(job);
+		#end
 
 		for (sound in sounds)
 			preloadSound(sound.path, sound.key);
@@ -555,6 +601,24 @@ class LoadingState extends MusicBeatState
 	}
 
 	// `jsons` is only read here; spritemap jsons are parsed there instead of as sprite sheets.
+	#if sys
+	static function compileShader(job:shaders.ShaderPrecompiler.ShaderCompileJob):Void
+	{
+		TaskHandler.run(() ->
+		{
+			final error:Null<String> = shaders.ShaderPrecompiler.compile(job);
+
+			TaskHandler.toMainThread(() ->
+			{
+				if (error != null)
+					trace('Could not pre-compile shader ${job.name}:\n$error');
+
+				loaded++;
+			});
+		});
+	}
+	#end
+
 	static function preloadImage(image:String, jsons:Array<String>):Void
 	{
 		TaskHandler.run(() ->
