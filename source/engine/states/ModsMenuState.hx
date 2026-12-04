@@ -936,22 +936,21 @@ class ModsMenuState extends MusicBeatState
 			if (files == null || files.length < 1)
 				return;
 
-			try
+			switchSubState(substates.ModImportSubState, [files[0], function(folder:Null<String>, error:Null<String>)
 			{
-				final folder:String = Mods.installArchive(files[0]);
+				#if webassembly
+				deletePickedFile(files[0]);
+				#end
+
+				if (error != null)
+				{
+					CoolUtil.showPopUp('Could not import the mod.\n$error', 'Import Mod');
+					return;
+				}
+
 				trace('installed mod "$folder"');
-				#if webassembly
-				deletePickedFile(files[0]);
-				#end
 				reload();
-			}
-			catch (e:Dynamic)
-			{
-				#if webassembly
-				deletePickedFile(files[0]);
-				#end
-				CoolUtil.showPopUp('Could not import the mod.\n$e', 'Import Mod');
-			}
+			}]);
 		}, [
 			// Android's picker filters by file type, which many file providers do not know for 7z and rar
 			new lime.ui.FileDialogFilter('Mod archive', #if android '*' #else 'zip;7z;rar;tar;gz;tgz;bz2;tbz2;xz;txz;lz;lzma' #end)
