@@ -44,6 +44,20 @@
 - Songs and music stream while they play instead of being decoded whole, so they start at once and use less memory
 - Mod icons can be animated GIF or WebP (`pack.gif`, `pack.webp`)
 - Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
+- Added a web build, which keeps mods, `modsList.txt` and saves between visits
+- Added a Renderer option, and a Low Latency (NVIDIA Reflex) option on desktop
+- Desktop windows are high DPI
+- Render Scale (Native, Quality, Balanced, Performance) replaces Downscale Game on mobile
+- A renderer that can't start falls back to another, Vulkan before OpenGL on Windows
+- Shaders are compiled ahead of time: in the preloader, in the mods menu when mods change and while a song loads, with a pop-up for any that fail
+- The loading screen preloads stage characters and the images their scripts load
+- Added a Debug Display option on iOS and the web
+- Gamepad LEDs follow health, red on death and green on retry
+- Mods can be imported from zip, 7z, rar and tar archives, unpacked a file at a time
+- Added a file picker on iOS for importing mods
+- Added a delete button to the mods menu
+- The game keeps running in the background when Auto Pause is off, the web build included
+- The game runs at 30 FPS while unfocused
 - Fixed doubled vocals and stacked song sync threads
 - Fixed vocals playing after leaving PlayState
 - Fixed a crash on ghost-tap misses
@@ -52,6 +66,9 @@
 - Fixed image paths on case-sensitive file systems
 - Fixed chart editor test play pop-ups, hold splashes and offsets
 - Fixed the pause menu resuming by itself during lag
+- Fixed opening the mods folder on iOS
+- Fixed subtitles staying after their sound is stopped
+- Fixed Lua errors with a `%` in their message
 - EReg uses PCRE2's JIT
 - Final builds are stripped and link-time optimized
 - New iOS app icon
