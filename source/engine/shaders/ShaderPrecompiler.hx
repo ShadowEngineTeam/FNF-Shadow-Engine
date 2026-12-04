@@ -167,7 +167,10 @@ class ShaderPrecompiler
 
 			try
 			{
-				sources.set(name, process(Type.createInstance(shaderClass, [])));
+				final source:ShaderSources = process(Type.createInstance(shaderClass, []));
+
+				if (source.vertex != null && source.fragment != null)
+					sources.set(name, source);
 			}
 			catch (e:haxe.Exception)
 			{
@@ -240,18 +243,20 @@ class ShaderPrecompiler
 		return {vertex: shader.__processedVertexSource, fragment: shader.__processedFragmentSource};
 	}
 
+	/**
+	 * Every shader class in the build, openfl's own included
+	 */
 	static function getShaderClasses():Array<Class<Shader>>
 	{
-		final classes:Array<Class<Shader>> = [
-			shaders.RGBPalette.RGBPaletteShader,
-			shaders.ColorSwap.ColorSwapShader,
-			shaders.OverlayShader,
-			shaders.WiggleEffect.WiggleShader
-		];
+		final classes:Array<Class<Shader>> = [];
 
-		#if FEATURE_MOBILE_CONTROLS
-		classes.push(mobile.objects.TouchButton.ButtonBrightnessShader);
-		#end
+		for (name in macros.ShaderClassMacro.list())
+		{
+			final shaderClass:Null<Class<Dynamic>> = Type.resolveClass(name);
+
+			if (shaderClass != null)
+				classes.push(cast shaderClass);
+		}
 
 		return classes;
 	}
