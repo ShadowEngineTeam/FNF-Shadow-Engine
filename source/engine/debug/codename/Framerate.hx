@@ -41,6 +41,11 @@ class Framerate extends Sprite
 	 */
 	public static var debugMode(default, set):Int = 1;
 
+	/**
+	 * The names of the modes, as the Debug Display option shows them
+	 */
+	public static final MODES:Array<String> = ['Off', 'FPS', 'FPS + System', 'Renderer Stats'];
+
 	public static var offset:FlxPoint = new FlxPoint(INSET, INSET);
 
 	static function set_debugMode(value:Int):Int
@@ -54,6 +59,9 @@ class Framerate extends Sprite
 	static function nextDebugMode():Void
 	{
 		debugMode = (debugMode + 1) % (FlxG.stage.context3D != null ? 4 : 3);
+		#if (ios || webassembly)
+		ClientPrefs.data.debugDisplay = MODES[debugMode];
+		#end
 	}
 
 	// Hold to drag either object with the mouse.
@@ -128,8 +136,8 @@ class Framerate extends Sprite
 		return new Point(0, (sh - restY) + INSET);
 	}
 
-	#if mobile
-	#if android public var presses:Int = 0; #end
+	#if android
+	public var presses:Int = 0;
 	public var sillyTimer:FlxTimer = new FlxTimer();
 	#end
 
@@ -292,24 +300,6 @@ class Framerate extends Sprite
 				return;
 			}
 			sillyTimer.start(0.3, (tmr:FlxTimer) -> presses = 0);
-		}
-		#elseif ios
-		for (camera in FlxG.cameras.list)
-		{
-			var pos = FlxG.mouse.getViewPosition(camera);
-			if (pos.x >= FlxG.game.x + offset.x
-				&& pos.x <= FlxG.game.x + offset.x + 80
-				&& pos.y >= FlxG.game.y + offset.y
-				&& pos.y <= FlxG.game.y + offset.y + 60)
-			{
-				if (FlxG.mouse.justPressed)
-					sillyTimer.start(0.4, (tmr:FlxTimer) -> nextDebugMode());
-
-				if (FlxG.mouse.justReleased)
-					sillyTimer.cancel();
-			}
-			else if (sillyTimer.active && !sillyTimer.finished)
-				sillyTimer.cancel();
 		}
 		#end
 

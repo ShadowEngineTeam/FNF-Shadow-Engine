@@ -112,6 +112,9 @@ import states.TitleState;
 	#if mobile
 	public var renderScale:String = 'Native';
 	#end
+	#if (ios || webassembly)
+	public var debugDisplay:String = 'FPS';
+	#end
 	public var showNoteTiming:Bool = false;
 }
 
@@ -254,6 +257,14 @@ class ClientPrefs
 		}
 	}
 
+	#if (ios || webassembly)
+	public static function applyDebugDisplay():Void
+	{
+		final mode:Int = debug.codename.Framerate.MODES.indexOf(data.debugDisplay);
+		debug.codename.Framerate.debugMode = mode == -1 ? 1 : mode;
+	}
+	#end
+
 	public static function loadPrefs()
 	{
 		for (key in Reflect.fields(data))
@@ -261,6 +272,9 @@ class ClientPrefs
 				Reflect.setField(data, key, Reflect.field(FlxG.save.data, key));
 
 		FlxG.autoPause = ClientPrefs.data.autoPause;
+		#if (ios || webassembly)
+		applyDebugDisplay();
+		#end
 
 		if (FlxG.save.data.framerate == null)
 		{

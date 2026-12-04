@@ -67,6 +67,13 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		option.onChange = onChangeFramerate;
 		#end
 
+		#if (ios || webassembly)
+		var option:Option = new Option('Debug Display', 'What the corner of the screen shows: the framerate and memory,\nwith system info, or the renderer\'s stats.',
+			'debugDisplay', 'string', debug.codename.Framerate.MODES);
+		addOption(option);
+		option.onChange = ClientPrefs.applyDebugDisplay;
+		#end
+
 		super();
 		insert(1, boyfriend);
 	}
