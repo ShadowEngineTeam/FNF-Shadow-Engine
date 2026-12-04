@@ -38,11 +38,12 @@ class FunkinPreloader extends FlxBasePreloader
 	static final BAR_PADDING:Float = 20;
 	static final BAR_HEIGHT:Int = 12;
 	static final LOGO_FADE_TIME:Float = 2.5;
-	static final TOTAL_STEPS:Int = 2;
+	static final TOTAL_STEPS:Int = 3;
 	static final ELLIPSIS_TIME:Float = 0.5;
 
 	static final STATE_NOT_STARTED:String = "NotStarted";
 	static final STATE_DOWNLOADING_ASSETS:String = "DownloadingAssets";
+	static final STATE_COMPILING_SHADERS:String = "CompilingShaders";
 	static final STATE_COMPLETE:String = "Complete";
 	#if TOUCH_HERE_TO_PLAY
 	static final STATE_TOUCH_HERE_TO_PLAY:String = "TouchHereToPlay";
@@ -54,6 +55,9 @@ class FunkinPreloader extends FlxBasePreloader
 
 	private var downloadingAssetsPercent:Float = -1;
 	private var downloadingAssetsComplete:Bool = false;
+
+	private var compilingShadersPercent:Float = 0;
+	private var compilingShadersComplete:Bool = false;
 
 	private var completeTime:Float = -1;
 
@@ -335,8 +339,18 @@ class FunkinPreloader extends FlxBasePreloader
 		if (currentState == STATE_DOWNLOADING_ASSETS)
 		{
 			if (downloadingAssetsPercent >= 1.0 || (elapsed > 0.0 && downloadingAssetsComplete))
-				currentState = STATE_COMPLETE;
+			{
+				currentState = STATE_COMPILING_SHADERS;
+				compileShaders();
+			}
 			return percent;
+		}
+
+		if (currentState == STATE_COMPILING_SHADERS)
+		{
+			if (compilingShadersComplete)
+				currentState = STATE_COMPLETE;
+			return compilingShadersPercent;
 		}
 
 		if (currentState == STATE_COMPLETE)
@@ -363,6 +377,29 @@ class FunkinPreloader extends FlxBasePreloader
 		#end
 
 		return 0.0;
+	}
+
+	function compileShaders():Void
+	{
+		#if sys
+		try
+		{
+			shaders.ShaderPrecompiler.compileAll(function(done:Int, total:Int):Void
+			{
+				compilingShadersPercent = done / total;
+			}, function():Void
+			{
+				compilingShadersComplete = true;
+			});
+		}
+		catch (e:haxe.Exception)
+		{
+			trace('Could not pre-compile shaders: ${e.details()}');
+			compilingShadersComplete = true;
+		}
+		#else
+		compilingShadersComplete = true;
+		#end
 	}
 
 	#if TOUCH_HERE_TO_PLAY
@@ -414,6 +451,8 @@ class FunkinPreloader extends FlxBasePreloader
 			statusText = 'Loading \n0/$TOTAL_STEPS ' + ellipsis;
 		else if (currentState == STATE_DOWNLOADING_ASSETS)
 			statusText = 'Downloading assets \n1/$TOTAL_STEPS ' + ellipsis;
+		else if (currentState == STATE_COMPILING_SHADERS)
+			statusText = 'Compiling shaders \n2/$TOTAL_STEPS ' + ellipsis;
 		else if (currentState == STATE_COMPLETE)
 			statusText = 'Finishing up \n$TOTAL_STEPS/$TOTAL_STEPS ' + ellipsis;
 		#if TOUCH_HERE_TO_PLAY

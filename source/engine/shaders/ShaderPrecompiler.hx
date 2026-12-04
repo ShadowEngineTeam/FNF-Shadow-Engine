@@ -28,7 +28,7 @@ class ShaderPrecompiler
 	static function get_busy():Bool
 		return pool != null;
 
-	public static function compileAll(?onComplete:Void->Void):Void
+	public static function compileAll(?onProgress:(done:Int, total:Int) -> Void, ?onComplete:Void->Void):Void
 	{
 		// Without threads the shaders compile when they are first used, as before
 		if (#if !target.threaded true || #end !ShaderCache.enabled || busy || Lib.current.stage.context3D == null)
@@ -92,6 +92,7 @@ class ShaderPrecompiler
 
 		final threads:Int = Std.int(Math.max(1, Math.min(threadCount, jobs.length)));
 		var finishedThreads:Int = 0;
+		var done:Int = 0;
 
 		final finishThread:Void->Void = function()
 		{
@@ -109,6 +110,9 @@ class ShaderPrecompiler
 		{
 			if (result.error != null)
 				errors.set(result.name, result.error);
+
+			if (onProgress != null)
+				onProgress(++done, jobs.length);
 		});
 		pool.onComplete.add(function(_) finishThread());
 		pool.onUncaughtError.add(function(e:haxe.Exception)

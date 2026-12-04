@@ -87,11 +87,6 @@ class InitState extends FlxState
 		backend.RenderSettings.applyLowLatency();
 		#end
 
-		#if sys
-		if (ClientPrefs.data.shaders)
-			shaders.ShaderPrecompiler.compileAll();
-		#end
-
 
 		TitleState.showIntro = true;
 		var nextState:Class<FlxState> = FlxG.save.data.flashing == null && !FlashingState.leftState ? FlashingState : TitleState;
