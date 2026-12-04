@@ -1848,6 +1848,12 @@ class PlayState extends MusicBeatState
 		updateIconsPosition();
 		updateIconsStatus();
 
+		#if FEATURE_GAMEPAD_LED
+		final healthPercent:Float = FlxMath.bound(healthBar.percent / 100, 0, 1);
+		backend.GamepadLEDHandler.setColor(flixel.util.FlxColor.fromRGBFloat(characterPlayingAsDad ? healthPercent : 1 - healthPercent,
+			characterPlayingAsDad ? 1 - healthPercent : healthPercent, 0));
+		#end
+
 		if (startedCountdown && !paused)
 		{
 			Conductor.songPosition += elapsed * 1000 * playbackRate;

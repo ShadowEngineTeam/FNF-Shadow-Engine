@@ -56,6 +56,10 @@ class GameOverSubstate extends MusicBeatSubstate
 
 		HapticUtil.vibrate(0, HapticUtil.DEFAULT_VIBRATION_DURATION);
 
+		#if FEATURE_GAMEPAD_LED
+		backend.GamepadLEDHandler.setColor(flixel.util.FlxColor.fromRGBFloat(1, 0, 0));
+		#end
+
 		Conductor.songPosition = 0;
 
 		final game:PlayState = PlayState.instance;
@@ -201,6 +205,10 @@ class GameOverSubstate extends MusicBeatSubstate
 
 		isEnding = true;
 		playDeathAnim('deathConfirm');
+
+		#if FEATURE_GAMEPAD_LED
+		backend.GamepadLEDHandler.setColor(flixel.util.FlxColor.fromRGBFloat(0, 1, 0));
+		#end
 		FlxG.sound.music?.stop();
 		FlxG.sound.playMusic(Paths.music(checkFile(endSoundName, 'music')), 1, false);
 
