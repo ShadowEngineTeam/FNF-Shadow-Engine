@@ -27,7 +27,7 @@ class Main extends Sprite
 		backend.TaskHandler.initialize();
 
 		#if (mobile || webassembly)
-		Sys.setCwd(StorageUtil.getStorageDirectory());
+		FileSystem.setCwd(StorageUtil.getStorageDirectory());
 		#end
 
 		#if mobile
@@ -52,7 +52,7 @@ class Main extends Sprite
 		if (!FileSystem.exists(file))
 		{
 			File.saveContent(file, 'false');
-			Sys.setCwd(StorageUtil.getStorageDirectory());
+			FileSystem.setCwd(StorageUtil.getStorageDirectory());
 		}
 		#end
 

@@ -367,6 +367,19 @@ class FileSystem
 	#end
 
 	/**
+	 * Changes the working directory. Relative paths resolve against it, so the cached listings are dropped too.
+	 */
+	public static function setCwd(path:String):Void
+	{
+		Sys.setCwd(path);
+
+		#if (webassembly && FEATURE_MODS)
+		workingDirectory = null;
+		#end
+		clearCache();
+	}
+
+	/**
 	 * Drops the cached directory listings used to resolve wrongly-cased paths on Linux and the web.
 	 */
 	public static function clearCache():Void
@@ -435,7 +448,7 @@ class FileSystem
 	#end
 
 	#if (webassembly && FEATURE_MODS)
-	// The working directory is set once in Main
+	// Reset by setCwd()
 	static var workingDirectory:Null<String> = null;
 
 	/**

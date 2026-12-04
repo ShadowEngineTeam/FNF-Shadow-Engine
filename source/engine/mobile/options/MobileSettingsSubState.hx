@@ -74,7 +74,7 @@ class MobileSettingsSubState extends BaseOptionsMenu
 	private function onChangeStorageDir():Void
 	{
 		File.saveContent(haxe.io.Path.addTrailingSlash(lime.system.System.applicationStorageDirectory) + "useExternal.txt", '${ClientPrefs.data.useExternalStorage}');
-		Sys.setCwd(StorageUtil.getStorageDirectory());
+		FileSystem.setCwd(StorageUtil.getStorageDirectory());
 	}
 	#end
 }
