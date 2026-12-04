@@ -381,7 +381,6 @@ class FunkinPreloader extends FlxBasePreloader
 
 	function compileShaders():Void
 	{
-		#if sys
 		try
 		{
 			shaders.ShaderPrecompiler.compileAll(function(done:Int, total:Int):Void
@@ -397,9 +396,6 @@ class FunkinPreloader extends FlxBasePreloader
 			trace('Could not pre-compile shaders: ${e.details()}');
 			compilingShadersComplete = true;
 		}
-		#else
-		compilingShadersComplete = true;
-		#end
 	}
 
 	#if TOUCH_HERE_TO_PLAY

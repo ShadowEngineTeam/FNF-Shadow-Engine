@@ -1,6 +1,5 @@
 package substates;
 
-#if sys
 import backend.TaskHandler;
 import shaders.ShaderPrecompiler;
 
@@ -80,4 +79,3 @@ class ShaderCompileSubState extends MusicBeatSubstate
 			onComplete();
 	}
 }
-#end

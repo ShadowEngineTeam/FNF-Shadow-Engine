@@ -13,9 +13,6 @@ import lime.ui.GamepadButton;
 import lime.ui.KeyCode;
 import lime.ui.KeyModifier;
 import openfl.events.TouchEvent;
-#if !lime_cffi
-import openfl.events.KeyboardEvent;
-#end
 
 /**
  * Keys, gamepad buttons and touches, sent the moment their native event arrives instead of when the next frame
@@ -66,13 +63,8 @@ class PreciseInput
 			return;
 		initialized = true;
 
-		#if lime_cffi
 		FlxG.stage.window.onKeyDownPrecise.add(onLimeKeyDown);
 		FlxG.stage.window.onKeyUpPrecise.add(onLimeKeyUp);
-		#else
-		FlxG.stage.addEventListener(KeyboardEvent.KEY_DOWN, (event:KeyboardEvent) -> dispatchKeyDown(event.keyCode, now()));
-		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, (event:KeyboardEvent) -> onKeyUp.dispatch(event.keyCode, now()));
-		#end
 
 		for (gamepad in Gamepad.devices)
 			addGamepad(gamepad);
@@ -119,13 +111,11 @@ class PreciseInput
 	static inline function eventTime(nanos:Int64):Float
 		return nanos == 0 ? now() : nanosToMillis(nanos);
 
-	#if lime_cffi
 	static function onLimeKeyDown(keyCode:KeyCode, modifier:KeyModifier, timestamp:Int64):Void
 		dispatchKeyDown(@:privateAccess openfl.ui.Keyboard.__convertKeyCode(keyCode), eventTime(timestamp));
 
 	static function onLimeKeyUp(keyCode:KeyCode, modifier:KeyModifier, timestamp:Int64):Void
 		onKeyUp.dispatch(@:privateAccess openfl.ui.Keyboard.__convertKeyCode(keyCode), eventTime(timestamp));
-	#end
 
 	static function dispatchKeyDown(key:FlxKey, time:Float):Void
 	{

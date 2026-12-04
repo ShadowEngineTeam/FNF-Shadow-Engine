@@ -493,11 +493,7 @@ class MusicBeatSubstate extends FlxSubState implements IMusicState
 			spr.y += newText.height + 2;
 		});
 		luaDebugGroup.add(newText);
-		#if sys
 		Sys.println(text);
-		#else
-		trace(text);
-		#end
 	}
 	#end
 

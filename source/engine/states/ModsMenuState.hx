@@ -954,13 +954,11 @@ class ModsMenuState extends MusicBeatState
 	// The mods' shaders compile before the menu is left
 	function compileShaders(onComplete:Void->Void):Void
 	{
-		#if sys
 		if (ClientPrefs.data.shaders)
 		{
 			openSubState(new substates.ShaderCompileSubState(onComplete));
 			return;
 		}
-		#end
 
 		onComplete();
 	}
@@ -1050,7 +1048,6 @@ class ModItem extends FlxSpriteGroup
 		var isPixel = false;
 		var bmp:Null<FlxGraphic> = null;
 		var animated:Null<AnimatedIcon> = null;
-		#if lime_cffi
 		for (name in ['pack', 'pack-pixel'])
 		{
 			animated = loadAnimatedIcon(Paths.mods('$folder/$name.gif'), GIF) ?? loadAnimatedIcon(Paths.mods('$folder/$name.webp'), WEBP);
@@ -1061,7 +1058,6 @@ class ModItem extends FlxSpriteGroup
 				break;
 			}
 		}
-		#end
 		if (bmp == null)
 		{
 			bmp = Paths.cacheBitmap(Paths.mods('$folder/pack.png'));
@@ -1127,7 +1123,6 @@ class ModItem extends FlxSpriteGroup
 		selectBg.updateHitbox();
 	}
 
-	#if lime_cffi
 	// Frames past these are left out, so the sheet stays within what every GPU takes
 	static inline final MAX_ICON_FRAMES:Int = 512;
 	static inline final MAX_ICON_SHEET_SIZE:Int = 4096;
@@ -1211,7 +1206,6 @@ class ModItem extends FlxSpriteGroup
 		}
 		return a;
 	}
-	#end
 }
 
 typedef AnimatedIcon =

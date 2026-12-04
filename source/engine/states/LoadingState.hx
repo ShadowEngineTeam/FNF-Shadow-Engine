@@ -223,7 +223,7 @@ class LoadingState extends MusicBeatState
 					break;
 				}
 				else
-					#if sys Sys.sleep(0.001); #else haxe.Timer.delay(() -> {}, 1); #end
+					Sys.sleep(0.001);
 			}
 		}
 		return {state: target, args: args};
@@ -349,7 +349,6 @@ class LoadingState extends MusicBeatState
 			chartsToPrepare.push(Song.jsonPath(events.file, events.folder));
 
 		// The scripts PlayState runs, to find the shaders they use
-		#if sys
 		if (ClientPrefs.data.shaders)
 		{
 			addScripts('scripts/');
@@ -363,10 +362,8 @@ class LoadingState extends MusicBeatState
 			addScripts('custom_events/');
 			addScripts('custom_notetypes/');
 		}
-		#end
 	}
 
-	#if sys
 	static function addScripts(path:String, ?name:String):Void
 	{
 		for (folder in Mods.directoriesWithFile(Paths.getPreloadPath(), path))
@@ -381,7 +378,6 @@ class LoadingState extends MusicBeatState
 			}
 		}
 	}
-	#end
 
 	public static function clearInvalids()
 	{
@@ -461,17 +457,13 @@ class LoadingState extends MusicBeatState
 		final jsons:Array<String> = unique(jsonsToPrepare);
 		final charts:Array<String> = unique(chartsToPrepare);
 
-		#if sys
 		final shaderJobs:Array<shaders.ShaderPrecompiler.ShaderCompileJob> = scriptsToScan.length > 0 ? shaders.ShaderPrecompiler.getJobs(shaders.ShaderPrecompiler.usedByScripts(unique(scriptsToScan))) : [];
-		#end
 
-		loadMax = images.length + sounds.length + jsons.length + charts.length #if sys + shaderJobs.length #end;
+		loadMax = images.length + sounds.length + jsons.length + charts.length + shaderJobs.length;
 		loaded = 0;
 
-		#if sys
 		for (job in shaderJobs)
 			compileShader(job);
-		#end
 
 		for (sound in sounds)
 			preloadSound(sound.path, sound.key);
@@ -601,7 +593,6 @@ class LoadingState extends MusicBeatState
 	}
 
 	// `jsons` is only read here; spritemap jsons are parsed there instead of as sprite sheets.
-	#if sys
 	static function compileShader(job:shaders.ShaderPrecompiler.ShaderCompileJob):Void
 	{
 		TaskHandler.run(() ->
@@ -617,7 +608,6 @@ class LoadingState extends MusicBeatState
 			});
 		});
 	}
-	#end
 
 	static function preloadImage(image:String, jsons:Array<String>):Void
 	{

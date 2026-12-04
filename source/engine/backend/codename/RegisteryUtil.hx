@@ -9,7 +9,7 @@ enum abstract RegistryHive(Int)
 	var HKEY_CURRENT_CONFIG = 0x80000005;
 }
 
-#if (windows && cpp)
+#if windows
 @:cppFileCode('
 #include <windows.h>
 #include <tchar.h>
@@ -19,7 +19,7 @@ enum abstract RegistryHive(Int)
 #end
 class RegistryUtil
 {
-	#if (windows && cpp)
+	#if windows
 	@:functionCode('
 		HKEY hKey;
 		LONG result;
@@ -53,7 +53,7 @@ class RegistryUtil
 		return null;
 	}
 
-	#if (windows && cpp)
+	#if windows
 	@:functionCode('
 		HKEY hKey;
 		LONG result;
@@ -76,7 +76,7 @@ class RegistryUtil
 		return false;
 	}
 
-	#if (windows && cpp)
+	#if windows
 	@:functionCode('
 		HKEY hKey;
 		LONG result;
@@ -100,7 +100,7 @@ class RegistryUtil
 		return false;
 	}
 
-	#if (windows && cpp)
+	#if windows
 	@:functionCode('
 		HKEY hKey;
 		LONG result;

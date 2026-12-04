@@ -4,7 +4,6 @@ import openfl.display.Sprite;
 import openfl.text.TextField;
 import openfl.text.TextFormat;
 
-#if cpp
 #if windows
 @:buildXml('
 <target id="haxe">
@@ -93,7 +92,6 @@ double MemoryCounter_obj::native_getMemory()
 @:headerClassCode('
     static double native_getMemory();
 ')
-#end
 class MemoryCounter extends Sprite
 {
 	public var memLabel:TextField;
@@ -157,21 +155,13 @@ class MemoryCounter extends Sprite
 
 	private inline function getCurrentMemory():Float
 	{
-		#if cpp
 		return cast __getMemory();
-		#elseif html5
-		return openfl.system.System.totalMemory;
-		#else
-		return 0.0;
-		#end
 	}
 
-	#if cpp
 	@:noCompletion
 	@:native('debug::codename::MemoryCounter_obj::native_getMemory')
 	private static function __getMemory():Float
 		return 0;
-	#end
 
 	private inline function updateLabelPosition():Void
 	{

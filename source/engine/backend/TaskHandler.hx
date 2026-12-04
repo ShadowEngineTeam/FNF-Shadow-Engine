@@ -15,9 +15,7 @@ import sys.thread.Deque;
  * engine's caches (`Paths.currentTrackedAssets` and co.). Do that in the function passed to `toMainThread()`.
  */
 @:access(lime.app.Future.FutureWork)
-#if cpp
 @:cppInclude('thread')
-#end
 class TaskHandler
 {
 	/**

@@ -1,6 +1,6 @@
 package backend;
 
-#if (native && !webassembly)
+#if !webassembly
 import lime.graphics.bgfx.BGFX;
 import lime.graphics.bgfx.BGFXRendererType;
 

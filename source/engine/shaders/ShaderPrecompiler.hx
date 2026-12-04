@@ -1,6 +1,5 @@
 package shaders;
 
-#if sys
 import flixel.addons.display.FlxRuntimeShader;
 import lime.graphics.BGFXRenderContext;
 import lime.system.ThreadPool;
@@ -307,4 +306,3 @@ typedef ShaderCompileResult =
 	var name:String;
 	var error:Null<String>;
 }
-#end

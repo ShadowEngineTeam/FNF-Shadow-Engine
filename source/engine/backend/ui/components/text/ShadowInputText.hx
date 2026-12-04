@@ -123,10 +123,6 @@ class ShadowInputText extends FlxText
 		if (Text == null)
 			Text = "";
 
-		#if (js && html5)
-		FlxG.stage.window.onTextInput.add(handleClipboardText);
-		#end
-
 		text = Text;
 
 		calcFrame();
@@ -149,18 +145,12 @@ class ShadowInputText extends FlxText
 
 		callback = null;
 
-		#if sys
 		if (_charBoundaries != null)
 		{
 			while (_charBoundaries.length > 0)
 				_charBoundaries.pop();
 			_charBoundaries = null;
 		}
-		#end
-
-		#if (js && html5)
-		FlxG.stage.window.onTextInput.remove(handleClipboardText);
-		#end
 
 		super.destroy();
 	}
@@ -498,14 +488,6 @@ class ShadowInputText extends FlxText
 			callback(text, action);
 	}
 
-	#if (html5 && js)
-	function handleClipboardText(clipboardText:String)
-	{
-		@:privateAccess if (Clipboard._text == clipboardText)
-			pasteClipboardText(clipboardText);
-	}
-	#end
-
 	function pasteClipboardText(clipboardText:String)
 	{
 		var selectionLength:Int = hasSelection() ? (getSelectionEnd() - getSelectionBegin()) : 0;
@@ -719,9 +701,7 @@ class ShadowInputText extends FlxText
 				if (offx < 0)
 					offx = 0;
 			case CENTER:
-				#if !js
 				offx = (textField.width - 2 - textField.textWidth) / 2 + lastScroll / 2;
-				#end
 				if (offx <= 1)
 					offx = 0;
 			default:
@@ -802,10 +782,8 @@ class ShadowInputText extends FlxText
 		var left:Float = offx + startRect.left;
 		var right:Float = offx + endRect.right;
 
-		#if !js
 		left -= lastScroll;
 		right -= lastScroll;
-		#end
 
 		if (right <= 0 || left >= width)
 		{
@@ -844,10 +822,8 @@ class ShadowInputText extends FlxText
 
 	private override function set_text(Text:String):String
 	{
-		#if !js
 		if (textField != null)
 			textField.scrollH = lastScroll;
-		#end
 
 		var return_text:String = super.set_text(Text);
 
@@ -903,9 +879,7 @@ class ShadowInputText extends FlxText
 
 		var i:Int = 0;
 
-		#if !js
 		X += lastScroll + 2;
-		#end
 
 		if (_charBoundaries != null && _charBoundaries.length > 0)
 		{
@@ -962,7 +936,6 @@ class ShadowInputText extends FlxText
 
 	private function scrollToCaret():Void
 	{
-		#if !js
 		if (textField == null)
 			return;
 
@@ -1023,12 +996,10 @@ class ShadowInputText extends FlxText
 
 			updateSelectionSprite();
 		}
-		#end
 	}
 
 	private function scrollViewInDirection(direction:Int):Void
 	{
-		#if !js
 		if (textField == null)
 			return;
 
@@ -1062,12 +1033,10 @@ class ShadowInputText extends FlxText
 			lastScroll = newScroll;
 			redrawTextForScroll();
 		}
-		#end
 	}
 
 	private function onSetTextCheck():Void
 	{
-		#if !js
 		var textLen:Int = (text != null) ? text.length : 0;
 		if (textLen == 0)
 		{
@@ -1120,7 +1089,6 @@ class ShadowInputText extends FlxText
 				updateSelectionSprite();
 			}
 		}
-		#end
 	}
 
 	private inline function redrawTextForScroll():Void
@@ -1131,7 +1099,6 @@ class ShadowInputText extends FlxText
 
 	private override function calcFrame(RunOnCpp:Bool = false):Void
 	{
-		#if !js
 		var savedWidth:Float = 0;
 		var needsScrollRender:Bool = false;
 
@@ -1152,11 +1119,9 @@ class ShadowInputText extends FlxText
 			}
 			textField.scrollH = 0; // Reset scrollH, we'll handle it manually
 		}
-		#end
 
 		super.calcFrame(RunOnCpp);
 
-		#if !js
 		if (textField != null && needsScrollRender && pixels != null)
 		{
 			// Re-render with scroll offset: draw the expanded text shifted left
@@ -1176,7 +1141,6 @@ class ShadowInputText extends FlxText
 		{
 			textField.width = width;
 		}
-		#end
 
 		if (fieldBorderSprite != null)
 		{
@@ -1425,9 +1389,7 @@ class ShadowInputText extends FlxText
 					offx = 0;
 
 			case CENTER:
-				#if !js
 				offx = (textField.width - 2 - textField.textWidth) / 2 + lastScroll / 2;
-				#end
 				if (offx <= 1)
 					offx = 0;
 
@@ -1483,9 +1445,7 @@ class ShadowInputText extends FlxText
 			}
 		}
 
-		#if !js
 		caret.x -= lastScroll;
-		#end
 
 		if ((lines == 1) && (caret.x + caret.width) > (x + width))
 			caret.x = x + width - caret.width - 2;

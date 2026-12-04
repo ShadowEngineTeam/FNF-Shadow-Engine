@@ -6,7 +6,6 @@ package mobile.backend;
  */
 class StorageUtil
 {
-	#if sys
 	public static function getStorageDirectory():String
 		return #if mobile haxe.io.Path.addTrailingSlash(#if android getAndroidStorageDirectory() #elseif ios lime.system.System.documentsDirectory #else lime.system.System.applicationStorageDirectory #end) #elseif webassembly "/home/web_user/" #else Sys.getCwd() #end;
 
@@ -59,6 +58,5 @@ class StorageUtil
 			lime.system.System.exit(1);
 		}
 	}
-	#end
 	#end
 }

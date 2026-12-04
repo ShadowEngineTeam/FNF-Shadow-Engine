@@ -5,9 +5,7 @@ import backend.ui.ShadowStyle;
 import flixel.addons.transition.FlxTransitionableState;
 import lime.system.System as LimeSystem;
 
-#if native
 import lime.ui.WindowVSyncMode;
-#end
 
 class InitState extends FlxState
 {
@@ -79,9 +77,7 @@ class InitState extends FlxState
 		FlxG.android.preventDefaultKeys = [flixel.input.android.FlxAndroidKey.BACK];
 		#end
 
-		#if native
 		FlxG.stage.application.window.setVSyncMode(ClientPrefs.data.vsync ? WindowVSyncMode.ON : WindowVSyncMode.OFF);
-		#end
 
 		#if desktop
 		backend.RenderSettings.applyLowLatency();

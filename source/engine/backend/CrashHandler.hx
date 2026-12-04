@@ -20,9 +20,7 @@ class CrashHandler
 		#end
 
 		openfl.Lib.current.loaderInfo.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, onUncaughtError);
-		#if cpp
 		untyped __global__.__hxcpp_set_critical_error_handler(onError);
-		#end
 	}
 
 	private static function onUncaughtError(e:UncaughtErrorEvent):Void
@@ -69,16 +67,13 @@ class CrashHandler
 		}
 		stackLabel = stackLabelArr.join('\r\n');
 
-		#if sys
 		saveErrorMessage('$m\n$stackLabel');
-		#end
 
 		CoolUtil.showPopUp('$m\n$stackLabel', "Error!");
 		#if FEATURE_DISCORD_RPC DiscordClient.shutdown(); #end
 		lime.system.System.exit(1);
 	}
 
-	#if (cpp || hl)
 	private static function onError(message:Dynamic):Void
 	{
 		var log:Array<String> = [];
@@ -88,17 +83,13 @@ class CrashHandler
 
 		log.push(haxe.CallStack.toString(haxe.CallStack.exceptionStack(true)));
 
-		#if sys
 		saveErrorMessage(log.join('\n'));
-		#end
 
 		CoolUtil.showPopUp(log.join('\n'), "Critical Error!");
 		#if FEATURE_DISCORD_RPC DiscordClient.shutdown(); #end
 		lime.system.System.exit(1);
 	}
-	#end
 
-	#if sys
 	private static function saveErrorMessage(message:String):Void
 	{
 		final folder:String = Sys.getCwd() + 'logs/';
@@ -113,5 +104,4 @@ class CrashHandler
 		catch (e:haxe.Exception)
 			trace(message);
 	}
-	#end
 }

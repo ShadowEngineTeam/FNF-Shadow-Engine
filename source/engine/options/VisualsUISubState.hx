@@ -103,7 +103,6 @@ class VisualsUISubState extends BaseOptionsMenu
 		option.decimals = 1;
 		addOption(option);
 
-		#if native
 		var option:Option = new Option('VSync',
 			'If checked, Enables VSync fixing any screen tearing at the cost of capping the FPS to screen refresh rate.',
 			'vsync', 'bool');
@@ -133,7 +132,6 @@ class VisualsUISubState extends BaseOptionsMenu
 			'string', mobile.backend.RenderScale.LEVELS);
 		option.onChange = mobile.backend.RenderScale.save;
 		addOption(option);
-		#end
 		#end
 
 		var option:Option = new Option('Pause Screen Song:', "Which song do you prefer for the Pause Screen?", 'pauseMusic', 'string', pauseMusics);
@@ -223,8 +221,6 @@ class VisualsUISubState extends BaseOptionsMenu
 		super.destroy();
 	}
 
-	#if native
 	function onChangeVSync()
 		FlxG.stage.application.window.setVSyncMode(ClientPrefs.data.vsync ? WindowVSyncMode.ON : WindowVSyncMode.OFF);
-	#end
 }

@@ -102,7 +102,6 @@ import states.TitleState;
 	public var loadingScreen:Bool = true;
 
 	public var popUpRating:Bool = true;
-	#if native
 	public var vsync:Bool = false;
 	#if !webassembly
 	public var renderer:String = 'Auto';
@@ -112,7 +111,6 @@ import states.TitleState;
 	#end
 	#if mobile
 	public var renderScale:String = 'Native';
-	#end
 	#end
 	public var showNoteTiming:Bool = false;
 }

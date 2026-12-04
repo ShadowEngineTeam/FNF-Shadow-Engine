@@ -115,9 +115,7 @@ class Paths
 
 		// run the garbage collector after
 		System.gc();
-		#if cpp
 		cpp.NativeGc.run(true);
-		#end
 	}
 
 	public static function clearStoredMemory():Void
@@ -430,7 +428,7 @@ class Paths
 					return currentTrackedAssets.get(file);
 				}
 				else if (FileSystem.exists(file))
-					bitmap = #if html5 openfl.Assets.getBitmapData(file) #else BitmapData.fromBytes(File.getBytes(file)) #end;
+					bitmap = BitmapData.fromBytes(File.getBytes(file));
 
 				if (bitmap != null)
 					break;
@@ -681,7 +679,7 @@ class Paths
 				var retKey:String = (path != null) ? '$path/$key' : key;
 				retKey = getPath('$retKey.$ext', SOUND, library);
 				if (FileSystem.exists(retKey))
-					currentTrackedSounds.set(gottenPath, #if html5 openfl.Assets.getSound(retKey) #else Sound.fromBytes(File.getBytes(retKey)) #end);
+					currentTrackedSounds.set(gottenPath, Sound.fromBytes(File.getBytes(retKey)));
 			}
 
 			if (currentTrackedSounds.exists(gottenPath))

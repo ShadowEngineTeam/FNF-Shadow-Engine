@@ -8,7 +8,7 @@ import openfl.utils.ByteArray as OpenFLByteArray;
 #if mobile
 import mobile.backend.io.Assets as MobileAssets;
 #end
-#if (sys && FEATURE_MODS)
+#if FEATURE_MODS
 import sys.FileSystem as SysFileSystem;
 import sys.FileStat;
 import sys.io.File as SysFile;
@@ -133,7 +133,7 @@ class File
 		FileSystem.clearCache();
 	}
 
-	public static function read(path:String, binary:Bool = true):Null<#if (sys && FEATURE_MODS) FileInput #else Dynamic #end>
+	public static function read(path:String, binary:Bool = true):Null<#if FEATURE_MODS FileInput #else Dynamic #end>
 	{
 		#if FEATURE_MODS
 		#if (linux || webassembly)
@@ -153,7 +153,7 @@ class File
 		#end
 	}
 
-	public static function write(path:String, binary:Bool = true):Null<#if (sys && FEATURE_MODS) FileOutput #else Dynamic #end>
+	public static function write(path:String, binary:Bool = true):Null<#if FEATURE_MODS FileOutput #else Dynamic #end>
 	{
 		FileSystem.clearCache();
 
@@ -172,7 +172,7 @@ class File
 		#end
 	}
 
-	public static function append(path:String, binary:Bool = true):Null<#if (sys && FEATURE_MODS) FileOutput #else Dynamic #end>
+	public static function append(path:String, binary:Bool = true):Null<#if FEATURE_MODS FileOutput #else Dynamic #end>
 	{
 		FileSystem.clearCache();
 
@@ -191,7 +191,7 @@ class File
 		#end
 	}
 
-	public static function update(path:String, binary:Bool = true):Null<#if (sys && FEATURE_MODS) FileOutput #else Dynamic #end>
+	public static function update(path:String, binary:Bool = true):Null<#if FEATURE_MODS FileOutput #else Dynamic #end>
 	{
 		FileSystem.clearCache();
 

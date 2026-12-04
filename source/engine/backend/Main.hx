@@ -18,9 +18,7 @@ class Main extends Sprite
 	{
 		openfl.Lib.current.addChild(new Main());
 
-		#if cpp
 		cpp.NativeGc.enable(true);
-		#end
 	}
 
 	public function new():Void
@@ -66,10 +64,8 @@ class Main extends Sprite
 		final gaym:FlxGame = new FlxGame(1280, 720, states.InitState, 60, 60, true, false);
 		untyped FlxG.cameras = new backend.rendering.ShadowCameraFrontEnd();
 
-		#if !html5
 		@:privateAccess
 		gaym._customSoundTray = objects.CustomSoundTray;
-		#end
 
 		addChild(gaym);
 

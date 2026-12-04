@@ -1,8 +1,6 @@
 package backend.codename;
 
-#if sys
 import sys.io.Process;
-#end
 import openfl.system.System;
 
 using StringTools;
@@ -13,7 +11,6 @@ using StringTools;
  *
  * DISCLAIMER: Hardware info is only available on Native platforms.
 **/
-#if cpp
 @:cppFileCode('
 #include <iostream>
 #include <cstdio>
@@ -28,14 +25,12 @@ using StringTools;
 #include <sys/sysinfo.h>
 #endif
 ')
-#end
 final class MemoryUtil
 {
 	/**
 	 * Gets the total memory of the system.
 	 * Output depends on the hardware.
 	 */
-	#if cpp
 	#if (linux || android)
 	@:functionCode('
 		FILE *meminfo = fopen("/proc/meminfo", "r");
@@ -75,7 +70,6 @@ final class MemoryUtil
 		return (allocatedRAM / 1024);
 	")
 	#end
-	#end
 	public static function getTotalMem():Float
 	{
 		return 0;
@@ -85,7 +79,6 @@ final class MemoryUtil
 	 * Gets the total swap/virtual memory of the system.
 	 * Output depends on the hardware.
 	**/
-	#if cpp
 	#if (linux || android)
 	@:functionCode('
 		FILE *meminfo = fopen("/proc/meminfo", "r");
@@ -131,7 +124,6 @@ final class MemoryUtil
 		}
 		return 0;
 	')
-	#end
 	#end
 	public static function getTotalSwapMem():Float
 		return 0;

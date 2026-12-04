@@ -129,7 +129,6 @@ class CoolUtil
 
 	public static function openFolder(folder:String, absolute:Bool = false)
 	{
-		#if sys
 		if (!absolute)
 			folder = Sys.getCwd() + '$folder';
 
@@ -143,9 +142,6 @@ class CoolUtil
 		#end
 		Sys.command(command, [folder]);
 		trace('$command $folder');
-		#else
-		FlxG.log.error("Platform is not supported for CoolUtil.openFolder");
-		#end
 	}
 
 	/**
@@ -235,9 +231,9 @@ class CoolUtil
 		return Std.int(rSize) + ((label <= 1) ? "" : "." + addZeros(Std.string(Std.int((rSize % 1) * 100)), 2)) + sizeLabels[label];
 	}
 
-	public static function getSizeString64(size:#if cpp cpp.Float64 #else Float #end):String
+	public static function getSizeString64(size:cpp.Float64):String
 	{
-		var rSize:#if cpp cpp.Float64 #else Float #end = size;
+		var rSize:cpp.Float64 = size;
 		var label:Int = 0;
 		var len = sizeLabels.length;
 		while (rSize >= 1024 && label < len - 1)

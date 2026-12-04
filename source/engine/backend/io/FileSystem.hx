@@ -7,7 +7,7 @@ import openfl.Assets as OpenFLAssets;
 #if mobile
 import mobile.backend.io.Assets as MobileAssets;
 #end
-#if (sys && FEATURE_MODS)
+#if FEATURE_MODS
 import sys.FileSystem as SysFileSystem;
 import sys.FileStat;
 #end
@@ -116,7 +116,7 @@ class FileSystem
 		clearCache();
 	}
 
-	public static function stat(path:String):Null<#if sys FileStat #else Dynamic #end>
+	public static function stat(path:String):Null<FileStat>
 	{
 		#if FEATURE_MODS
 		#if (linux || webassembly)

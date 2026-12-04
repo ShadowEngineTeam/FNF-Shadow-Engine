@@ -7,17 +7,12 @@ import lime.utils.Log;
 import android.os.Build;
 import android.os.Build.VERSION;
 #end
-#if sys
 import sys.io.Process;
-#end
-#if cpp
 import cpp.Float64;
 import cpp.UInt64;
-#end
 
 using StringTools;
 
-#if cpp
 #if windows
 @:cppFileCode('#include <windows.h>')
 #elseif (mac || ios)
@@ -26,7 +21,6 @@ using StringTools;
 @:cppFileCode('#include <sys/utsname.h>\n#include <emscripten.h>')
 #else
 @:headerInclude('sys/utsname.h')
-#end
 #end
 class SystemInfo extends FramerateCategory
 {
@@ -177,7 +171,7 @@ class SystemInfo extends FramerateCategory
 		var deviceMemory:Float = Std.parseFloat(runScript("String(navigator.deviceMemory||'')"));
 		if (!Math.isNaN(deviceMemory) && deviceMemory > 0)
 			totalMem = getSizeString(deviceMemory * 1024);
-		#elseif cpp
+		#else
 		var mem:Float = MemoryUtil.getTotalMem();
 		if (mem > 0)
 			totalMem = getSizeString(mem);
@@ -254,9 +248,7 @@ class SystemInfo extends FramerateCategory
 			return;
 
 		_text = __formattedSysText;
-		#if (cpp || hl)
 		//_text += '${__formattedSysText == "" ? "" : "\n"}Garbage Collector: ${MemoryUtil.disableCount ? "OFF" : "ON"} (${MemoryUtil.disableCount})';
-		#end
 
 		this.text.htmlText = _text;
 		super.__enterFrame(t);
@@ -306,7 +298,7 @@ class SystemInfo extends FramerateCategory
 		const NXArchInfo *archInfo = NXGetLocalArchInfo();
     	return ::String(archInfo == NULL ? "Unknown" : archInfo->name);
 	')
-	#elseif cpp
+	#else
 	@:functionCode('
 		struct utsname osInfo{};
 		uname(&osInfo);
