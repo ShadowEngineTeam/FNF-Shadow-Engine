@@ -3,7 +3,7 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "e692bfd0345a297819232d3dfb5a04a7a453f1c2",
+      "ref": "30cb191df7e3abc064781f0a65d3fc200c79e948",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
@@ -45,7 +45,7 @@
     {
       "name": "hxarchive",
       "type": "git",
-      "ref": "79cc23a92a150933f75403259fb1d397e41ceb17",
+      "ref": "d5fa7b66f998e1a8a81f713f0ca340e4e107dc3a",
       "url": "https://github.com/ShadowEngineTeam/hxarchive"
     },
     {
