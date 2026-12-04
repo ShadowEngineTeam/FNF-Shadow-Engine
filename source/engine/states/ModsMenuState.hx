@@ -906,7 +906,8 @@ class ModsMenuState extends MusicBeatState
 		if (!FileSystem.exists(Paths.mods()))
 			FileSystem.createDirectory(Paths.mods());
 		#if ios
-		FlxG.openURL('shareddocuments://' + haxe.io.Path.normalize(Paths.mods()));
+		// FlxG.openURL only opens web links, this opens the folder in the Files app
+		lime.system.System.openURL('shareddocuments://' + haxe.io.Path.normalize(Paths.mods()));
 		#else
 		CoolUtil.openFolder(Paths.mods());
 		#end
@@ -918,7 +919,7 @@ class ModsMenuState extends MusicBeatState
 	{
 		lime.ui.FileDialog.openFile(FlxG.stage.window, 'Import a mod zip', function(files:Array<String>, filter:lime.ui.FileDialogFilter)
 		{
-			if (files.length < 1)
+			if (files == null || files.length < 1)
 				return;
 
 			try
