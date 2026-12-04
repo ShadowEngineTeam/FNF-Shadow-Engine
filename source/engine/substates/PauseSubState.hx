@@ -68,7 +68,7 @@ class PauseSubState extends MusicBeatSubstate
 		{
 			final pauseSong:Null<String> = getPauseSong();
 			if (pauseSong != null)
-				pauseMusic.loadEmbedded(Paths.music(pauseSong), true, true);
+				pauseMusic.loadAudio(Paths.music(pauseSong), false, true, true);
 		}
 		catch (e:Dynamic)
 		{

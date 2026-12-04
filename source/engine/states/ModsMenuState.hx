@@ -956,7 +956,7 @@ class ModsMenuState extends MusicBeatState
 	{
 		if (ClientPrefs.data.shaders)
 		{
-			openSubState(new substates.ShaderCompileSubState(onComplete));
+			switchSubState(substates.ShaderCompileSubState, [onComplete]);
 			return;
 		}
 

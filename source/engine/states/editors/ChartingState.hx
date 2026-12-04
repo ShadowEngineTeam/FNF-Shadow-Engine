@@ -1692,7 +1692,7 @@ class ChartingState extends MusicBeatState
 		try
 		{
 			playerVocals = findVocals(characterData.vocalsP1) ?? findVocals('Player') ?? findVocals();
-			vocals.loadEmbedded(playerVocals);
+			vocals.loadAudio(playerVocals);
 		}
 		vocals.autoDestroy = false;
 		FlxG.sound.list.add(vocals);
@@ -1703,7 +1703,7 @@ class ChartingState extends MusicBeatState
 			// Paths caches sounds, so the same file would be the same Sound playing twice
 			final oppVocals:Sound = findVocals(characterData.vocalsP2) ?? findVocals('Opponent');
 			if (oppVocals != null && oppVocals != playerVocals)
-				opponentVocals.loadEmbedded(oppVocals);
+				opponentVocals.loadAudio(oppVocals);
 		}
 		opponentVocals.autoDestroy = false;
 		FlxG.sound.list.add(opponentVocals);

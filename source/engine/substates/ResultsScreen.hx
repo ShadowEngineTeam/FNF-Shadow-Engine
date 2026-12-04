@@ -50,11 +50,11 @@ class ResultsScreen extends MusicBeatSubstate
 		music = new FlxSound();
 		if (PauseSubState.songName != null)
 		{
-			music.loadEmbedded(Paths.music(PauseSubState.songName), true, true);
+			music.loadAudio(Paths.music(PauseSubState.songName), false, true, true);
 		}
 		else if (PauseSubState.songName != 'None')
 		{
-			music.loadEmbedded(Paths.music(Paths.formatToSongPath(ClientPrefs.data.pauseMusic)), true, true);
+			music.loadAudio(Paths.music(Paths.formatToSongPath(ClientPrefs.data.pauseMusic)), false, true, true);
 		}
 		music.volume = 0;
 		music.play(false, FlxG.random.int(0, Std.int(music.length / 2)));

@@ -1407,13 +1407,13 @@ class PlayState extends MusicBeatState
 			if (SONG.needsVoices)
 			{
 				final playerVocals:Sound = findVocals(boyfriend.vocalsFile) ?? findVocals('Player') ?? findVocals();
-				vocals.loadEmbedded(playerVocals);
+				vocals.loadAudio(playerVocals);
 				vocals.pitch = playbackRate;
 
 				final oppVocals:Sound = findVocals(dad.vocalsFile) ?? findVocals('Opponent');
 				// The same file would play twice
 				if (oppVocals != null && !Paths.isSameSound(oppVocals, playerVocals)) {
-					opponentVocals.loadEmbedded(oppVocals);
+					opponentVocals.loadAudio(oppVocals);
 					opponentVocals.pitch = playbackRate;
 				}
 			}
