@@ -1,13 +1,9 @@
 package backend;
 
-typedef ZipEntry =
-{
-	name:String,
-	method:Int,
-	encrypted:Bool,
-	compressedSize:Float,
-	offset:Float
-};
+#if FEATURE_MODS
+import hxarchive.ArchiveEntry;
+import hxarchive.ArchiveReader;
+#end
 
 typedef ModsList =
 {
@@ -261,10 +257,10 @@ class Mods
 
 	#if FEATURE_MODS
 	/**
-	 * The name of a zip without its extension, from its path or, on Android, the content:// address the file picker gives.
+	 * The name of an archive without its extensions, from its path or, on Android, the content:// address the file picker gives.
 	 * The address has the file's path, encoded, as its last part, like `primary%3ADownload%2Fmod.zip`.
 	 */
-	static function zipName(path:String):String
+	static function archiveName(path:String):String
 	{
 		var name:String = path.replace('\\', '/');
 		if (name.startsWith('content://'))
@@ -272,66 +268,36 @@ class Mods
 
 		name = haxe.io.Path.withoutDirectory(name);
 		name = name.substr(name.lastIndexOf(':') + 1);
-		return haxe.io.Path.withoutExtension(name);
+		name = haxe.io.Path.withoutExtension(name);
+		// mod.tar.gz and the like
+		if (name.toLowerCase().endsWith('.tar'))
+			name = name.substr(0, name.length - 4);
+		return name;
 	}
 
 	/**
-	 * Installs a mod zip into the mods folder. The mod can sit at the root of the zip
-	 * (installed under the zip's name) or inside a single folder (installed under that folder's name).
-	 * The zip is read a part at a time and each file is written straight into the mod's folder,
+	 * Installs a mod archive (zip, 7z, rar or tar) into the mods folder. The mod can sit at the root of the archive
+	 * (installed under the archive's name) or inside a single folder (installed under that folder's name).
+	 * The archive is read a part at a time and each file is written straight into the mod's folder,
 	 * so mods bigger than the memory there is can be installed.
-	 * @return The installed folder, or throws with the reason the zip was refused.
+	 * @return The installed folder, or throws with the reason the archive was refused.
 	 */
-	public static function installZip(path:String):String
+	public static function installArchive(path:String):String
 	{
-		final input:Null<lime.utils.FileInput> = lime.utils.FileInput.open(path);
-		if (input == null)
-			throw 'Could not read the file.';
+		// The archive is read twice: first its file names, to know where the mod is in it, then its files
+		final names:Array<String> = [];
+		readArchive(path, function(reader:ArchiveReader, entry:ArchiveEntry, name:String):Void names.push(name));
 
-		try
-		{
-			final folder:String = installZipFrom(path, input);
-			input.close();
-			return folder;
-		}
-		catch (e:Dynamic)
-		{
-			input.close();
-			throw e;
-		}
-	}
-
-	static function installZipFrom(path:String, input:lime.utils.FileInput):String
-	{
-		final entries:Array<ZipEntry> = readZipEntries(input);
-
-		var files:Array<{name:String, entry:ZipEntry}> = [];
-		for (entry in entries)
-		{
-			var name:String = entry.name.replace('\\', '/');
-			while (name.startsWith('./'))
-				name = name.substr(2);
-			if (name.length == 0 || name.endsWith('/') || name.startsWith('__MACOSX/') || haxe.io.Path.withoutDirectory(name) == '.DS_Store')
-				continue;
-			if (name.startsWith('/') || name.indexOf(':') != -1 || name.split('/').contains('..'))
-				throw 'The zip has an unsafe path: $name';
-			if (entry.encrypted)
-				throw 'The zip is password protected.';
-			if (entry.method != 0 && entry.method != 8)
-				throw 'The zip uses a compression this can not read.';
-			files.push({name: name, entry: entry});
-		}
-
-		if (files.length == 0)
-			throw 'The zip is empty.';
+		if (names.length == 0)
+			throw 'The archive is empty.';
 
 		var isModRoot:String->Bool = function(prefix:String):Bool
 		{
-			for (file in files)
+			for (name in names)
 			{
-				if (!file.name.startsWith(prefix))
+				if (!name.startsWith(prefix))
 					continue;
-				var parts:Array<String> = file.name.substr(prefix.length).split('/');
+				var parts:Array<String> = name.substr(prefix.length).split('/');
 				if ((parts.length == 1 && parts[0] == 'pack.json') || (parts.length > 1 && ignoreModFolders.contains(parts[0].toLowerCase())))
 					return true;
 			}
@@ -341,16 +307,16 @@ class Mods
 		var folder:String;
 		var prefix:String = '';
 		if (isModRoot(''))
-			folder = zipName(path);
+			folder = archiveName(path);
 		else
 		{
-			var top:String = files[0].name.split('/')[0];
-			for (file in files)
-				if (!file.name.startsWith(top + '/'))
-					throw 'The zip has no mod in it.';
+			var top:String = names[0].split('/')[0];
+			for (name in names)
+				if (!name.startsWith(top + '/'))
+					throw 'The archive has no mod in it.';
 			prefix = top + '/';
 			if (!isModRoot(prefix))
-				throw 'The zip has no mod in it.';
+				throw 'The archive has no mod in it.';
 			folder = top;
 		}
 
@@ -358,16 +324,92 @@ class Mods
 		if (folder.length == 0 || folder == '.' || ignoreModFolders.contains(folder.toLowerCase()))
 			throw 'The mod folder name "$folder" can not be used.';
 
-		final buffer:haxe.io.Bytes = haxe.io.Bytes.alloc(ZIP_CHUNK);
-		final inflated:haxe.io.Bytes = haxe.io.Bytes.alloc(ZIP_CHUNK);
-		for (file in files)
+		final buffer:haxe.io.Bytes = haxe.io.Bytes.alloc(1 << 16);
+		readArchive(path, function(reader:ArchiveReader, entry:ArchiveEntry, name:String):Void
 		{
-			var target:String = Paths.mods(folder + '/' + file.name.substr(prefix.length));
+			var target:String = Paths.mods(folder + '/' + name.substr(prefix.length));
 			FileSystem.createDirectory(haxe.io.Path.directory(target));
-			extractZipEntry(input, file.entry, target, buffer, inflated);
-		}
+
+			final output:Null<sys.io.FileOutput> = File.write(target, true);
+			if (output == null)
+				throw 'Could not write $target';
+
+			try
+			{
+				var count:Int;
+				while ((count = reader.readData(buffer, 0, buffer.length)) > 0)
+					output.writeBytes(buffer, 0, count);
+				output.close();
+			}
+			catch (e:Dynamic)
+			{
+				output.close();
+				throw e;
+			}
+		});
 
 		return folder;
+	}
+
+	// Calls onFile for each file in the archive that gets installed, with its cleaned up name
+	static function readArchive(path:String, onFile:(ArchiveReader, ArchiveEntry, String) -> Void):Void
+	{
+		// lime opens Android's content:// addresses too
+		final input:Null<lime.utils.FileInput> = lime.utils.FileInput.open(path);
+		if (input == null)
+			throw 'Could not read the file.';
+
+		var reader:ArchiveReader;
+		try
+		{
+			reader = ArchiveReader.open({
+				length: input.length,
+				read: function(buffer:haxe.io.Bytes, position:Int, length:Int):Int
+				{
+					try
+					{
+						return input.readBytes(buffer, position, length);
+					}
+					catch (e:haxe.io.Eof)
+					{
+						return 0;
+					}
+				},
+				seek: input.seek
+			});
+		}
+		catch (e:Dynamic)
+		{
+			input.close();
+			throw e == 'Unrecognized archive format' ? 'This is not an archive this can read (zip, 7z, rar or tar).' : e;
+		}
+		reader.onClose = input.close;
+
+		try
+		{
+			var entry:Null<ArchiveEntry>;
+			while ((entry = reader.next()) != null)
+			{
+				if (!entry.isFile)
+					continue;
+
+				var name:String = entry.name.replace('\\', '/');
+				while (name.startsWith('./'))
+					name = name.substr(2);
+				if (name.length == 0 || name.startsWith('__MACOSX/') || haxe.io.Path.withoutDirectory(name) == '.DS_Store')
+					continue;
+				if (name.startsWith('/') || name.indexOf(':') != -1 || name.split('/').contains('..'))
+					throw 'The archive has an unsafe path: $name';
+
+				onFile(reader, entry, name);
+			}
+			reader.close();
+		}
+		catch (e:Dynamic)
+		{
+			reader.close();
+			throw e;
+		}
 	}
 
 	/**
@@ -393,150 +435,6 @@ class Mods
 			FileSystem.deleteFile(path);
 	}
 
-	static inline final ZIP_CHUNK:Int = 1 << 16;
-
-	// Reads the zip's central directory, which lists every file with its sizes and where its data is
-	static function readZipEntries(input:lime.utils.FileInput):Array<ZipEntry>
-	{
-		final size:Float = input.length;
-		if (size < 22)
-			throw 'This is not a valid zip file.';
-
-		// The end of central directory record is in the last 22 bytes, or before them if the zip has a comment
-		final tailLength:Int = Std.int(Math.min(size, 22 + 0xFFFF));
-		final tail:haxe.io.Bytes = haxe.io.Bytes.alloc(tailLength);
-		input.seek(size - tailLength);
-		input.readFullBytes(tail, 0, tailLength);
-
-		var end:Int = tailLength - 22;
-		while (end >= 0 && tail.getInt32(end) != 0x06054b50)
-			end--;
-		if (end < 0)
-			throw 'This is not a valid zip file.';
-
-		final count:Int = tail.getUInt16(end + 10);
-		final directorySize:Float = readUInt32(tail, end + 12);
-		final directoryOffset:Float = readUInt32(tail, end + 16);
-		if (count == 0xFFFF || directoryOffset == 4294967295.0 || directorySize == 4294967295.0)
-			throw 'The zip is too big to read (zip64).';
-		if (directoryOffset + directorySize > size)
-			throw 'This is not a valid zip file.';
-
-		final directory:haxe.io.Bytes = haxe.io.Bytes.alloc(Std.int(directorySize));
-		input.seek(directoryOffset);
-		input.readFullBytes(directory, 0, directory.length);
-
-		final entries:Array<ZipEntry> = [];
-		var pos:Int = 0;
-		for (i in 0...count)
-		{
-			if (pos + 46 > directory.length || directory.getInt32(pos) != 0x02014b50)
-				throw 'This is not a valid zip file.';
-
-			final nameLength:Int = directory.getUInt16(pos + 28);
-			final extraLength:Int = directory.getUInt16(pos + 30);
-			final commentLength:Int = directory.getUInt16(pos + 32);
-			if (pos + 46 + nameLength > directory.length)
-				throw 'This is not a valid zip file.';
-
-			final compressedSize:Float = readUInt32(directory, pos + 20);
-			final offset:Float = readUInt32(directory, pos + 42);
-			if (compressedSize == 4294967295.0 || offset == 4294967295.0)
-				throw 'The zip is too big to read (zip64).';
-
-			entries.push({
-				name: directory.getString(pos + 46, nameLength),
-				method: directory.getUInt16(pos + 10),
-				encrypted: (directory.getUInt16(pos + 8) & 1) != 0,
-				compressedSize: compressedSize,
-				offset: offset
-			});
-
-			pos += 46 + nameLength + extraLength + commentLength;
-		}
-
-		return entries;
-	}
-
-	static function extractZipEntry(input:lime.utils.FileInput, entry:ZipEntry, target:String, buffer:haxe.io.Bytes, inflated:haxe.io.Bytes):Void
-	{
-		// The file's data follows its local header, whose name and extra field can differ in length from the directory's
-		final header:haxe.io.Bytes = haxe.io.Bytes.alloc(30);
-		input.seek(entry.offset);
-		input.readFullBytes(header, 0, 30);
-		if (header.getInt32(0) != 0x04034b50)
-			throw 'This is not a valid zip file.';
-		input.seek(entry.offset + 30 + header.getUInt16(26) + header.getUInt16(28));
-
-		final output:Null<sys.io.FileOutput> = File.write(target, true);
-		if (output == null)
-			throw 'Could not write $target';
-
-		try
-		{
-			var remaining:Float = entry.compressedSize;
-			if (entry.method == 0)
-			{
-				while (remaining > 0)
-				{
-					final length:Int = Std.int(Math.min(remaining, buffer.length));
-					input.readFullBytes(buffer, 0, length);
-					output.writeBytes(buffer, 0, length);
-					remaining -= length;
-				}
-			}
-			else
-			{
-				final inflate:haxe.zip.Uncompress = new haxe.zip.Uncompress(-15);
-				inflate.setFlushMode(haxe.zip.FlushMode.SYNC);
-
-				var available:Int = 0;
-				var pos:Int = 0;
-				var done:Bool = false;
-				while (!done)
-				{
-					if (pos == available)
-					{
-						if (remaining <= 0)
-							throw 'The zip is damaged: $target';
-						available = Std.int(Math.min(remaining, buffer.length));
-						input.readFullBytes(buffer, 0, available);
-						remaining -= available;
-						pos = 0;
-					}
-
-					// A full output can leave more waiting, which the next read's call gives, or this one at the end of the file
-					var full:Bool = false;
-					do
-					{
-						final result:{done:Bool, read:Int, write:Int} = inflate.execute(buffer, pos, inflated, 0);
-						output.writeBytes(inflated, 0, result.write);
-						pos += result.read;
-						done = result.done;
-						full = result.write == inflated.length;
-						if (!done && result.read == 0 && result.write == 0)
-							throw 'The zip is damaged: $target';
-					}
-					while (!done && (pos < available || (full && remaining <= 0)));
-				}
-
-				inflate.close();
-			}
-
-			output.close();
-		}
-		catch (e:Dynamic)
-		{
-			output.close();
-			throw e;
-		}
-	}
-
-	static function readUInt32(bytes:haxe.io.Bytes, pos:Int):Float
-	{
-		final value:Int = bytes.getInt32(pos);
-		return value < 0 ? value + 4294967296.0 : value;
-	}
 	#end
 
 	public static function loadTopMod()

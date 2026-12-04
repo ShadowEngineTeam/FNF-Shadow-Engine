@@ -479,6 +479,8 @@ class Project extends HXProject
 		includeHaxelib("flixel-addons");
 		includeHaxelib("flixel-animate");
 
+		if (FEATURE_MODS.isEnabled())
+			includeHaxelib("hxarchive");
 		if (FEATURE_LUA.isEnabled())
 			includeHaxelib("hxluau");
 		if (FEATURE_HSCRIPT.isEnabled())

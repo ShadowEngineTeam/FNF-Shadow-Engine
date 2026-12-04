@@ -931,14 +931,14 @@ class ModsMenuState extends MusicBeatState
 
 	function importMod()
 	{
-		lime.ui.FileDialog.openFile(FlxG.stage.window, 'Import a mod zip', function(files:Array<String>, filter:lime.ui.FileDialogFilter)
+		lime.ui.FileDialog.openFile(FlxG.stage.window, 'Import a mod archive', function(files:Array<String>, filter:lime.ui.FileDialogFilter)
 		{
 			if (files == null || files.length < 1)
 				return;
 
 			try
 			{
-				final folder:String = Mods.installZip(files[0]);
+				final folder:String = Mods.installArchive(files[0]);
 				trace('installed mod "$folder"');
 				#if webassembly
 				deletePickedFile(files[0]);
@@ -952,7 +952,10 @@ class ModsMenuState extends MusicBeatState
 				#end
 				CoolUtil.showPopUp('Could not import the mod.\n$e', 'Import Mod');
 			}
-		}, [new lime.ui.FileDialogFilter('Mod zip', 'zip')]);
+		}, [
+			// Android's picker filters by file type, which many file providers do not know for 7z and rar
+			new lime.ui.FileDialogFilter('Mod archive', #if android '*' #else 'zip;7z;rar;tar;gz;tgz;bz2;tbz2;xz;txz;lz;lzma' #end)
+		]);
 	}
 
 	#if webassembly
