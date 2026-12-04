@@ -925,14 +925,33 @@ class ModsMenuState extends MusicBeatState
 			{
 				final folder:String = Mods.installZip(files[0]);
 				trace('installed mod "$folder"');
+				#if webassembly
+				deletePickedFile(files[0]);
+				#end
 				reload();
 			}
 			catch (e:Dynamic)
 			{
+				#if webassembly
+				deletePickedFile(files[0]);
+				#end
 				CoolUtil.showPopUp('Could not import the mod.\n$e', 'Import Mod');
 			}
 		}, [new lime.ui.FileDialogFilter('Mod zip', 'zip')]);
 	}
+
+	#if webassembly
+	// The browser gives the picked file as a copy in memory, which is freed once the mod is installed
+	static function deletePickedFile(path:String):Void
+	{
+		try
+		{
+			if (path.startsWith('/tmp/filedialog/'))
+				sys.FileSystem.deleteFile(path);
+		}
+		catch (e:Dynamic) {}
+	}
+	#end
 
 	function reload()
 	{
