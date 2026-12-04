@@ -43,6 +43,12 @@
       "url": "https://github.com/MAJigsaw77/hxdiscord_rpc"
     },
     {
+      "name": "hxarchive",
+      "type": "git",
+      "ref": "79cc23a92a150933f75403259fb1d397e41ceb17",
+      "url": "https://github.com/ShadowEngineTeam/hxarchive"
+    },
+    {
       "name": "hxluau",
       "type": "git",
       "ref": "8adc203285751d4f83c9300c7263bf8204232760",
