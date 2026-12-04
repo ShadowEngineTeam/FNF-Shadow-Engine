@@ -45,7 +45,7 @@
     {
       "name": "hxarchive",
       "type": "git",
-      "ref": "027b342f8a77b6064db18d99f00c640fec94a17e",
+      "ref": "7b20c53d078d5e7dfae287bf8823d8a73e85e664",
       "url": "https://github.com/ShadowEngineTeam/hxarchive"
     },
     {
@@ -81,7 +81,7 @@
     {
       "name": "hxemvideo",
       "type": "git",
-      "ref": "ca9e1e461515d34d9f69a5106c6c1857baabe2d4",
+      "ref": "0c57f404d3c091b9653b95b9149c5a15cac5d154",
       "url": "https://github.com/ShadowEngineTeam/hxemvideo"
     },
     {
