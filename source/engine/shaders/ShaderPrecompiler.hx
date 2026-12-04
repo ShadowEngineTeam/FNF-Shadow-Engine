@@ -115,8 +115,8 @@ class ShaderPrecompiler
 		#end
 
 		final queue:Array<ShaderCompileJob> = jobs.copy();
-		final onUpdate:lime.app.Event<Int->Void> = lime.app.Application.current.onUpdate;
-		var compileNext:Int->Void = null;
+		final onUpdate:lime.app.Event<Float->Void> = lime.app.Application.current.onUpdate;
+		var compileNext:Float->Void = null;
 		compileNext = function(_)
 		{
 			final job:ShaderCompileJob = queue.shift();
