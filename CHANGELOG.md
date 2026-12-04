@@ -2,72 +2,55 @@
 
 ## 0.11.0 - Unreleased
 
-- Switched rendering to bgfx (Vulkan/Metal first, then OpenGL, picked with `SDL_LIME_BGFX_RENDERER`)
-- Removed the old OpenGL renderer, bgfx is the only one now
+- Switched rendering to bgfx and removed the old OpenGL renderer
+- Added a Renderer option (Vulkan/Metal first, then OpenGL; also `SDL_LIME_BGFX_RENDERER`), and a renderer that can't start falls back to another, Vulkan before OpenGL on Windows
+- Added a Low Latency (NVIDIA Reflex) option, and desktop windows are high DPI
+- Render Scale (Native, Quality, Balanced, Performance) replaces Downscale Game on mobile
+- Shaders are compiled ahead of time: in the preloader, in the mods menu when mods change and while a song loads, with a pop-up for any that fail
 - Shader blends now come from OpenFL and flixel, ColorSwap and PsychCamera follow them
+- Added a web build: assets download on demand, mods, Lua and videos work, touch devices get the touch controls, and mods, `modsList.txt` and saves are kept between visits (threaded unless built with `HXCPP_NO_WASM_PTHREADS`)
 - Added `env.txt` on Android and iOS to set environment variables before the game starts
-- Added a fourth FPS counter mode with bgfx's stats
-- System info shows the GPU name and no longer shows VRAM
+- Added a fourth FPS counter mode with bgfx's stats, and a Debug Display option to pick the mode on iOS and the web
+- System Info works on every platform, shows the GPU name and no longer shows VRAM
 - Added an Unlocked Framerate option (desktop and Android)
+- The game keeps running in the background when Auto Pause is off (the web build included), at 30 FPS while unfocused
 - Updated hxluau to Luau 0.748 and libffi 3.8.2
 - Switched hxcpp's GC to the generational one
 - Linux uses mimalloc, except on 32-bit
+- Added a native crash handler, and escaped exceptions report what was thrown
 - Added new Tracy profiler calls
 - Base Game synced with Funkin (stages, cutscenes, deaths, dialogue, Erect tempo changes, re-charts and more)
-- Base Game textures re-encoded as BC7 and ASTC
+- Base Game textures re-encoded as BC7 and ASTC, and their pixels can be read, so pixel-perfect overlaps and `CoolUtil.dominantColor()` work on them
+- The title screen plays attract trailers after idling
 - Added Scroll Velocity events
-- Added `.srt` subtitles for song lyrics and cutscenes, and `game.subtitles` for scripts
-- Added Subtitles and Naughtyness options
-- Missed notes turn the karaoke subtitles red until the next hit
+- Added `.srt` subtitles for song lyrics and cutscenes, with karaoke syllables (`{\k}` tags), their own font and font colors, `game.subtitles` for scripts and a Subtitles option. Missed notes turn the karaoke red until the next hit
+- Added a Naughtyness option
 - Characters singing alongside the player hold their miss poses as long as the player does
-- Added Vibration, Menu Vibration and Note Vibration options and `HapticUtil`, which also rumble gamepads
+- Added Vibration, Menu Vibration and Note Vibration options and `HapticUtil`, which also rumble gamepads, and gamepad LEDs follow health, red on death and green on retry
 - Reworked the game over: it uses the playing character when it has death animations, and characters can set its camera offset and zoom with `gameover`
 - Added fakeout deaths and the `onGameOverStart`, `onGameOverMusicStart` and `onGameOverConfirm` script calls
 - GF and Nene react to combos and drops
 - Reworked the rating and combo pop-ups
-- Added a Freeplay mix picker, and every mix's instrumental is available
-- Instrumentals and vocals are looked up by mix and Erect suffix, falling back to the plain ones
+- Added song mixes: a Freeplay mix picker with every mix's instrumental, a Mix dropdown in the chart editor, and the mix shown in Discord. Instrumentals and vocals are looked up by mix and Erect suffix, falling back to the plain ones
 - Charts can carry instrumental and vocal offsets
 - Set Camera Bopping takes an optional offset
-- Weeks can set the story mode track list text with `tracklist`
+- Weeks can set the story mode track list text with `tracklist`, and stages can set `girlfriend_scroll`
 - Story menu week titles stack by their heights
 - Health icons can be made of other icons (`images/icons/<name>.json`)
+- OG note skins and splashes work in HSV mode
 - Pixel splashes in the Note Splash Editor, and pixel note splashes centered on their strums
 - Videos can be MKV
 - Sounds can be opus, flac and wav too
 - Chart editor waveforms read F32 audio
 - Scripts' `FileSystem` and `File` are the engine's `backend.io` ones
 - Image paths and directory listings are cached, so assets resolve faster
-- Keys, gamepad buttons and touches are handled the moment they happen and judged at their exact time, not the frame's
-- The hit window is checked at the time of the press, so low framerates no longer drop early hits or allow very late ones
-- Songs are judged and drawn behind the audio device's buffer
-- Songs and music stream while they play instead of being decoded whole, so they start at once and use less memory
-- Mod icons can be animated GIF or WebP (`pack.gif`, `pack.webp`)
-- Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
-- Added a web build: assets download on demand, mods, Lua and videos work, and touch devices get the touch controls
-- The web build keeps mods, `modsList.txt` and saves between visits, and uses threads unless built with `HXCPP_NO_WASM_PTHREADS`
-- Touch controls are drawn by what was used last, so touch and keys can be mixed on one device
-- Added a Renderer option, and a Low Latency (NVIDIA Reflex) option on desktop
-- Desktop windows are high DPI
-- Render Scale (Native, Quality, Balanced, Performance) replaces Downscale Game on mobile
-- A renderer that can't start falls back to another, Vulkan before OpenGL on Windows
-- Shaders are compiled ahead of time: in the preloader, in the mods menu when mods change and while a song loads, with a pop-up for any that fail
 - Loading runs on a thread pool, parses atlas, stage, character and event JSON ahead of PlayState, and preloads stage characters and the images their scripts load
-- Menu, pause and Freeplay preview music load without freezing the game
-- ASTC and BC textures can have their pixels read, so pixel-perfect overlaps and `CoolUtil.dominantColor()` work on them
-- Added a native crash handler, and escaped exceptions report what was thrown
-- The title screen plays attract trailers after idling
-- Subtitles support karaoke syllables (`{\k}` tags), their own font and font colors
-- OG note skins and splashes work in HSV mode
-- The chart editor has a Mix dropdown, and Discord shows the song's mix
-- Stages can set `girlfriend_scroll`
-- Added a Debug Display option on iOS and the web
-- Gamepad LEDs follow health, red on death and green on retry
-- Mods are imported from the mods menu as zip, 7z, rar or tar archives, unpacked a file at a time, and the mods folder button moved there
-- Added a file picker on iOS for importing mods
-- Added a delete button to the mods menu
-- The game keeps running in the background when Auto Pause is off, the web build included
-- The game runs at 30 FPS while unfocused
+- Keys, gamepad buttons and touches are handled the moment they happen and judged at their exact time, and the hit window is checked at the time of the press, so low framerates no longer drop early hits or allow very late ones
+- Touch controls are drawn by what was used last, so touch and keys can be mixed on one device
+- Songs are judged and drawn behind the audio device's buffer
+- Songs and music stream while they play instead of being decoded whole, so they start at once and use less memory, and menu, pause and Freeplay preview music load without freezing the game
+- Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
+- Reworked the mods menu: mods are imported as zip, 7z, rar or tar archives (with a file picker on iOS), unpacked a file at a time, mods can be deleted, the mods folder button moved there, and mod icons can be animated GIF or WebP (`pack.gif`, `pack.webp`)
 - Fixed doubled vocals and stacked song sync threads
 - Fixed vocals playing after leaving PlayState
 - Fixed a crash on ghost-tap misses
@@ -76,12 +59,7 @@
 - Fixed image paths on case-sensitive file systems
 - Fixed chart editor test play pop-ups, hold splashes and offsets
 - Fixed the pause menu resuming by itself during lag
-- Fixed opening the mods folder on iOS
-- Fixed System Info on every platform
-- Fixed ratings and combo numbers fading smoothly instead of in steps on pixel stages
 - Fixed Enable All and Disable All in the mods menu taking the same click
-- Erect song audio is found by its lowercase name
-- Fixed subtitles staying after their sound is stopped
 - Fixed Lua errors with a `%` in their message
 - EReg uses PCRE2's JIT
 - Final builds are stripped and link-time optimized
