@@ -27,7 +27,7 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "1226e2ee6c2bd98f256a1325e335291bbbc2ce70",
+      "ref": "7fd67689051389c1b1db32a5b829de48cb23a8a6",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
@@ -45,7 +45,7 @@
     {
       "name": "hxluau",
       "type": "git",
-      "ref": "ff16cada4af5ee66c3b5439eee53591fe4bc78c0",
+      "ref": "8adc203285751d4f83c9300c7263bf8204232760",
       "url": "https://github.com/ShadowEngineTeam/hxluau"
     },
     {
