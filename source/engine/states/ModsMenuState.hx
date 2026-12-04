@@ -1007,9 +1007,13 @@ class ModsMenuState extends MusicBeatState
 		{
 			final label:String = folder != null ? "SURE?" : "DELETE";
 			deleteButton.textOn.text = deleteButton.textOff.text = label;
+			// centerOnBg places relative to the button, and the texts are already added to it
 			deleteButton.centerOnBg(deleteButton.textOn);
-			deleteButton.textOn.y -= 30;
+			deleteButton.textOn.x += deleteButton.x;
+			deleteButton.textOn.y += deleteButton.y - 30;
 			deleteButton.centerOnBg(deleteButton.textOff);
+			deleteButton.textOff.x += deleteButton.x;
+			deleteButton.textOff.y += deleteButton.y;
 		}
 	}
 
