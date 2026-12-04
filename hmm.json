@@ -27,7 +27,7 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "7fd67689051389c1b1db32a5b829de48cb23a8a6",
+      "ref": "71e16bceff48af03c15d97c5140ec9ae0f0c1049",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
@@ -45,7 +45,7 @@
     {
       "name": "hxarchive",
       "type": "git",
-      "ref": "67d828dbd321e9cd5c9e5b14b4dcfdaee60f2229",
+      "ref": "040a50578ea34c163d478d329e16d6043532d561",
       "url": "https://github.com/ShadowEngineTeam/hxarchive"
     },
     {
@@ -81,7 +81,7 @@
     {
       "name": "hxemvideo",
       "type": "git",
-      "ref": "be4b08ee25280549372f051c24e17b7936eca67b",
+      "ref": "ca9e1e461515d34d9f69a5106c6c1857baabe2d4",
       "url": "https://github.com/ShadowEngineTeam/hxemvideo"
     },
     {
