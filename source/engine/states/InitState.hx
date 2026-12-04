@@ -43,7 +43,7 @@ class InitState extends FlxState
 		#end
 
 		FlxG.fixedTimestep = false;
-		FlxG.game.focusLostFramerate = 60;
+		FlxG.game.focusLostFramerate = 30;
 		FlxG.keys.preventDefaultKeys = [TAB];
 		FlxG.save.bind('funkin', CoolUtil.getSavePath());
 
