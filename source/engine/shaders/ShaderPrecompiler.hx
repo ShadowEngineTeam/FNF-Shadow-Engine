@@ -151,7 +151,7 @@ class ShaderPrecompiler
 
 			try
 			{
-				final shader:FlxRuntimeShader = files.fragment != null && files.fragment.contains('RUNTIME_POST_EFFECT_SHADER') ? new RuntimePostEffectShader(files.fragment) : new FlxRuntimeShader(files.fragment,
+				final shader:FlxRuntimeShader = isPostEffect(files.fragment) ? new RuntimePostEffectShader(files.fragment) : new FlxRuntimeShader(files.fragment,
 					files.vertex);
 				sources.set(name, process(shader));
 			}
@@ -228,6 +228,20 @@ class ShaderPrecompiler
 
 			return false;
 		};
+	}
+
+	/**
+	 * Whether a fragment shader is made for `RuntimePostEffectShader`: it uses what that class declares without declaring it itself
+	 */
+	static function isPostEffect(fragment:Null<String>):Bool
+	{
+		if (fragment == null)
+			return false;
+
+		final uses:EReg = ~/\b(screenCoord|uScreenResolution|uCameraBounds|uFrameBounds|screenToWorld|worldToScreen|screenToFrame|sampleBitmapScreen|sampleBitmapWorld)\b/;
+		final declares:EReg = ~/\b(varying|in)\s+vec2\s+screenCoord\b|\buniform\s+vec[24]\s+(uScreenResolution|uCameraBounds|uFrameBounds)\b/;
+
+		return uses.match(fragment) && !declares.match(fragment);
 	}
 
 	/**
