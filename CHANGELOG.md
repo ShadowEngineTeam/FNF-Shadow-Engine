@@ -44,16 +44,26 @@
 - Songs and music stream while they play instead of being decoded whole, so they start at once and use less memory
 - Mod icons can be animated GIF or WebP (`pack.gif`, `pack.webp`)
 - Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
-- Added a web build, which keeps mods, `modsList.txt` and saves between visits
+- Added a web build: assets download on demand, mods, Lua and videos work, and touch devices get the touch controls
+- The web build keeps mods, `modsList.txt` and saves between visits, and uses threads unless built with `HXCPP_NO_WASM_PTHREADS`
+- Touch controls are drawn by what was used last, so touch and keys can be mixed on one device
 - Added a Renderer option, and a Low Latency (NVIDIA Reflex) option on desktop
 - Desktop windows are high DPI
 - Render Scale (Native, Quality, Balanced, Performance) replaces Downscale Game on mobile
 - A renderer that can't start falls back to another, Vulkan before OpenGL on Windows
 - Shaders are compiled ahead of time: in the preloader, in the mods menu when mods change and while a song loads, with a pop-up for any that fail
-- The loading screen preloads stage characters and the images their scripts load
+- Loading runs on a thread pool, parses atlas, stage, character and event JSON ahead of PlayState, and preloads stage characters and the images their scripts load
+- Menu, pause and Freeplay preview music load without freezing the game
+- ASTC and BC textures can have their pixels read, so pixel-perfect overlaps and `CoolUtil.dominantColor()` work on them
+- Added a native crash handler, and escaped exceptions report what was thrown
+- The title screen plays attract trailers after idling
+- Subtitles support karaoke syllables (`{\k}` tags), their own font and font colors
+- OG note skins and splashes work in HSV mode
+- The chart editor has a Mix dropdown, and Discord shows the song's mix
+- Stages can set `girlfriend_scroll`
 - Added a Debug Display option on iOS and the web
 - Gamepad LEDs follow health, red on death and green on retry
-- Mods can be imported from zip, 7z, rar and tar archives, unpacked a file at a time
+- Mods are imported from the mods menu as zip, 7z, rar or tar archives, unpacked a file at a time, and the mods folder button moved there
 - Added a file picker on iOS for importing mods
 - Added a delete button to the mods menu
 - The game keeps running in the background when Auto Pause is off, the web build included
@@ -67,6 +77,10 @@
 - Fixed chart editor test play pop-ups, hold splashes and offsets
 - Fixed the pause menu resuming by itself during lag
 - Fixed opening the mods folder on iOS
+- Fixed System Info on every platform
+- Fixed ratings and combo numbers fading smoothly instead of in steps on pixel stages
+- Fixed Enable All and Disable All in the mods menu taking the same click
+- Erect song audio is found by its lowercase name
 - Fixed subtitles staying after their sound is stopped
 - Fixed Lua errors with a `%` in their message
 - EReg uses PCRE2's JIT
