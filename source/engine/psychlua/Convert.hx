@@ -296,7 +296,7 @@ class Convert
 		}
 		catch (e)
 		{
-			LuaL.error(l, 'METHOD ERROR!\n${e.stack}');
+			LuaL.error(l, '%s', cpp.ConstCharStar.fromString('METHOD ERROR!\n${e.stack}'));
 			return 0;
 		}
 	}
@@ -360,7 +360,7 @@ class Convert
 		}
 		catch (e:Dynamic)
 		{
-			LuaL.error(l, 'CALLBACK ERROR! ${if (e.details() != null) e.details() else e}');
+			LuaL.error(l, '%s', cpp.ConstCharStar.fromString('CALLBACK ERROR! ${if (e.details() != null) e.details() else e}'));
 			return 0;
 		}
 
