@@ -3,7 +3,7 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "1a3aec094b5ad3ef09d593f66a8c756f4a5996f6",
+      "ref": "17f082ece582677194ceaefb839b34c9ed80727b",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
@@ -81,7 +81,7 @@
     {
       "name": "hxvlc",
       "type": "git",
-      "ref": "0b76e50abc31e1e505bc9482fe4cd4b376007526",
+      "ref": "354919a03ccbe1e75ef2dbdb901a3b2244c286ff",
       "url": "https://github.com/ShadowEngineTeam/hxvlc"
     },
     {
