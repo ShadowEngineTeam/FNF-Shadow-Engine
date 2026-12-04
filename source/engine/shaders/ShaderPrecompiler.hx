@@ -321,11 +321,32 @@ class ShaderPrecompiler
 		return files;
 	}
 
-	static function showErrors(errors:Map<String, String>):Void
+	/**
+	 * Shows the shaders that could not be pre-compiled in one pop-up, with why.
+	 */
+	public static function showErrors(errors:Map<String, String>):Void
 	{
+		final messages:Array<String> = [];
+
 		for (shader => error in errors)
+		{
 			trace('Could not pre-compile shader $shader:\n$error');
+			messages.push('$shader:\n$error');
+		}
+
+		if (messages.length == 0)
+			return;
+
+		var message:String = messages.join('\n\n');
+		if (message.length > MAX_ERROR_LENGTH)
+			message = message.substr(0, MAX_ERROR_LENGTH) + '\n...';
+
+		final window:Null<lime.ui.Window> = lime.app.Application.current?.window;
+		if (window != null)
+			window.alert(message, messages.length == 1 ? 'Could not pre-compile a shader' : 'Could not pre-compile ${messages.length} shaders');
 	}
+
+	static inline final MAX_ERROR_LENGTH:Int = 4000;
 
 	#if target.threaded
 	static function poolJob(queue:sys.thread.Deque<ShaderCompileJob>, output:WorkOutput):Void

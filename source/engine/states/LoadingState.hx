@@ -134,6 +134,9 @@ class LoadingState extends MusicBeatState
 		chartsToPrepare = [];
 		scriptsToScan = [];
 
+		shaders.ShaderPrecompiler.showErrors(shaderErrors);
+		shaderErrors = [];
+
 		FlxG.camera.visible = false;
 		// FlxTransitionableState.skipNextTransIn = true;
 		Funkin.switchState(target, args);
@@ -150,7 +153,7 @@ class LoadingState extends MusicBeatState
 		{
 			final error:Null<String> = shaders.ShaderPrecompiler.compile(shader);
 			if (error != null)
-				trace('Could not pre-compile shader ${shader.name}:\n$error');
+				shaderErrors.set(shader.name, error);
 
 			loaded++;
 		}
@@ -606,6 +609,9 @@ class LoadingState extends MusicBeatState
 	// Compiled one an update where shaders cannot compile on threads, see `ShaderPrecompiler.threaded`
 	static var shadersToCompile:Array<shaders.ShaderPrecompiler.ShaderCompileJob> = [];
 
+	// Shown together once loading is done
+	static var shaderErrors:Map<String, String> = [];
+
 	static function compileShader(job:shaders.ShaderPrecompiler.ShaderCompileJob):Void
 	{
 		if (!shaders.ShaderPrecompiler.threaded)
@@ -621,7 +627,7 @@ class LoadingState extends MusicBeatState
 			TaskHandler.toMainThread(() ->
 			{
 				if (error != null)
-					trace('Could not pre-compile shader ${job.name}:\n$error');
+					shaderErrors.set(job.name, error);
 
 				loaded++;
 			});
