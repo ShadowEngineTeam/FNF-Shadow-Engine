@@ -52,6 +52,10 @@ class ShaderClassMacro
 					if (name == 'openfl.display.Shader' || !extendsShader(cls) || extendsClass(cls, 'flixel.addons.display.FlxRuntimeShader'))
 						continue;
 
+					// The copies ShadowScript makes for scripts to extend have the sources of the class they copy
+					if (StringTools.endsWith(name, '_HSX'))
+						continue;
+
 					if (cls.constructor == null || !hasOptionalArgs(cls.constructor.get().type))
 						continue;
 
