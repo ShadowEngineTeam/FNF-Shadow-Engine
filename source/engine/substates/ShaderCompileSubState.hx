@@ -1,6 +1,5 @@
 package substates;
 
-import backend.TaskHandler;
 import shaders.ShaderPrecompiler;
 
 /**
@@ -44,25 +43,11 @@ class ShaderCompileSubState extends MusicBeatSubstate
 		add(text);
 		updateText();
 
-		for (job in jobs)
+		ShaderPrecompiler.run(jobs, function(done:Int, total:Int):Void
 		{
-			TaskHandler.run(() ->
-			{
-				final error:Null<String> = ShaderPrecompiler.compile(job);
-
-				TaskHandler.toMainThread(() ->
-				{
-					if (error != null)
-						trace('Could not pre-compile shader ${job.name}:\n$error');
-
-					done++;
-					updateText();
-
-					if (done == jobs.length)
-						finish();
-				});
-			});
-		}
+			this.done = done;
+			updateText();
+		}, finish);
 	}
 
 	function updateText():Void

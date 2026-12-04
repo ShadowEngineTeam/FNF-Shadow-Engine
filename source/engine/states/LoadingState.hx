@@ -144,6 +144,16 @@ class LoadingState extends MusicBeatState
 	static function checkLoaded():Bool
 	{
 		TaskHandler.processMainThreadQueue();
+
+		final shader:Null<shaders.ShaderPrecompiler.ShaderCompileJob> = shadersToCompile.shift();
+		if (shader != null)
+		{
+			final error:Null<String> = shaders.ShaderPrecompiler.compile(shader);
+			if (error != null)
+				trace('Could not pre-compile shader ${shader.name}:\n$error');
+
+			loaded++;
+		}
 		#if ON_DEMAND_ASSETS
 		if (downloaded < downloadMax)
 			return false;
@@ -593,8 +603,17 @@ class LoadingState extends MusicBeatState
 	}
 
 	// `jsons` is only read here; spritemap jsons are parsed there instead of as sprite sheets.
+	// Compiled one an update where shaders cannot compile on threads, see `ShaderPrecompiler.threaded`
+	static var shadersToCompile:Array<shaders.ShaderPrecompiler.ShaderCompileJob> = [];
+
 	static function compileShader(job:shaders.ShaderPrecompiler.ShaderCompileJob):Void
 	{
+		if (!shaders.ShaderPrecompiler.threaded)
+		{
+			shadersToCompile.push(job);
+			return;
+		}
+
 		TaskHandler.run(() ->
 		{
 			final error:Null<String> = shaders.ShaderPrecompiler.compile(job);

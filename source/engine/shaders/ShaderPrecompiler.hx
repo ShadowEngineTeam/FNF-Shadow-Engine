@@ -16,29 +16,44 @@ import openfl.display3D._internal.ShaderCache;
 class ShaderPrecompiler
 {
 	/**
-	 * The threads shaders compile on. A WebAssembly build has a worker set aside for each of them, see project.hxp.
+	 * Whether shaders compile on worker threads. The web compiles them on the main thread, one a frame,
+	 * since running the shader compiler on several of its threads at once crashes the page.
+	 */
+	public static inline final threaded:Bool = #if (target.threaded && !emscripten) true #else false #end;
+
+	/**
+	 * The threads shaders compile on.
 	 */
 	public static inline final threadCount:Int = #if mobile 2 #else 4 #end;
 
-	static var pool:Null<ThreadPool> = null;
+	static var running:Bool = false;
 
 	public static var busy(get, never):Bool;
 
 	static function get_busy():Bool
-		return pool != null;
+		return running;
 
+	/**
+	 * Compiles every shader that is not in the cache yet.
+	 */
 	public static function compileAll(?onProgress:(done:Int, total:Int) -> Void, ?onComplete:Void->Void):Void
 	{
-		// Without threads the shaders compile when they are first used, as before
-		if (#if !target.threaded true || #end busy)
+		if (busy)
 		{
 			if (onComplete != null)
 				onComplete();
 			return;
 		}
 
-		final jobs:Array<ShaderCompileJob> = getJobs();
+		run(getJobs(), onProgress, onComplete);
+	}
 
+	/**
+	 * Compiles `jobs` from `getJobs()`, on worker threads where `threaded`, otherwise one a frame on the main thread.
+	 * The callbacks run on the main thread.
+	 */
+	public static function run(jobs:Array<ShaderCompileJob>, ?onProgress:(done:Int, total:Int) -> Void, ?onComplete:Void->Void):Void
+	{
 		if (jobs.length == 0)
 		{
 			if (onComplete != null)
@@ -46,46 +61,74 @@ class ShaderPrecompiler
 			return;
 		}
 
-		#if target.threaded
-		final errors:Map<String, String> = [];
-		final queue:sys.thread.Deque<ShaderCompileJob> = new sys.thread.Deque();
-		for (job in jobs)
-			queue.add(job);
+		running = true;
 
-		final threads:Int = Std.int(Math.max(1, Math.min(threadCount, jobs.length)));
-		var finishedThreads:Int = 0;
+		final errors:Map<String, String> = [];
 		var done:Int = 0;
 
-		final finishThread:Void->Void = function()
+		final finish:Void->Void = function()
 		{
-			if (++finishedThreads < threads)
-				return;
-
-			pool = null;
+			running = false;
 			showErrors(errors);
 			if (onComplete != null)
 				onComplete();
 		};
 
-		pool = new ThreadPool(0, threads);
-		pool.onProgress.add(function(result:ShaderCompileResult)
+		final progress:ShaderCompileResult->Void = function(result:ShaderCompileResult)
 		{
 			if (result.error != null)
 				errors.set(result.name, result.error);
 
 			if (onProgress != null)
 				onProgress(++done, jobs.length);
-		});
-		pool.onComplete.add(function(_) finishThread());
-		pool.onUncaughtError.add(function(e:haxe.Exception)
-		{
-			errors.set('Shader compilation thread', e.details());
-			finishThread();
-		});
+		};
 
-		for (_ in 0...threads)
-			pool.run(poolJob, queue);
+		#if target.threaded
+		if (threaded)
+		{
+			final queue:sys.thread.Deque<ShaderCompileJob> = new sys.thread.Deque();
+			for (job in jobs)
+				queue.add(job);
+
+			final threads:Int = Std.int(Math.max(1, Math.min(threadCount, jobs.length)));
+			var finishedThreads:Int = 0;
+
+			final finishThread:Void->Void = function()
+			{
+				if (++finishedThreads == threads)
+					finish();
+			};
+
+			final pool:ThreadPool = new ThreadPool(0, threads);
+			pool.onProgress.add(progress);
+			pool.onComplete.add(function(_) finishThread());
+			pool.onUncaughtError.add(function(e:haxe.Exception)
+			{
+				errors.set('Shader compilation thread', e.details());
+				finishThread();
+			});
+
+			for (_ in 0...threads)
+				pool.run(poolJob, queue);
+			return;
+		}
 		#end
+
+		final queue:Array<ShaderCompileJob> = jobs.copy();
+		final onUpdate:lime.app.Event<Int->Void> = lime.app.Application.current.onUpdate;
+		var compileNext:Int->Void = null;
+		compileNext = function(_)
+		{
+			final job:ShaderCompileJob = queue.shift();
+			progress({name: job.name, error: compile(job)});
+
+			if (queue.length == 0)
+			{
+				onUpdate.remove(compileNext);
+				finish();
+			}
+		};
+		onUpdate.add(compileNext);
 	}
 
 	/**
