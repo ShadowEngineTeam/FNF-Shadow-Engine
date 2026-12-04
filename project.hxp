@@ -258,7 +258,7 @@ class Project extends HXProject
 
 		// The web keeps this folder in IndexedDB, the game runs from it so mods and modsList.txt stay between visits
 		if (isWeb())
-			setHaxedef("lime-web-persist", "/home/web_user");
+			setDefine("lime-web-persist", "/home/web_user");
 
 		if (FEATURE_FUNKIN_CONTENT.isEnabled())
 			FEATURE_HSCRIPT.integrate(true);
