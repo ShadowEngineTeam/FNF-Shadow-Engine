@@ -6,8 +6,6 @@ import flixel.util.FlxColor;
 
 /**
  * Fades the LED of the last used gamepad towards a color.
- *
- * From FunkinCrew/Funkin's `preview/public-playtest`.
  */
 class GamepadLEDHandler
 {

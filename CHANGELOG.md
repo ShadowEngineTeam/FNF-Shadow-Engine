@@ -27,7 +27,7 @@
 - Reworked the rating and combo pop-ups
 - Added a Freeplay mix picker, and every mix's instrumental is available
 - Instrumentals and vocals are looked up by mix and Erect suffix, falling back to the plain ones
-- Charts can carry Funkin's instrumental and vocal offsets
+- Charts can carry instrumental and vocal offsets
 - Set Camera Bopping takes an optional offset
 - Weeks can set the story mode track list text with `tracklist`
 - Story menu week titles stack by their heights

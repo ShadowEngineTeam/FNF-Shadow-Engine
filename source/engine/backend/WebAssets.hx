@@ -9,7 +9,7 @@ import lime.utils.Assets as LimeAssets;
 /**
  * Downloads the asset libraries and files the web build does not preload.
  *
- * Libraries are downloaded whole, like Funkin's. Song audio, videos and characters are downloaded
+ * Libraries are downloaded whole. Song audio, videos and characters are downloaded
  * one file at a time, and freed once they are decoded.
  */
 @:access(lime.utils.AssetLibrary)

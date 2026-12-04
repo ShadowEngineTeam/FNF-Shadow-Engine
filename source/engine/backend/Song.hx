@@ -21,7 +21,7 @@ typedef SwagSong =
 
 	@:optional var disableNoteCustomColor:Bool;
 
-	@:optional var songName:String; // the name to show, like Funkin's metadata
+	@:optional var songName:String; // the name to show
 	@:optional var artist:String;
 	@:optional var charter:String;
 	@:optional var variant:String;
@@ -42,7 +42,7 @@ typedef SwagSong =
 }
 
 /**
- * Audio offsets in milliseconds, as in Funkin's song metadata.
+ * Audio offsets in milliseconds.
  * A negative instrumental offset starts the instrumental before the chart.
  */
 typedef SongOffsets =

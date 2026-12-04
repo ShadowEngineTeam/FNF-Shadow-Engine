@@ -3,7 +3,6 @@ package backend.crash;
 #if FEATURE_NATIVE_CRASH_HANDLER
 /**
  * Reports native crashes (segfaults, aborts, stack overflows) that the Haxe crash handler cannot catch.
- * From FunkinCrew/Funkin's `funkin.external.crash.NativeCrash`.
  */
 @:build(macros.LinkerMacro.xml('project/Build.xml'))
 @:include('nativecrash.hpp')

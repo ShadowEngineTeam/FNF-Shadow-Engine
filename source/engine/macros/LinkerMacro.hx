@@ -9,7 +9,6 @@ import haxe.io.Path;
 /**
  * Adds an XML `<include>` of a build file to the class's metadata.
  * The file is looked up relative to the directory of the class that uses this macro.
- * From FunkinCrew/Funkin's `funkin.util.macro.LinkerMacro`.
  */
 class LinkerMacro
 {

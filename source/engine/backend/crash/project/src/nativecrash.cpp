@@ -1,5 +1,3 @@
-// Ported from FunkinCrew/Funkin (source/funkin/external/crash), extended to Linux dialogs, Android and iOS.
-
 #define _CRT_SECURE_NO_WARNINGS
 
 #include "nativecrash.hpp"

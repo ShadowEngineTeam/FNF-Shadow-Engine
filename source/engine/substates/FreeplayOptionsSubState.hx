@@ -1,7 +1,7 @@
 package substates;
 
 /**
- * Picks the mix and instrumental of a song before playing it, like Funkin's Freeplay.
+ * Picks the mix and instrumental of a song before playing it.
  */
 class FreeplayOptionsSubState extends MusicBeatSubstate
 {

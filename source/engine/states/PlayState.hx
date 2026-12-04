@@ -3089,7 +3089,7 @@ class PlayState extends MusicBeatState
 
 	public var strumsBlocked:Array<Bool> = [];
 
-	// Note vibrations, like Funkin's NoteVibrationsHandler: 1 = hit, 2 = holding a sustain.
+	// Note vibrations: 1 = hit, 2 = holding a sustain.
 	var noteVibrationStatus:Array<Int> = [];
 
 	private function onKeyPress(eventKey:FlxKey, time:Float):Void

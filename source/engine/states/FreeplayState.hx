@@ -437,7 +437,7 @@ class FreeplayState extends MusicBeatState
 
 	/**
 	 * The default mix can also play the instrumental of each other mix once that mix is beaten, outside of Erect.
-	 * Boyfriend's mixes keep theirs, as Funkin's Weekend 1 songs do.
+	 * Boyfriend's mixes keep theirs.
 	 */
 	function mixInstrumentals(songPath:String, mixes:Array<String>):Map<String, Array<String>>
 	{

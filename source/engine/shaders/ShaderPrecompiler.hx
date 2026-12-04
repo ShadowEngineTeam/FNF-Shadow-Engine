@@ -13,8 +13,6 @@ import openfl.display3D._internal.ShaderCache;
  * Compiles the engine's shaders and the `.frag`/`.vert` files in assets and mods ahead of time, on
  * worker threads, into openfl's shader cache. A shader is then loaded from the cache when it is
  * first used, instead of being compiled on the spot.
- *
- * From FunkinCrew/Funkin's `preview/public-playtest`.
  */
 class ShaderPrecompiler
 {

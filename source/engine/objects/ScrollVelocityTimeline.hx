@@ -4,7 +4,7 @@ import objects.Note.EventNote;
 import psychlua.LuaUtils;
 
 /**
- * The Scroll Velocity events of a chart, like Funkin's.
+ * The Scroll Velocity events of a chart.
  * Changes how fast the notes move toward the strums, without changing the spacing.
  *
  * Event values:

@@ -10,7 +10,6 @@ import sys.thread.Deque;
 /**
  * Runs work on Lime's shared thread pool (the one behind threaded `Future`s), and hands results back to
  * the main thread. Work runs on the calling thread when `FEATURE_MULTITHREADING` is off.
- * Based on FunkinCrew/Funkin's `funkin.util.tasks.TaskHandler`.
  *
  * Work functions run alongside the game, so they must not touch display objects, the GPU, scripts or the
  * engine's caches (`Paths.currentTrackedAssets` and co.). Do that in the function passed to `toMainThread()`.
