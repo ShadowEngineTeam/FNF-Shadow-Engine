@@ -63,6 +63,7 @@
 - Fixed Lua errors with a `%` in their message
 - Fixed the Freeplay mix picker not showing in the web build: the embedded assets only listed files, never the mix folders in them
 - Fixed asset paths in a different case than the file (`Images/Foo.PNG`) not being found among the embedded and on-demand assets, as the web and Linux have case-sensitive paths
+- The web page now keeps the F keys from the browser while the game is open: F3 toggles the FPS counter on the web as everywhere else, instead of 3, and F11 toggles fullscreen. Also blocks pinch zoom and pull to refresh on mobile browsers, and in fullscreen Chromium locks the keyboard to the game (needs the new lime web template)
 - Fixed Erect and Nightmare being offered by weeks and Freeplay songs that have no chart for them: Story mode keeps the ones every song of the week has, Freeplay the ones the selected song has
 - EReg uses PCRE2's JIT
 - Final builds are stripped and link-time optimized

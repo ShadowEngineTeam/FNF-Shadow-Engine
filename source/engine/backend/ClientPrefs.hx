@@ -144,7 +144,7 @@ class ClientPrefs
 		'debug_1' => [SEVEN],
 		'debug_2' => [EIGHT],
 		'fullscreen' => [F11],
-		'fpsCounter' => #if web [THREE] #else [F3] #end
+		'fpsCounter' => [F3]
 	];
 	public static var gamepadBinds:Map<String, Array<FlxGamepadInputID>> = [
 		'note_up' => [DPAD_UP, Y],
