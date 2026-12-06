@@ -1,6 +1,5 @@
 package backend;
 import openfl.display.Sprite;
-import openfl.display3D._internal.ShaderCache;
 import openfl.events.Event;
 import openfl.events.KeyboardEvent;
 import debug.codename.Framerate;
@@ -17,12 +16,6 @@ class Main extends Sprite
 
 	public static function main():Void
 	{
-		#if webassembly
-		// OpenFL's disk shader cache uses synchronous filesystem calls, which can block the browser main thread
-		// while persistent storage is proxied to a worker. Disable it before any game state can compile shaders.
-		ShaderCache.enabled = false;
-		#end
-
 		openfl.Lib.current.addChild(new Main());
 
 		cpp.NativeGc.enable(true);
