@@ -247,11 +247,12 @@ class PauseSubState extends MusicBeatSubstate
 
 	var holdTime:Float = 0;
 	var cantUnpause:Float = 0.1;
+	var isLoadingNewDifficulty:Bool = false;
 
 	override function update(elapsed:Float)
 	{
 		// the first update runs in the same frame the pause key was pressed
-		final canUnpause:Bool = cantUnpause <= 0;
+		final canUnpause:Bool = cantUnpause <= 0 && !isLoadingNewDifficulty;
 		cantUnpause -= elapsed;
 		if (pauseMusic.volume < 0.5)
 			pauseMusic.volume += 0.01 * elapsed;
@@ -323,7 +324,7 @@ class PauseSubState extends MusicBeatSubstate
 						var folder:String = name;
 						if (mix?.length > 0 && Paths.fileExists('data/${Paths.formatToSongPath(name)}/$mix/$poop.json', TEXT))
 							folder = '$name/$mix';
-						canUnpause = false;
+						isLoadingNewDifficulty = true;
 						Song.loadFromJsonAsync(poop, folder, (song:SwagSong) ->
 						{
 							PlayState.SONG = song;
@@ -335,13 +336,14 @@ class PauseSubState extends MusicBeatSubstate
 						}, (error:Dynamic) ->
 						{
 							trace('ERROR! Could not load chart: $error');
-							canUnpause = true;
+							isLoadingNewDifficulty = false;
 						});
 						return;
 					}
 				}
 				catch (e:Dynamic)
 				{
+					isLoadingNewDifficulty = false;
 					trace('ERROR! $e');
 
 					var errorStr:String = e.toString();
