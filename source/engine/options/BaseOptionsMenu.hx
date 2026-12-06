@@ -206,14 +206,19 @@ class BaseOptionsMenu extends MusicBeatSubstate
 				}
 				else if (Funkin.controls.UI_LEFT || Funkin.controls.UI_RIGHT)
 				{
-					var pressed = (Funkin.controls.UI_LEFT_P || Funkin.controls.UI_RIGHT_P);
-					if (holdTime > 0.5 || pressed)
+					final leftPressed:Bool = Funkin.controls.UI_LEFT_P;
+					final rightPressed:Bool = Funkin.controls.UI_RIGHT_P;
+					final leftHeld:Bool = Funkin.controls.UI_LEFT;
+					final rightHeld:Bool = Funkin.controls.UI_RIGHT;
+					final pressed:Bool = leftPressed || rightPressed;
+					final direction:Int = leftPressed != rightPressed ? (leftPressed ? -1 : 1) : leftHeld != rightHeld ? (leftHeld ? -1 : 1) : 0;
+					if ((holdTime > 0.5 && leftHeld != rightHeld) || (pressed && leftPressed != rightPressed))
 					{
 						if (pressed)
 						{
 							var add:Dynamic = null;
 							if (curOption.type != 'string')
-								add = Funkin.controls.UI_LEFT ? -curOption.changeValue : curOption.changeValue;
+								add = direction * curOption.changeValue;
 
 							switch (curOption.type)
 							{
@@ -237,10 +242,7 @@ class BaseOptionsMenu extends MusicBeatSubstate
 
 								case 'string':
 									var num:Int = curOption.curOption; // lol
-									if (Funkin.controls.UI_LEFT_P)
-										--num;
-									else
-										num++;
+									num += direction;
 
 									if (num < 0)
 										num = curOption.options.length - 1;
@@ -257,7 +259,7 @@ class BaseOptionsMenu extends MusicBeatSubstate
 						}
 						else if (curOption.type != 'string')
 						{
-							holdValue += curOption.scrollSpeed * elapsed * (Funkin.controls.UI_LEFT ? -1 : 1);
+							holdValue += curOption.scrollSpeed * elapsed * direction;
 							if (holdValue < curOption.minValue)
 								holdValue = curOption.minValue;
 							else if (holdValue > curOption.maxValue)
@@ -277,7 +279,12 @@ class BaseOptionsMenu extends MusicBeatSubstate
 					}
 
 					if (curOption.type != 'string')
-						holdTime += elapsed;
+					{
+						if (leftHeld != rightHeld)
+							holdTime += elapsed;
+						else
+							holdTime = 0;
+					}
 				}
 				else if (Funkin.controls.UI_LEFT_R || Funkin.controls.UI_RIGHT_R)
 				{

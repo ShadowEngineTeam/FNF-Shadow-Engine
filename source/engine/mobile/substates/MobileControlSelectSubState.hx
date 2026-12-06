@@ -6,6 +6,7 @@ import flixel.addons.display.FlxBackdrop;
 import flixel.addons.display.FlxGridOverlay;
 import flixel.util.FlxGradient;
 import mobile.backend.TouchUtil;
+import mobile.input.MobileInputManager;
 import flixel.input.touch.FlxTouch;
 import flixel.ui.FlxButton as UIButton;
 
@@ -228,6 +229,7 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		control = new MobileControls(type, extraMode);
 		add(control);
 		control.cameras = [ui];
+		control.forEachAlive((input:MobileInputManager) -> input.forceDraw = true);
 	}
 
 	function changeOption(change:Int)

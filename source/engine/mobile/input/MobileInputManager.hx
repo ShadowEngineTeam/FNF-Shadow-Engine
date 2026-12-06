@@ -33,6 +33,8 @@ class MobileInputManager extends FlxTypedSpriteGroup<TouchButton>
 
 	var kind:String;
 
+	public var forceDraw:Bool = false;
+
 	public function new()
 	{
 		super();
@@ -59,7 +61,7 @@ class MobileInputManager extends FlxTypedSpriteGroup<TouchButton>
 
 	override public function draw():Void
 	{
-		if (shown)
+		if (forceDraw || shown)
 			super.draw();
 	}
 
