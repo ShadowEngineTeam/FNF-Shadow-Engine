@@ -102,6 +102,13 @@ class ModsMenuState extends MusicBeatState
 			modsGroup.add(modItem);
 		}
 
+		// curSelectedMod is static, so deleting a mod (or changing the list elsewhere)
+		// can leave the remembered index past the end of the new list
+		if (curSelectedMod >= modsGroup.length)
+			curSelectedMod = modsGroup.length > 0 ? modsGroup.length - 1 : 0;
+		else if (curSelectedMod < 0)
+			curSelectedMod = 0;
+
 		var mod:ModItem = modsGroup.members[curSelectedMod];
 		if (mod != null)
 			bg.color = mod.bgColor;
@@ -133,6 +140,8 @@ class ModsMenuState extends MusicBeatState
 			buttonEnableAll.ignoreCheck = false;
 			for (mod in modsGroup.members)
 			{
+				if (mod == null)
+					continue;
 				if (modsList.disabled.contains(mod.folder))
 				{
 					modsList.disabled.remove(mod.folder);
@@ -156,6 +165,8 @@ class ModsMenuState extends MusicBeatState
 			buttonDisableAll.ignoreCheck = false;
 			for (mod in modsGroup.members)
 			{
+				if (mod == null)
+					continue;
 				if (modsList.enabled.contains(mod.folder))
 				{
 					modsList.enabled.remove(mod.folder);
@@ -280,12 +291,14 @@ class ModsMenuState extends MusicBeatState
 		add(settingsButton);
 		buttons.push(settingsButton);
 
-		if (modsGroup.members[curSelectedMod].settings == null || modsGroup.members[curSelectedMod].settings.length < 1)
+		if (mod == null || mod.settings == null || mod.settings.length < 1)
 			settingsButton.enabled = false;
 
 		var button = new MenuButton(buttonsX + 400, buttonsY, 80, 80, Paths.image('modsMenuButtons'), function() // On/Off
 		{
 			var curMod:ModItem = modsGroup.members[curSelectedMod];
+			if (curMod == null)
+				return;
 			var mod:String = curMod.folder;
 			if (!modsList.disabled.contains(mod)) // Enable
 			{
@@ -313,7 +326,10 @@ class ModsMenuState extends MusicBeatState
 		button.focusChangeCallback = function(focus:Bool)
 		{
 			if (!focus)
-				button.bg.color = modsList.enabled.contains(modsGroup.members[curSelectedMod].folder) ? FlxColor.GREEN : 0xFFFF6666;
+			{
+				var focusedMod:ModItem = modsGroup.members[curSelectedMod];
+				button.bg.color = (focusedMod != null && modsList.enabled.contains(focusedMod.folder)) ? FlxColor.GREEN : 0xFFFF6666;
+			}
 		};
 
 		deleteButton = new MenuButton(buttonsX + 500, buttonsY, Std.int(bgButtons.width - 530), 80, "DELETE", deleteMod);
@@ -874,7 +890,8 @@ class ModsMenuState extends MusicBeatState
 		if (curMod == null)
 			return;
 
-		if (curMod.mustRestart || modsGroup.members[position].mustRestart)
+		var otherMod:ModItem = (position >= 0 && position < modsGroup.length) ? modsGroup.members[position] : null;
+		if (curMod.mustRestart || (otherMod != null && otherMod.mustRestart))
 			waitingToRestart = true;
 
 		modsGroup.remove(curMod, true);
