@@ -64,6 +64,7 @@ class WebAssets
 {
 	static final loadedLibraries:Array<String> = [];
 	static final warnedMainThreadDownloads:Map<String, Bool> = [];
+	static inline final LIBRARY_LOAD_ATTEMPTS:Int = 3;
 
 	public static function exists(library:String):Bool
 		return LimeAssets.getLibrary(library) != null;
@@ -75,6 +76,9 @@ class WebAssets
 	 * Downloads `library`, then calls `callback`, also when it fails.
 	 */
 	public static function loadLibrary(library:String, callback:Void->Void):Void
+		loadLibraryAttempt(library, callback, 1);
+
+	static function loadLibraryAttempt(library:String, callback:Void->Void, attempt:Int):Void
 	{
 		if (isLibraryLoaded(library))
 		{
@@ -89,8 +93,17 @@ class WebAssets
 			callback();
 		}).onError(error ->
 		{
-			trace('ERROR! Could not download library $library: $error');
-			callback();
+			if (attempt < LIBRARY_LOAD_ATTEMPTS)
+			{
+				final delay:Int = attempt * 500;
+				trace('WARNING! Could not download library $library (attempt $attempt/$LIBRARY_LOAD_ATTEMPTS): $error. Retrying in ${delay}ms');
+				haxe.Timer.delay(() -> loadLibraryAttempt(library, callback, attempt + 1), delay);
+			}
+			else
+			{
+				trace('ERROR! Could not download library $library after $attempt attempts: $error');
+				callback();
+			}
 		});
 	}
 
