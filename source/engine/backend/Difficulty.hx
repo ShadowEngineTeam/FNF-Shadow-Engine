@@ -28,10 +28,7 @@ class Difficulty
 		return Paths.formatToSongPath(fileSuffix);
 	}
 
-	/**
-	 * @param songs The songs the difficulties have to suit, all of the week's by default. Freeplay passes the one it has selected.
-	 */
-	public static function loadFromWeek(?week:WeekData, ?songs:Array<String>):Void
+	inline public static function loadFromWeek(?week:WeekData):Void
 	{
 		week ??= WeekData.getCurrentWeek();
 
@@ -41,44 +38,9 @@ class Difficulty
 			list = [];
 			for (diff in diffStr)
 				list.push(stringToDiff(diff));
-
-			var names:Null<Array<String>> = songs;
-			if (names == null)
-			{
-				names = [];
-				for (song in week.songs)
-					names.push(song[0]);
-			}
-
-			dropMissingCharts(names);
-
-			if (list.length == 0)
-				resetList();
 		}
 		else
 			resetList();
-	}
-
-	/**
-	 * Every week lists Erect and Nightmare, but not every song has a chart for them.
-	 * They are only kept when all of `songs` do, so one is never picked that a song cannot play.
-	 */
-	static function dropMissingCharts(songs:Array<String>):Void
-	{
-		for (diff in [ERECT, NIGHTMARE])
-		{
-			if (!list.contains(diff))
-				continue;
-
-			for (song in songs)
-			{
-				if (!Song.hasChart(song, diff))
-				{
-					list.remove(diff);
-					break;
-				}
-			}
-		}
 	}
 
 	inline public static function resetList():Void

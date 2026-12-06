@@ -233,34 +233,6 @@ class Song
 	}
 
 	/**
-	 * Whether a song has a chart for a difficulty, in its own folder or in one of its mix folders.
-	 * For Erect, Nightmare and the other difficulties that name their chart, not for Normal, whose chart has no suffix.
-	 */
-	public static function hasChart(songName:String, diff:Difficulty.Diff):Bool
-	{
-		final songPath:String = Paths.formatToSongPath(songName);
-		final chart:String = songPath + '-' + Difficulty.diffToString(diff);
-
-		if (FileSystem.exists(jsonPath(chart, songPath)))
-			return true;
-
-		for (folder in Mods.directoriesWithFile(Paths.getPreloadPath(), 'data/$songPath/'))
-		{
-			final files:Null<Array<String>> = FileSystem.readDirectory(folder);
-			if (files == null)
-				continue;
-
-			for (file in files)
-			{
-				if (FileSystem.isDirectory(folder + file) && FileSystem.exists('$folder$file/$chart.json'))
-					return true;
-			}
-		}
-
-		return false;
-	}
-
-	/**
 	 * The `data/` folder of a song's chart, with its mix folder if it has one.
 	 */
 	public static function chartFolder(song:SwagSong):String

@@ -542,7 +542,7 @@ class FreeplayState extends MusicBeatState
 
 		Mods.currentModDirectory = songs[curSelected].folder;
 		PlayState.storyWeek = songs[curSelected].week;
-		Difficulty.loadFromWeek(null, [songs[curSelected].songName]);
+		Difficulty.loadFromWeek();
 
 		changeDiff();
 	}
