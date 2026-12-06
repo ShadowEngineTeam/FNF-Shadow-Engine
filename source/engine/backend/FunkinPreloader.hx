@@ -401,7 +401,7 @@ class FunkinPreloader extends FlxBasePreloader
 	}
 
 	#if TOUCH_HERE_TO_PLAY
-	function mouseDownTouchHereToPlay(_):Void
+	function mouseDownTouchHereToPlay(_event:Event):Void
 	{
 		if (touchedHereToPlay)
 			return;
@@ -411,6 +411,7 @@ class FunkinPreloader extends FlxBasePreloader
 		haxe.Timer.delay(function():Void
 		{
 			touchHereSprite.removeEventListener(#if mobile TouchEvent.TOUCH_TAP #else MouseEvent.MOUSE_DOWN #end, mouseDownTouchHereToPlay);
+			touchHereSprite.removeEventListener(GamepadButtonEvent.BUTTON_DOWN, mouseDownTouchHereToPlay);
 			immediatelyStartGame();
 		}, 1000);
 	}
