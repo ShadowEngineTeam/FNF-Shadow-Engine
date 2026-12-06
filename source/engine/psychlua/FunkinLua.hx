@@ -762,19 +762,27 @@ class FunkinLua
 				difficultyNum = PlayState.storyDifficulty;
 
 			var poop = Highscore.formatSong(name, difficultyNum);
-			PlayState.SONG = Song.loadFromJson(poop, name);
-			PlayState.storyDifficulty = difficultyNum;
 			game.persistentUpdate = false;
-			LoadingState.loadAndSwitchState(PlayState);
-
-			FlxG.sound.music.pause();
-			FlxG.sound.music.volume = 0;
-			if (game.vocals != null)
+			Song.loadFromJsonAsync(poop, name, (song:SwagSong) ->
 			{
-				game.vocals.pause();
-				game.vocals.volume = 0;
-			}
-			FlxG.camera.followLerp = 0;
+				PlayState.SONG = song;
+				PlayState.storyDifficulty = difficultyNum;
+				LoadingState.prepareToSong();
+				LoadingState.loadAndSwitchState(PlayState);
+
+				FlxG.sound.music.pause();
+				FlxG.sound.music.volume = 0;
+				if (game.vocals != null)
+				{
+					game.vocals.pause();
+					game.vocals.volume = 0;
+				}
+				FlxG.camera.followLerp = 0;
+			}, (error:Dynamic) ->
+			{
+				game.persistentUpdate = true;
+				luaTrace('Could not load song chart: $error', false, false, FlxColor.RED);
+			});
 		});
 
 		set("loadGraphic", function(variable:String, image:String, ?gridX:Int = 0, ?gridY:Int = 0)

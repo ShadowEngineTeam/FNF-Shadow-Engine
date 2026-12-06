@@ -63,6 +63,7 @@ static ::Array<unsigned char> se_fetch_sync_bytes (::String url) {
 class WebAssets
 {
 	static final loadedLibraries:Array<String> = [];
+	static final warnedMainThreadDownloads:Map<String, Bool> = [];
 
 	public static function exists(library:String):Bool
 		return LimeAssets.getLibrary(library) != null;
@@ -199,6 +200,18 @@ class WebAssets
 	public static function downloadSync(path:String):Null<Bytes>
 	{
 		path = AssetIndex.resolve(path);
+
+		// Synchronous XHR blocks the browser main thread, preventing input, rendering, audio scheduling and worker
+		// proxy replies from being processed. LoadingState should have downloaded every asset needed by a state first.
+		if (TaskHandler.isMainThread())
+		{
+			if (!warnedMainThreadDownloads.exists(path))
+			{
+				warnedMainThreadDownloads.set(path, true);
+				trace('ERROR! A web asset was not preloaded before main-thread use: $path. Add it to the loading state preload list.');
+			}
+			return null;
+		}
 
 		final library:Null<AssetLibrary> = libraryOf(path);
 		if (library == null)

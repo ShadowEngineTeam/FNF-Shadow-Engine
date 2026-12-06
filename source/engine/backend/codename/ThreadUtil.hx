@@ -1,5 +1,6 @@
 package backend.codename;
 
+import backend.TaskHandler;
 import lime.utils.Log;
 #if FEATURE_MULTITHREADING
 import sys.thread.Deque;
@@ -16,7 +17,7 @@ final class ThreadUtil
 		#if macro
 		trace(text);
 		#else
-		FlxG.signals.preUpdate.addOnce(() -> Log.error(text));
+		TaskHandler.toMainThread(() -> FlxG.signals.preUpdate.addOnce(() -> Log.error(text)));
 		#end
 	}
 

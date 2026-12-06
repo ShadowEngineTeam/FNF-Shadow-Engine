@@ -669,10 +669,12 @@ class ChartingState extends MusicBeatState
 
 			if (exists)
 			{
-				clearEvents();
-				var events:SwagSong = Song.loadFromJson("events" + (isDiffErect ? '-erect' : ""), songName);
-				_song.events = events.events;
-				changeSection(curSec);
+				Song.loadFromJsonAsync("events" + (isDiffErect ? '-erect' : ""), songName, (events:SwagSong) ->
+				{
+					clearEvents();
+					_song.events = events.events;
+					changeSection(curSec);
+				}, (error:Dynamic) -> trace('ERROR! Could not load events: $error'));
 			}
 		}, buttonWidth);
 		tab_group.add(loadEventJson);
@@ -3538,15 +3540,15 @@ class ChartingState extends MusicBeatState
 
 		// shitty null fix, i fucking hate it when this happens
 		// make it look sexier if possible
-		try
+		final fuckinDiff:String = Difficulty.getByIndex() != NORMAL ? '-${PlayState.storyDifficulty}' : '';
+		final folder:String = song.toLowerCase() + (mix != null ? '/$mix' : '');
+		Song.loadFromJsonAsync(song.toLowerCase() + fuckinDiff, folder, (loadedSong:SwagSong) ->
 		{
-			final fuckinDiff:String = Difficulty.getByIndex() != NORMAL ? '-${PlayState.storyDifficulty}' : '';
-			PlayState.SONG = Song.loadFromJson(song.toLowerCase() + fuckinDiff, song.toLowerCase() + (mix != null ? '/$mix' : ''));
+			PlayState.SONG = loadedSong;
 			if (mix != null && !(PlayState.SONG.variant?.length > 0))
 				PlayState.SONG.variant = mix;
 			Funkin.resetState();
-		}
-		catch (e)
+		}, (e:Dynamic) ->
 		{
 			trace('ERROR! $e');
 
@@ -3576,7 +3578,7 @@ class ChartingState extends MusicBeatState
 				missingText.destroy();
 			});
 			FlxG.sound.play(Paths.sound('cancelMenu'));
-		}
+		});
 	}
 
 	function autosaveSong():Void

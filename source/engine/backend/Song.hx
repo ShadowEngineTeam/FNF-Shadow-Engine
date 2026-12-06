@@ -261,6 +261,58 @@ class Song
 	}
 
 	/**
+	 * Loads a chart after its on-demand web asset has arrived, so callers never need a synchronous network read.
+	 */
+	public static function loadFromJsonAsync(jsonInput:String, folder:Null<String>, onComplete:SwagSong->Void, onError:Dynamic->Void):Void
+	{
+		#if ON_DEMAND_ASSETS
+		final path:String = jsonPath(jsonInput, folder);
+		function finish():Void
+		{
+			try
+			{
+				final chart:SwagSong = parseJsonFile(path);
+				if (!jsonInput.startsWith("events"))
+				{
+					final songName:String = Paths.formatToSongPath(chart.song);
+					final stageName:String = chart.stage != null && chart.stage.length > 0 ? chart.stage : StageData.vanillaSongStage(songName);
+					final stagePath:String = StageData.getStagePath(stageName);
+					final preloadPath:String = Paths.json('$songName/preload');
+					WebAssets.download(stagePath, () ->
+					{
+						WebAssets.download(preloadPath, () ->
+						{
+							try
+							{
+								Paths.storeParsed(path, chart);
+								Paths.storeParsed(stagePath, StageData.getStageFile(stageName));
+								onComplete(loadFromJson(jsonInput, folder));
+							}
+							catch (error:Dynamic)
+								onError(error);
+						});
+					});
+				}
+				else
+				{
+					Paths.storeParsed(path, chart);
+					onComplete(loadFromJson(jsonInput, folder));
+				}
+			}
+			catch (error:Dynamic)
+				onError(error);
+		}
+
+		WebAssets.download(path, finish);
+		#else
+		try
+			onComplete(loadFromJson(jsonInput, folder));
+		catch (error:Dynamic)
+			onError(error);
+		#end
+	}
+
+	/**
 	 * The file `loadFromJson()` reads for `jsonInput` in `folder`.
 	 */
 	public static function jsonPath(jsonInput:String, ?folder:String):String

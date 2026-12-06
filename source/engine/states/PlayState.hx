@@ -2911,11 +2911,13 @@ class PlayState extends MusicBeatState
 				FlxTransitionableState.skipNextTransOut = true;
 				prevCamFollow = camFollow;
 
-				PlayState.SONG = Song.loadFromJson(PlayState.storyPlaylist[0] + difficulty, PlayState.storyPlaylist[0]);
-				FlxG.sound.music.stop();
-
-				LoadingState.prepareToSong();
-				LoadingState.loadAndSwitchState(PlayState, false, false);
+				Song.loadFromJsonAsync(PlayState.storyPlaylist[0] + difficulty, PlayState.storyPlaylist[0], (song:SwagSong) ->
+				{
+					PlayState.SONG = song;
+					FlxG.sound.music.stop();
+					LoadingState.prepareToSong();
+					LoadingState.loadAndSwitchState(PlayState, false, false);
+				}, (error:Dynamic) -> trace('ERROR! Could not load the next song chart: $error'));
 			}
 		}
 		else

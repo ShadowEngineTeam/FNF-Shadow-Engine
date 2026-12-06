@@ -170,10 +170,13 @@ class CoolUtil
 			difficultyNum = PlayState.storyDifficulty;
 
 		var poop:String = Highscore.formatSong(name, difficultyNum);
-		PlayState.SONG = Song.loadFromJson(poop, name);
-		PlayState.storyDifficulty = difficultyNum;
-		LoadingState.prepareToSong();
-		LoadingState.loadAndSwitchState(PlayState);
+		Song.loadFromJsonAsync(poop, name, (song:SwagSong) ->
+		{
+			PlayState.SONG = song;
+			PlayState.storyDifficulty = difficultyNum;
+			LoadingState.prepareToSong();
+			LoadingState.loadAndSwitchState(PlayState);
+		}, (error:Dynamic) -> trace('ERROR! Could not load song chart: $error'));
 
 		// FlxG.sound.music.pause();
 		// FlxG.sound.music.volume = 0;

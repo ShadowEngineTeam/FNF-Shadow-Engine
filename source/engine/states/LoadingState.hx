@@ -204,6 +204,13 @@ class LoadingState extends MusicBeatState
 		if (usesLoadingScreen)
 		{
 			clearInvalids();
+			#if ON_DEMAND_ASSETS
+			// Web workers may need the main thread to proxy filesystem or graphics work. Keep the main thread
+			// running the loading screen instead of waiting here for those workers.
+			if (imagesToPrepare.length > 0 || soundsToPrepare.length > 0 || musicToPrepare.length > 0 || songsToPrepare.length > 0
+				|| jsonsToPrepare.length > 0 || chartsToPrepare.length > 0 || scriptsToScan.length > 0)
+				return {state: LoadingState, args: [target, args, stopMusic]};
+			#else
 			if (intrusive)
 			{
 				if (imagesToPrepare.length > 0 || soundsToPrepare.length > 0 || musicToPrepare.length > 0 || songsToPrepare.length > 0)
@@ -211,6 +218,7 @@ class LoadingState extends MusicBeatState
 			}
 			else
 				doPrecache = true;
+			#end
 		}
 
 		if (stopMusic && FlxG.sound.music != null)
@@ -509,6 +517,8 @@ class LoadingState extends MusicBeatState
 					add(file);
 		for (json in unique(jsonsToPrepare))
 			add(json);
+		for (chart in unique(chartsToPrepare))
+			add(chart);
 		for (sound in unique(soundsToPrepare))
 			add(Paths.findSoundFile('sounds', sound)?.file);
 		for (music in unique(musicToPrepare))

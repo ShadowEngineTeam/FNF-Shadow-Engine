@@ -239,8 +239,20 @@ class StoryMenuState extends MusicBeatState
 
 				PlayState.storyDifficulty = curDifficulty;
 				PlayState.altInstrumental = null;
-				PlayState.SONG = Song.loadFromJson(PlayState.storyPlaylist[0].toLowerCase() + Difficulty.getFilePath(curDifficulty), PlayState.storyPlaylist[0].toLowerCase());
 				PlayState.campaignScore = PlayState.campaignMisses = 0;
+
+				final folder:String = PlayState.storyPlaylist[0].toLowerCase();
+				final chart:String = folder + Difficulty.getFilePath(curDifficulty);
+				Song.loadFromJsonAsync(chart, folder, (song:SwagSong) ->
+				{
+					PlayState.SONG = song;
+					startSelectedWeek();
+				}, (error:Dynamic) ->
+				{
+					trace('ERROR! $error');
+					blockInput = false;
+				});
+				return;
 			}
 			catch (e:Dynamic)
 			{
@@ -249,29 +261,31 @@ class StoryMenuState extends MusicBeatState
 				return;
 			}
 
-			FlxG.sound.play(Paths.sound('confirmMenu'));
-			HapticUtil.vibrate(0, 0.05, 1, 1, MENU);
-
-			grpWeekText.members[curWeek].isFlashing = true;
-			for (char in grpWeekCharacters.members)
-			{
-				if (char.character != '' && char.hasConfirmAnimation)
-					char.animation.play('confirm');
-			}
-
-			new FlxTimer().start(1, (tmr:FlxTimer) ->
-			{
-				LoadingState.prepareToSong();
-				LoadingState.loadAndSwitchState(PlayState, true);
-				FreeplayState.destroyFreeplayVocals();
-			});
-
-			#if (FEATURE_MODS && FEATURE_DISCORD_RPC)
-			DiscordClient.loadModRPC();
-			#end
 		}
 		else
 			FlxG.sound.play(Paths.sound('cancelMenu'));
+	}
+
+	function startSelectedWeek():Void
+	{
+		FlxG.sound.play(Paths.sound('confirmMenu'));
+		HapticUtil.vibrate(0, 0.05, 1, 1, MENU);
+
+		grpWeekText.members[curWeek].isFlashing = true;
+		for (char in grpWeekCharacters.members)
+			if (char.character != '' && char.hasConfirmAnimation)
+				char.animation.play('confirm');
+
+		new FlxTimer().start(1, (tmr:FlxTimer) ->
+		{
+			LoadingState.prepareToSong();
+			LoadingState.loadAndSwitchState(PlayState, true);
+			FreeplayState.destroyFreeplayVocals();
+		});
+
+		#if (FEATURE_MODS && FEATURE_DISCORD_RPC)
+		DiscordClient.loadModRPC();
+		#end
 	}
 
 	function changeDifficulty(change:Int = 0, tween:Bool = false):Void

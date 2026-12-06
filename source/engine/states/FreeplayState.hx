@@ -304,8 +304,7 @@ class FreeplayState extends MusicBeatState
 				Mods.currentModDirectory = songs[curSelected].folder;
 				try
 				{
-					var poop:String = Highscore.formatSong(songs[curSelected].songName.toLowerCase(), curDifficulty);
-					PlayState.SONG = Song.loadFromJson(poop, songs[curSelected].songName.toLowerCase());
+					final songName:String = Paths.formatToSongPath(songs[curSelected].songName);
 					/*if (PlayState.SONG.needsVoices)
 					{
 						vocals = new FlxSound().loadAudio(Paths.voices(PlayState.SONG.song));
@@ -323,7 +322,7 @@ class FreeplayState extends MusicBeatState
 					final selected:Int = curSelected;
 					final request:Int = ++previewRequest;
 					previewLoading = selected;
-					Paths.loadStreamedSoundAsync(null, Paths.instKey(PlayState.SONG.song, Difficulty.getSongPrefix(curDifficulty, false)), (inst:Null<Sound>) ->
+					Paths.loadStreamedSoundAsync(null, Paths.instKey(songName, Difficulty.getSongPrefix(curDifficulty, false)), (inst:Null<Sound>) ->
 					{
 						if (request != previewRequest)
 							return;
@@ -403,17 +402,26 @@ class FreeplayState extends MusicBeatState
 		final songPath:String = Paths.formatToSongPath(songs[curSelected].songName);
 		final json:String = Highscore.formatSong(songPath, curDifficulty);
 		final isDefault:Bool = mix == FreeplayOptionsSubState.DEFAULT_MIX;
+		final folder:String = isDefault ? songPath : '$songPath/$mix';
 
-		try
+		Song.loadFromJsonAsync(json, folder, (song:SwagSong) ->
 		{
-			PlayState.SONG = Song.loadFromJson(json, isDefault ? songPath : '$songPath/$mix');
+			PlayState.SONG = song;
 			PlayState.isStoryMode = false;
 			PlayState.storyDifficulty = curDifficulty;
 			PlayState.altInstrumental = instrumental == FreeplayOptionsSubState.DEFAULT_MIX ? null : instrumental;
 			trace('CURRENT WEEK: ' + WeekData.getWeekFileName());
 			colorTween?.cancel();
-		}
-		catch (e:Dynamic)
+
+			HapticUtil.vibrate(0, 0.05, 1, 1, MENU);
+			LoadingState.prepareToSong();
+			LoadingState.loadAndSwitchState(PlayState);
+			destroyFreeplayVocals();
+
+			#if (FEATURE_MODS && FEATURE_DISCORD_RPC)
+			DiscordClient.loadModRPC();
+			#end
+		}, (e:Dynamic) ->
 		{
 			trace('ERROR! $e');
 			missingText.text = 'ERROR WHILE LOADING CHART:\n${e.toString()}';
@@ -422,17 +430,7 @@ class FreeplayState extends MusicBeatState
 
 			FlxG.sound.play(Paths.sound('cancelMenu'));
 			persistentUpdate = true;
-			return;
-		}
-
-		HapticUtil.vibrate(0, 0.05, 1, 1, MENU);
-		LoadingState.prepareToSong();
-		LoadingState.loadAndSwitchState(PlayState);
-		destroyFreeplayVocals();
-
-		#if (FEATURE_MODS && FEATURE_DISCORD_RPC)
-		DiscordClient.loadModRPC();
-		#end
+		});
 	}
 
 	/**

@@ -49,6 +49,8 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 			'loadingScreen', 'bool');
 		addOption(option);
 
+		#end
+
 		var option:Option = new Option('Framerate', "Pretty self explanatory, isn't it?", 'framerate', 'int');
 		addOption(option);
 
@@ -58,7 +60,6 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		option.defaultValue = Std.int(FlxMath.bound(refreshRate, option.minValue, option.maxValue));
 		option.displayFormat = '%v FPS';
 		option.onChange = onChangeFramerate;
-		#end
 
 		#if !ios
 		var option:Option = new Option('Unlocked Framerate', 'If checked, the game runs as fast as it can\nand the Framerate option is ignored.',

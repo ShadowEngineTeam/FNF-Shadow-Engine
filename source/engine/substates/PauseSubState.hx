@@ -323,12 +323,20 @@ class PauseSubState extends MusicBeatSubstate
 						var folder:String = name;
 						if (mix?.length > 0 && Paths.fileExists('data/${Paths.formatToSongPath(name)}/$mix/$poop.json', TEXT))
 							folder = '$name/$mix';
-						PlayState.SONG = Song.loadFromJson(poop, folder);
-						PlayState.storyDifficulty = curSelected;
-						Funkin.resetState();
-						FlxG.sound.music.volume = 0;
-						PlayState.changedDifficulty = true;
-						PlayState.chartingMode = false;
+						canUnpause = false;
+						Song.loadFromJsonAsync(poop, folder, (song:SwagSong) ->
+						{
+							PlayState.SONG = song;
+							PlayState.storyDifficulty = curSelected;
+							Funkin.resetState();
+							FlxG.sound.music.volume = 0;
+							PlayState.changedDifficulty = true;
+							PlayState.chartingMode = false;
+						}, (error:Dynamic) ->
+						{
+							trace('ERROR! Could not load chart: $error');
+							canUnpause = true;
+						});
 						return;
 					}
 				}
