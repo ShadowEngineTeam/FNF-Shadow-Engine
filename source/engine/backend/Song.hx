@@ -306,9 +306,13 @@ class Song
 		WebAssets.download(path, finish);
 		#else
 		try
+		{
 			onComplete(loadFromJson(jsonInput, folder));
+		}
 		catch (error:Dynamic)
+		{
 			onError(error);
+		}
 		#end
 	}
 
