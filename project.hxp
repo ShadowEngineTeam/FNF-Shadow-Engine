@@ -258,13 +258,7 @@ class Project extends HXProject
 
 		// The web keeps this folder in IndexedDB, the game runs from it so mods and modsList.txt stay between visits
 		if (isWeb())
-		{
 			setDefine("lime-web-persist", "/home/web_user");
-			// OpenFL's shader cache performs synchronous sys.FileSystem/sys.io.File reads in the shader path.
-			// On web this directory is backed by persistent browser storage, which can block the main thread
-			// while the filesystem is proxied to a worker.
-			setHaxedef("openfl_no_shader_cache");
-		}
 
 		if (FEATURE_FUNKIN_CONTENT.isEnabled())
 			FEATURE_HSCRIPT.integrate(true);
