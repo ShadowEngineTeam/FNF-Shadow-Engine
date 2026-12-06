@@ -34,14 +34,17 @@ class File
 	#if USE_OPENFL_FILESYSTEM
 	static function openflcwd(path:String):String
 	{
+		// The id as it is spelled, when the path is spelled otherwise
+		final id:String = AssetIndex.resolve(path);
+
 		#if !FEATURE_EMBED_ASSETS
 		@:privateAccess
 		for (library in LimeAssets.libraries.keys())
-			if (OpenFLAssets.exists('$library:$path') && !path.startsWith('$library:'))
-				return '$library:$path';
+			if (OpenFLAssets.exists('$library:$id') && !id.startsWith('$library:'))
+				return '$library:$id';
 		#end
 
-		return path;
+		return id;
 	}
 	#end
 

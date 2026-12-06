@@ -1,6 +1,7 @@
 package backend;
 
 #if ON_DEMAND_ASSETS
+import backend.io.AssetIndex;
 import haxe.io.Bytes;
 import haxe.io.BytesData;
 import lime.utils.AssetLibrary;
@@ -110,6 +111,7 @@ class WebAssets
 				unloadLibrary(library);
 	}
 
+	// `path` is looked up whatever its case, so every function below that has one starts by taking the id as it is spelled
 	static function libraryOf(path:String):Null<AssetLibrary>
 	{
 		for (name => library in LimeAssets.libraries)
@@ -124,6 +126,8 @@ class WebAssets
 	 */
 	public static function assetId(path:String):String
 	{
+		path = AssetIndex.resolve(path);
+
 		for (name => library in LimeAssets.libraries)
 			if (name != "default" && library.exists(path, null))
 				return '$name:$path';
@@ -135,6 +139,8 @@ class WebAssets
 	 */
 	public static function needsDownload(path:String):Bool
 	{
+		path = AssetIndex.resolve(path);
+
 		final library:Null<AssetLibrary> = libraryOf(path);
 		return library != null && library.preload.get(path) != true && !library.cachedBytes.exists(path);
 	}
@@ -145,14 +151,18 @@ class WebAssets
 	public static function filesToDownload(path:String):Array<String>
 	{
 		final files:Array<String> = [];
+		final lower:String = path.toLowerCase();
 		for (name => library in LimeAssets.libraries)
 		{
 			if (name == "default")
 				continue;
 
 			for (id in library.types.keys())
-				if ((id.startsWith('$path.') || id.startsWith('$path/')) && library.preload.get(id) != true && !library.cachedBytes.exists(id))
+			{
+				final matches:Bool = id.startsWith('$path.') || id.startsWith('$path/') || (id.toLowerCase().startsWith('$lower.') || id.toLowerCase().startsWith('$lower/'));
+				if (matches && library.preload.get(id) != true && !library.cachedBytes.exists(id))
 					files.push(id);
+			}
 		}
 		return files;
 	}
@@ -162,6 +172,8 @@ class WebAssets
 	 */
 	public static function download(path:String, callback:Void->Void):Void
 	{
+		path = AssetIndex.resolve(path);
+
 		final library:Null<AssetLibrary> = libraryOf(path);
 		if (library == null || library.cachedBytes.exists(path))
 		{
@@ -186,6 +198,8 @@ class WebAssets
 	 */
 	public static function downloadSync(path:String):Null<Bytes>
 	{
+		path = AssetIndex.resolve(path);
+
 		final library:Null<AssetLibrary> = libraryOf(path);
 		if (library == null)
 			return null;
@@ -201,6 +215,8 @@ class WebAssets
 	 */
 	public static function release(path:String):Void
 	{
+		path = AssetIndex.resolve(path);
+
 		final library:Null<AssetLibrary> = libraryOf(path);
 		if (library != null && library.preload.get(path) != true)
 			library.cachedBytes.remove(path);

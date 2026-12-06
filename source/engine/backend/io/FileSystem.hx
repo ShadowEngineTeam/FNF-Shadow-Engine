@@ -35,12 +35,15 @@ class FileSystem
 	#if USE_OPENFL_FILESYSTEM
 	static function openflcwd(path:String):String
 	{
+		// The id as it is spelled, when the path is spelled otherwise
+		final id:String = AssetIndex.resolve(path);
+
 		@:privateAccess
 		for (library in LimeAssets.libraries.keys())
-			if (OpenFLAssets.exists('$library:$path') && !path.startsWith('$library:'))
-				return '$library:$path';
+			if (OpenFLAssets.exists('$library:$id') && !id.startsWith('$library:'))
+				return '$library:$id';
 
-		return path;
+		return id;
 	}
 	#end
 
@@ -57,7 +60,7 @@ class FileSystem
 		#end
 
 		#if USE_OPENFL_FILESYSTEM
-		if (OpenFLAssets.exists(openflcwd(path)) || OpenFLAssets.list().filter(asset -> asset.startsWith(folderPrefix(path))).length > 0)
+		if (OpenFLAssets.exists(openflcwd(path)) || AssetIndex.isFolder(path))
 			return true;
 		#end
 
@@ -191,7 +194,7 @@ class FileSystem
 		#end
 
 		#if USE_OPENFL_FILESYSTEM
-		if (OpenFLAssets.list().filter(asset -> asset.startsWith(path) && asset != path).length > 0)
+		if (AssetIndex.isFolder(path))
 			return true;
 		#end
 
@@ -268,8 +271,10 @@ class FileSystem
 		#end
 
 		#if USE_OPENFL_FILESYSTEM
-		if (OpenFLAssets.list().filter(asset -> asset.startsWith(folderPrefix(path))).length > 0)
-			return openflReadDirectory(path);
+		// Files and folders, like a real directory. The assets only have files, so a song's mix folders are only found here
+		final names:Null<Array<String>> = AssetIndex.list(path);
+		if (names != null)
+			return names;
 		#end
 
 		#if mobile
@@ -279,42 +284,6 @@ class FileSystem
 
 		return null;
 	}
-
-	#if USE_OPENFL_FILESYSTEM
-	// Folders are asked for with and without a trailing slash, like "assets/data/song/"
-	static inline function folderPrefix(path:String):String
-	{
-		return path.endsWith("/") ? path : path + "/";
-	}
-
-	static function openflReadDirectory(path:String):Array<String>
-	{
-		var filteredList:Array<String> = OpenFLAssets.list().filter(f -> f.startsWith(folderPrefix(path)));
-		var results:Array<String> = [];
-		for (i in filteredList.copy())
-		{
-			var slashsCount:Int = path.split('/').length;
-			if (path.endsWith('/'))
-				slashsCount -= 1;
-
-			if (i.split('/').length - 1 != slashsCount)
-				filteredList.remove(i);
-		}
-		for (item in filteredList)
-		{
-			@:privateAccess
-			for (library in LimeAssets.libraries.keys())
-			{
-				var libPath:String = '$library:$item';
-				if (library != 'default' && OpenFLAssets.exists(libPath) && !results.contains(libPath))
-					results.push(libPath);
-				else if (OpenFLAssets.exists(item) && !results.contains(item))
-					results.push(item);
-			}
-		}
-		return results.map(f -> f.substr(f.lastIndexOf("/") + 1));
-	}
-	#end
 
 	#if ((linux || webassembly) && FEATURE_MODS)
 	// Directory listings for getCaseInsensitivePath(): directory -> (lowercase name -> real name), or

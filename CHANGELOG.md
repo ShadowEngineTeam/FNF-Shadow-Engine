@@ -61,6 +61,9 @@
 - Fixed the pause menu resuming by itself during lag
 - Fixed Enable All and Disable All in the mods menu taking the same click
 - Fixed Lua errors with a `%` in their message
+- Fixed the Freeplay mix picker not showing in the web build: the embedded assets only listed files, never the mix folders in them
+- Fixed asset paths in a different case than the file (`Images/Foo.PNG`) not being found among the embedded and on-demand assets, as the web and Linux have case-sensitive paths
+- Fixed Erect and Nightmare being offered by weeks and Freeplay songs that have no chart for them: Story mode keeps the ones every song of the week has, Freeplay the ones the selected song has
 - EReg uses PCRE2's JIT
 - Final builds are stripped and link-time optimized
 - New iOS app icon
