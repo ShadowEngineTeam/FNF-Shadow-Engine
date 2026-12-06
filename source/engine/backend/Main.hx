@@ -5,7 +5,7 @@ import openfl.events.KeyboardEvent;
 import debug.codename.Framerate;
 import flixel.FlxGame;
 
-#if desktop
+#if (desktop || webassembly)
 import flixel.addons.transition.FlxTransitionableState;
 import flixel.input.keyboard.FlxKey;
 #end
@@ -91,7 +91,7 @@ class Main extends Sprite
 		if (fpsVar != null)
 			fpsVar.visible = true;
 
-		#if desktop
+		#if (desktop || webassembly)
 		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, (e:KeyboardEvent) ->
 		{
 			if (Controls.instance?.justReleased('fullscreen'))

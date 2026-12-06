@@ -83,7 +83,6 @@ class InitState extends FlxState
 		backend.RenderSettings.applyLowLatency();
 		#end
 
-
 		TitleState.showIntro = true;
 		var nextState:Class<FlxState> = FlxG.save.data.flashing == null && !FlashingState.leftState ? FlashingState : TitleState;
 		Funkin.controls.isInSubstate = false;
