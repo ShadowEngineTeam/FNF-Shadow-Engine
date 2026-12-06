@@ -92,7 +92,29 @@ class WeekData
 				Reflect.setProperty(this, field, Reflect.getProperty(weekFile, field));
 		#end
 
+		difficulties = normalizeDifficulties(difficulties);
 		this.fileName = fileName;
+	}
+
+	/**
+	 * Accepts the old comma-separated difficulty format (`"easy,normal,hard"`
+	 * or `"easy, normal, hard"`) as well as the current array format
+	 * (`["easy", "normal", "hard"]`).
+	 */
+	public static function normalizeDifficulties(difficulties:Dynamic):Array<String>
+	{
+		if (!Std.isOfType(difficulties, String))
+			return cast difficulties;
+
+		final diffString:String = cast difficulties;
+		final normalized:Array<String> = [];
+		for (diff in diffString.split(','))
+		{
+			final trimmed:String = diff.trim();
+			if (trimmed.length > 0)
+				normalized.push(trimmed);
+		}
+		return normalized;
 	}
 
 	public static function reloadWeekFiles(isStoryMode:Null<Bool> = false)

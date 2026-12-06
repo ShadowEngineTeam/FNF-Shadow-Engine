@@ -527,6 +527,7 @@ class WeekEditorState extends MusicBeatState
 				loadedWeek = cast Json.parse(rawJson, fullPath);
 				if (loadedWeek.weekCharacters != null && loadedWeek.weekName != null)
 				{
+					loadedWeek.difficulties = WeekData.normalizeDifficulties(loadedWeek.difficulties);
 					var cutName:String = _file.name.substr(0, _file.name.length - 5);
 					trace("Successfully loaded file: " + cutName);
 					loadError = false;
