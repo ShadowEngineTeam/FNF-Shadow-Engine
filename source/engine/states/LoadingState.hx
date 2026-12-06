@@ -539,32 +539,51 @@ class LoadingState extends MusicBeatState
 	// Downloads the libraries and files the state needs, then calls `callback` to decode them.
 	static function startDownloads(callback:Void->Void):Void
 	{
-		final files:Array<String> = filesToDownload();
 		final libraries:Array<String> = librariesToLoad.filter(library -> !WebAssets.isLibraryLoaded(library));
 
 		downloaded = 0;
-		downloadMax = libraries.length + files.length;
+		downloadMax = libraries.length;
 		loaded = 0;
 		loadMax = unique(imagesToPrepare).length + unique(soundsToPrepare).length + unique(musicToPrepare).length + unique(songsToPrepare).length
 			+ unique(jsonsToPrepare).length + unique(chartsToPrepare).length;
 
-		if (downloadMax == 0)
+		function downloadFiles():Void
 		{
-			callback();
+			// Loading a library adds its manifest to LimeAssets. Discover on-demand files afterwards,
+			// or the initial scan misses files in libraries that have not been registered yet.
+			final files:Array<String> = filesToDownload();
+			downloadMax += files.length;
+
+			if (files.length == 0)
+			{
+				callback();
+				return;
+			}
+
+			for (file in files)
+				WebAssets.download(file, () ->
+				{
+					downloaded++;
+					if (downloaded == downloadMax)
+						callback();
+				});
+		}
+
+		if (libraries.length == 0)
+		{
+			downloadFiles();
 			return;
 		}
 
-		function done():Void
-		{
-			downloaded++;
-			if (downloaded == downloadMax)
-				callback();
-		}
-
+		var librariesLoaded:Int = 0;
 		for (library in libraries)
-			WebAssets.loadLibrary(library, done);
-		for (file in files)
-			WebAssets.download(file, done);
+			WebAssets.loadLibrary(library, () ->
+			{
+				downloaded++;
+				librariesLoaded++;
+				if (librariesLoaded == libraries.length)
+					downloadFiles();
+			});
 	}
 	#end
 
