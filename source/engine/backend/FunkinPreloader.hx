@@ -4,6 +4,7 @@ import backend.CoolUtil;
 import openfl.Assets;
 import openfl.utils.Promise;
 import lime.app.Future;
+import openfl.events.GamepadButtonEvent;
 import openfl.events.MouseEvent;
 import openfl.events.TouchEvent;
 import openfl.display.Bitmap;
@@ -371,6 +372,7 @@ class FunkinPreloader extends FlxBasePreloader
 				touchHereToPlay.alpha = 1.0;
 				removeChild(vfdBitmap);
 				touchHereSprite.addEventListener(#if mobile TouchEvent.TOUCH_TAP #else MouseEvent.MOUSE_DOWN #end, mouseDownTouchHereToPlay);
+				touchHereSprite.addEventListener(GamepadButtonEvent.BUTTON_DOWN, mouseDownTouchHereToPlay);
 			}
 			return 1.0;
 		}
