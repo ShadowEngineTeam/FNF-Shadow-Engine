@@ -3637,6 +3637,7 @@ class PlayState extends MusicBeatState
 
 		// play character anims
 		var char:Character = (!characterPlayingAsDad) ? boyfriend : dad;
+		final isDad:Bool = char == dad;
 		if ((note != null && note.gfNote) || (SONG.notes[curSection] != null && SONG.notes[curSection].gfSection))
 			char = gf;
 
@@ -3659,7 +3660,7 @@ class PlayState extends MusicBeatState
 		if (char != gf && gf != null && (note == null || note.mustPress))
 			gf.playComboDropAnimation(lastCombo);
 
-		if (char == dad && opponentVocals != null)
+		if (isDad && opponentVocals != null && opponentVocals.length > 0)
 			opponentVocals.volume = 0;
 		else
 			vocals.volume = 0;
@@ -3680,6 +3681,7 @@ class PlayState extends MusicBeatState
 		camZooming = true;
 
 		var char:Character = (!characterPlayingAsDad) ? dad : boyfriend;
+		final isDad:Bool = char == dad;
 
 		if (note.noteType == 'Hey!' && char.animOffsets.exists('hey'))
 		{
@@ -3706,7 +3708,7 @@ class PlayState extends MusicBeatState
 			}
 		}
 
-		if (char == dad && opponentVocals != null)
+		if (isDad && opponentVocals != null && opponentVocals.length > 0)
 			opponentVocals.volume = 1;
 		else
 			vocals.volume = 1;
@@ -3753,6 +3755,7 @@ class PlayState extends MusicBeatState
 		var leData:Int = Math.round(Math.abs(note.noteData));
 		var leType:String = note.noteType;
 		var char:Character = (!characterPlayingAsDad) ? boyfriend : dad;
+		final isDad:Bool = char == dad;
 
 		// `notes.members.indexOf()` is a linear scan of every spawned note, and this used to run
 		// twice per hit (once for the "Pre" event, once for the main one). Resolve it once.
@@ -3820,7 +3823,7 @@ class PlayState extends MusicBeatState
 		else
 			strumPlayAnim(false, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate);
 
-		if (char == dad && opponentVocals != null)
+		if (isDad && opponentVocals != null && opponentVocals.length > 0)
 			opponentVocals.volume = 1;
 		else
 			vocals.volume = 1;
