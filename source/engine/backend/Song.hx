@@ -174,39 +174,49 @@ class Song
 		return list;
 	}
 
-	/**
-	 * @param stream Whether to decode it while it plays, see `Paths.streamSound()`.
-	 */
-	public static function findInst(song:String, ?variant:String, ?altInstrumental:String, stream:Bool = false):Null<Sound>
+	public static function instrumentalKeys(song:String, ?variant:String, ?altInstrumental:String):Array<String>
 	{
+		final keys:Array<String> = [];
 		if (altInstrumental != null)
-		{
-			final snd:Null<Sound> = Paths.inst(song, altInstrumental, stream);
-			if (snd != null)
-				return snd;
-		}
+			keys.push(Paths.instKey(song, altInstrumental));
+
+		for (suffix in audioSuffixes(variant))
+			if (altInstrumental == null || suffix != altInstrumental)
+				keys.push(Paths.instKey(song, suffix));
+		return keys;
+	}
+
+	public static function vocalKeys(song:String, ?variant:String, ?name:String):Array<String>
+	{
+		final keys:Array<String> = [];
+		if (name != null && name.length == 0)
+			return keys;
 
 		for (suffix in audioSuffixes(variant))
 		{
-			final snd:Null<Sound> = Paths.inst(song, suffix, stream);
-			if (snd != null)
-				return snd;
+			final postfix:Null<String> = (name != null && suffix != null) ? '$name-$suffix' : (name ?? suffix);
+			keys.push(Paths.voicesKey(song, postfix));
 		}
-		return null;
+		return keys;
 	}
 
 	/**
 	 * @param stream Whether to decode it while it plays, see `Paths.streamSound()`.
 	 */
-	public static function findVocals(song:String, ?variant:String, ?name:String, stream:Bool = false):Null<Sound>
-	{
-		if (name != null && name.length == 0)
-			return null;
+	public static function findInst(song:String, ?variant:String, ?altInstrumental:String, stream:Bool = false):Null<Sound>
+		return findSongSound(instrumentalKeys(song, variant, altInstrumental), stream);
 
-		for (suffix in audioSuffixes(variant))
+	/**
+	 * @param stream Whether to decode it while it plays, see `Paths.streamSound()`.
+	 */
+	public static function findVocals(song:String, ?variant:String, ?name:String, stream:Bool = false):Null<Sound>
+		return findSongSound(vocalKeys(song, variant, name), stream);
+
+	static function findSongSound(keys:Array<String>, stream:Bool):Null<Sound>
+	{
+		for (key in keys)
 		{
-			final postfix:Null<String> = (name != null && suffix != null) ? '$name-$suffix' : (name ?? suffix);
-			final snd:Null<Sound> = Paths.voices(song, postfix, stream);
+			final snd:Null<Sound> = Paths.returnSound(null, key, null, stream);
 			if (snd != null)
 				return snd;
 		}

@@ -630,8 +630,12 @@ class Paths
 
 	inline public static function voices(song:String, postfix:String = null, stream:Bool = false):Any
 	{
-		var songKey:String = 'songs/${formatToSongPath(song)}/Voices${postfix != null ? '-$postfix' : ''}';
-		return returnSound(null, songKey, null, stream);
+		return returnSound(null, voicesKey(song, postfix), null, stream);
+	}
+
+	inline public static function voicesKey(song:String, postfix:String = null):String
+	{
+		return 'songs/${formatToSongPath(song)}/Voices${postfix != null ? '-$postfix' : ''}';
 	}
 
 	inline public static function inst(song:String, postfix:String = null, stream:Bool = false):Sound

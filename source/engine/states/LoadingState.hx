@@ -98,7 +98,7 @@ class LoadingState extends MusicBeatState
 
 		if (!transitioning)
 		{
-			if (bar.percent >= 99.99999 && canChangeState && !finishedLoading && checkLoaded())
+			if (checkLoaded() && bar.percent >= 99.99999 && canChangeState && !finishedLoading)
 			{
 				transitioning = true;
 				onLoad();
@@ -309,23 +309,30 @@ class LoadingState extends MusicBeatState
 			prepare((!ClientPrefs.data.lowQuality || stageData.preload.images_low) ? stageData.preload.images : stageData.preload.images_low,
 				stageData.preload.sounds, stageData.preload.music);
 
-		songsToPrepare.push('$folder/Inst' + Difficulty.getSongPrefix());
-
 		var player1:String = song.player1;
 		var player2:String = song.player2;
 		var gfVersion:String = song.gfVersion;
 		var needsVoices:Bool = song.needsVoices;
-		var prefixVocals:String = needsVoices ? '$folder/Voices' : null;
 		if (gfVersion == null)
 			gfVersion = 'gf';
 		// Like PlayState, which makes this one instead when she is hidden
 		if (stageData?.hide_girlfriend || ClientPrefs.data.lowQuality)
 			gfVersion = 'gf-empty';
 
+		#if ON_DEMAND_ASSETS
+		final playerVocals:Null<String> = preloadCharacter(player1);
+		final opponentVocals:Null<String> = player2 != player1 ? preloadCharacter(player2) : playerVocals;
+		preloadSongAudio(song, playerVocals, opponentVocals);
+		#else
+		songsToPrepare.push('$folder/Inst' + Difficulty.getSongPrefix());
+		final prefixVocals:Null<String> = needsVoices ? '$folder/Voices' : null;
 		dontPreloadDefaultVoices = false;
 		preloadCharacter(player1, prefixVocals);
 		if (player2 != player1)
 			preloadCharacter(player2, prefixVocals);
+		if (!dontPreloadDefaultVoices && prefixVocals != null)
+			songsToPrepare.push(prefixVocals);
+		#end
 		if (gfVersion != player2 && gfVersion != player1)
 			preloadCharacter(gfVersion);
 
@@ -360,9 +367,6 @@ class LoadingState extends MusicBeatState
 				if (char != player1 && char != player2 && char != gfVersion)
 					preloadCharacter(char);
 		}
-
-		if (!dontPreloadDefaultVoices && needsVoices)
-			songsToPrepare.push(prefixVocals);
 
 		final erect:Bool = Difficulty.list[PlayState.storyDifficulty] == ERECT || Difficulty.list[PlayState.storyDifficulty] == NIGHTMARE;
 		final events:Null<{file:String, folder:String}> = Song.findEvents(song, erect);
@@ -500,6 +504,33 @@ class LoadingState extends MusicBeatState
 	static var librariesToLoad:Array<String> = [];
 	static var downloaded:Int = 0;
 	static var downloadMax:Int = 0;
+
+	static function preloadSongAudio(song:SwagSong, playerVocals:Null<String>, opponentVocals:Null<String>):Void
+	{
+		function addFirstAvailable(keys:Array<String>):Void
+		{
+			for (key in keys)
+			{
+				if (Paths.findSoundFile(null, key) != null)
+				{
+					songsToPrepare.push(key.substr('songs/'.length));
+					return;
+				}
+			}
+		}
+
+		addFirstAvailable(Song.instrumentalKeys(song.song, song.variant, PlayState.altInstrumental));
+		if (!song.needsVoices)
+			return;
+
+		final playerKeys:Array<String> = Song.vocalKeys(song.song, song.variant, playerVocals ?? '')
+			.concat(Song.vocalKeys(song.song, song.variant, 'Player'))
+			.concat(Song.vocalKeys(song.song, song.variant));
+		final opponentKeys:Array<String> = Song.vocalKeys(song.song, song.variant, opponentVocals ?? '')
+			.concat(Song.vocalKeys(song.song, song.variant, 'Opponent'));
+		addFirstAvailable(playerKeys);
+		addFirstAvailable(opponentKeys);
+	}
 
 	static function filesToDownload():Array<String>
 	{
@@ -791,12 +822,16 @@ class LoadingState extends MusicBeatState
 			}
 	}
 
-	inline private static function preloadCharacter(char:String, ?prefixVocals:String)
+	inline private static function preloadCharacter(char:String, ?prefixVocals:String):Null<String>
 	{
+		var vocals:Null<String> = null;
 		try
 		{
 			var path:String = Paths.getPath('characters/$char.json', TEXT, null, true);
+			if (!FileSystem.exists(path))
+				path = Paths.getPath('characters/' + Character.DEFAULT_CHARACTER + '.json');
 			var character:Dynamic = Json.parse(File.getContent(path), path);
+			vocals = character.vocals_file;
 			// Character reads it again, so give it this one.
 			Paths.storeParsed(path, character);
 
@@ -829,9 +864,9 @@ class LoadingState extends MusicBeatState
 			}
 			#end
 
-			if (prefixVocals != null && character.vocals_file != null)
+			if (prefixVocals != null && vocals != null)
 			{
-				songsToPrepare.push(prefixVocals + "-" + character.vocals_file + Difficulty.getSongPrefix());
+				songsToPrepare.push(prefixVocals + "-" + vocals + Difficulty.getSongPrefix());
 				if (char == PlayState.SONG.player1)
 					dontPreloadDefaultVoices = true;
 			}
@@ -839,5 +874,6 @@ class LoadingState extends MusicBeatState
 		catch (e:Dynamic)
 		{
 		}
+		return vocals;
 	}
 }
