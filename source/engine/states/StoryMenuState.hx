@@ -1,5 +1,6 @@
 package states;
 
+import backend.Difficulty.Diff;
 import backend.WeekData;
 import backend.Highscore;
 import backend.Song;
@@ -13,7 +14,8 @@ class StoryMenuState extends MusicBeatState
 {
 	public static var weekCompleted:Map<String, Bool> = new Map<String, Bool>();
 	static var curWeek:Int = 0;
-	static var curDifficulty:Int = -1; //read freeplay for more info
+	static var curDifficulty:Int = -1;
+	static var lastDifficulty:Diff = NORMAL;
 	var grpWeekText:FlxTypedGroup<MenuItem>;
 	var grpWeekCharacters:FlxTypedGroup<MenuCharacter>;
 	var grpLocks:FlxTypedGroup<FlxSprite>;
@@ -169,7 +171,7 @@ class StoryMenuState extends MusicBeatState
 		if (Math.abs(intendedScore - lerpScore) < 10)
 			lerpScore = intendedScore;
 
-		scoreText.text = 'WEEK SCORE: ${FlxStringUtil.formatMoney(lerpScore, false)}';
+		scoreText.text = curDifficulty == -1 ? 'NO SHARED DIFFICULTY' : 'WEEK SCORE: ${FlxStringUtil.formatMoney(lerpScore, false)}';
 
 		if (!blockInput)
 		{
@@ -197,10 +199,10 @@ class StoryMenuState extends MusicBeatState
 				removeTouchPad();
 				#end
 			}
-			else if (Funkin.controls.RESET #if FEATURE_MOBILE_CONTROLS || touchPad.buttonY.justPressed #end)
+			else if (curDifficulty != -1 && (Funkin.controls.RESET #if FEATURE_MOBILE_CONTROLS || touchPad.buttonY.justPressed #end))
 			{
 				persistentUpdate = false;
-				switchSubState(ResetScoreSubState, ['', curDifficulty, '', curWeek]);
+				switchSubState(ResetScoreSubState, ['', curDifficulty, '', PlayState.storyWeek]);
 
 				#if FEATURE_MOBILE_CONTROLS
 				removeTouchPad();
@@ -228,7 +230,7 @@ class StoryMenuState extends MusicBeatState
 
 	function selectWeek():Void
 	{
-		if (!weekIsLocked(loadedWeeks[curWeek].fileName))
+		if (curDifficulty != -1 && !weekIsLocked(loadedWeeks[curWeek].fileName))
 		{
 			try
 			{
@@ -290,15 +292,19 @@ class StoryMenuState extends MusicBeatState
 
 	function changeDifficulty(change:Int = 0, tween:Bool = false):Void
 	{
-		//read changeDiff function in freeplay for more info
-		if (curDifficulty == -1)
+		if (Difficulty.list.length == 0)
 		{
-			final normalIndex:Int = Difficulty.list.indexOf(NORMAL);
-			curDifficulty = normalIndex != -1 ? normalIndex : 0;
+			curDifficulty = -1;
+			intendedScore = 0;
+			return;
 		}
+
+		if (curDifficulty == -1)
+			curDifficulty = Difficulty.selectionIndex(lastDifficulty);
 		else
 			curDifficulty = (curDifficulty + change + Difficulty.list.length) % Difficulty.list.length;
 
+		lastDifficulty = Difficulty.getByIndex(curDifficulty);
 		callOnScripts('onChangeDifficulty');
 		WeekData.setDirectoryFromWeek(loadedWeeks[curWeek]);
 
@@ -369,12 +375,13 @@ class StoryMenuState extends MusicBeatState
 			bgSprite.loadGraphic(Paths.image('menubackgrounds/menu_$assetName'));
 		}
 
-		PlayState.storyWeek = curWeek;
+		PlayState.storyWeek = WeekData.weeksList.indexOf(leWeek.fileName);
 
-		Difficulty.loadFromWeek();
-		difficultySelectors.visible = unlocked;
+		Difficulty.loadForStoryWeek(leWeek);
+		difficultySelectors.visible = unlocked && Difficulty.list.length > 0;
 		updateText();
 
+		curDifficulty = -1;
 		changeDifficulty();
 	}
 
@@ -414,6 +421,5 @@ class StoryMenuState extends MusicBeatState
 		txtTracklist.screenCenter(X);
 		txtTracklist.x -= FlxG.width * 0.35;
 
-		intendedScore = Highscore.getWeekScore(loadedWeeks[curWeek].fileName, curDifficulty);
 	}
 }

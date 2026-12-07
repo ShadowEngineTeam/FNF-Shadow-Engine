@@ -3,6 +3,7 @@ package backend;
 typedef WeekFile =
 {
 	// JSON variables
+	// Each row is [song, icon, color, ?difficultyNames].
 	var songs:Array<Dynamic>;
 	var weekCharacters:Array<String>;
 	var weekBackground:String;

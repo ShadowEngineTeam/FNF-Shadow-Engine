@@ -1,5 +1,6 @@
 package states;
 
+import backend.Difficulty.Diff;
 import backend.InputFormatter;
 import backend.WeekData;
 import backend.Highscore;
@@ -18,18 +19,8 @@ class FreeplayState extends MusicBeatState
 	static inline final _drawDistance:Int = 4;
 	static var curSelected:Int = 0;
 
-	//double-edged sword litteraly
-	//if you make curDifficulty:Diff then if you change diff that doesnt go in order like ["normal", "erect", "nightmare"]
-	//then there will be bug and only EASY, NORMAL, HARD will be instead of NORMAL, ERECT, NIGHTMARE
-	//BUT
-	//if you save old change diff logic
-	//if (curDifficulty < 0)
-	//	curDifficulty = Difficulty.list.length - 1;
-	//if (curDifficulty >= Difficulty.list.length)
-	//	curDifficulty = 0;
-	//then you'll have error 'Cannot compare backend.Diff and String'
-	//isnt that funny?)
 	static var curDifficulty:Int = -1;
+	static var lastDifficulty:Diff = NORMAL;
 	var grpSongs:FlxTypedGroup<Alphabet>;
 	var selector:FlxText;
 	var scoreText:FlxText;
@@ -84,7 +75,7 @@ class FreeplayState extends MusicBeatState
 			for (song in leWeek.songs)
 			{
 				final colors:Array<Int> = song[2]?.length == 3 ? song[2] : [146, 113, 253];
-				addSong(song[0], i, song[1], FlxColor.fromRGB(colors[0], colors[1], colors[2]));
+				addSong(song[0], i, song[1], FlxColor.fromRGB(colors[0], colors[1], colors[2]), Difficulty.songOverrides(song));
 			}
 		}
 
@@ -180,8 +171,8 @@ class FreeplayState extends MusicBeatState
 		#end
 	}
 
-	public function addSong(songName:String, weekNum:Int, songCharacter:String, color:Int):Void
-		songs.push(new SongMetadata(songName, weekNum, songCharacter, color));
+	public function addSong(songName:String, weekNum:Int, songCharacter:String, color:Int, ?difficulties:Array<Diff>):Void
+		songs.push(new SongMetadata(songName, weekNum, songCharacter, color, difficulties));
 
 	function weekIsLocked(name:String):Bool
 	{
@@ -486,17 +477,12 @@ class FreeplayState extends MusicBeatState
 	{
 		if (player.playingMusic) return;
 
-		//readin week list if theres normal
-		//then we take index of normal, otherwise any first diff
-		//same for story menu
 		if (curDifficulty == -1)
-		{
-			final normalIndex:Int = Difficulty.list.indexOf(NORMAL);
-			curDifficulty = normalIndex != -1 ? normalIndex : 0;
-		}
+			curDifficulty = Difficulty.selectionIndex(lastDifficulty);
 		else
 			curDifficulty = (curDifficulty + change + Difficulty.list.length) % Difficulty.list.length;
 
+		lastDifficulty = Difficulty.getByIndex(curDifficulty);
 		callOnScripts('onChangeDifficulty');
 
 		intendedScore = Highscore.getScore(songs[curSelected].songName, curDifficulty);
@@ -540,8 +526,13 @@ class FreeplayState extends MusicBeatState
 
 		Mods.currentModDirectory = songs[curSelected].folder;
 		PlayState.storyWeek = songs[curSelected].week;
-		Difficulty.loadFromWeek();
+		final overrides:Null<Array<Diff>> = songs[curSelected].difficulties;
+		if (overrides != null && overrides.length > 0)
+			Difficulty.copyFrom(overrides);
+		else
+			Difficulty.loadFromWeek();
 
+		curDifficulty = -1;
 		changeDiff();
 	}
 
@@ -601,13 +592,15 @@ class SongMetadata
 	public var songCharacter:String = "";
 	public var color:Int = -7179779;
 	public var folder:String = "";
+	public var difficulties:Null<Array<Diff>>;
 
-	public function new(song:String, week:Int, songCharacter:String, color:Int)
+	public function new(song:String, week:Int, songCharacter:String, color:Int, ?difficulties:Array<Diff>)
 	{
 		this.songName = song;
 		this.week = week;
 		this.songCharacter = songCharacter;
 		this.color = color;
 		this.folder = Mods.currentModDirectory ?? '';
+		this.difficulties = difficulties;
 	}
 }
