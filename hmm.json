@@ -9,13 +9,13 @@
     {
       "name": "openfl",
       "type": "git",
-      "ref": "6779edff14bc24cdd2cc6f6a5ad62a340eb7f570",
+      "ref": "1d822dfaaf1bce578ebab013d01fb4ff6e62979f",
       "url": "https://github.com/ShadowEngineTeam/openfl"
     },
     {
       "name": "flixel",
       "type": "git",
-      "ref": "8a35b292a67fa88ed7de05212946850e9c470b5c",
+      "ref": "f29d1d1aba044ba90514aa85ae653750e9781256",
       "url": "https://github.com/ShadowEngineTeam/flixel"
     },
     {
