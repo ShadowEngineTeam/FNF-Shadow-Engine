@@ -1,44 +1,20 @@
 package backend;
 
 import openfl.display.BitmapData;
-import openfl.display3D.Context3D;
-import openfl.display3D.textures.TextureBase;
+import openfl.display.IBitmapTexture;
 import openfl.filters.BitmapFilter;
 import animate.internal.FilterRenderer;
 import flixel.math.FlxMatrix;
-import openfl.display.Context3DRenderer;
 import flixel.FlxCamera;
-import openfl.Lib;
-import openfl.geom.Matrix;
-import openfl.geom.ColorTransform;
 
 /**
  * A utility class for `BitmapData`s.
  */
 @:access(openfl.display.BitmapData)
-@:access(openfl.display3D.textures.TextureBase)
-@:access(openfl.display3D.Context3D)
-@:access(openfl.display.Context3DRenderer)
 @:access(flixel.FlxCamera)
 @:access(openfl.display.Sprite)
-@:access(openfl.geom.ColorTransform)
 class BitmapDataUtil
 {
-	static var renderer(get, never):Context3DRenderer;
-	static var _renderer:Null<Context3DRenderer>;
-
-	static inline function get_renderer():Context3DRenderer
-	{
-		if (_renderer == null)
-		{
-			_renderer = new Context3DRenderer(FlxG.stage.context3D);
-			_renderer.__worldTransform = new Matrix();
-			_renderer.__worldColorTransform = new ColorTransform();
-		}
-
-		return _renderer;
-	}
-
 	/**
 	 * Draws the contents of a camera onto a `BitmapData` object.
 	 *
@@ -64,20 +40,7 @@ class BitmapDataUtil
 		camera.render();
 		camera.flashSprite.__update(false, true);
 
-		renderer.__cleanup();
-
-		renderer.setShader(renderer.__defaultShader);
-		renderer.__allowSmoothing = false;
-		renderer.__pixelRatio = Lib.current.stage.window.scale;
-		renderer.__worldAlpha = 1 / camera.flashSprite.__worldAlpha;
-		renderer.__worldTransform.copyFrom(camera.flashSprite.__renderTransform);
-		renderer.__worldTransform.invert();
-		renderer.__worldTransform.concat(matrix);
-		renderer.__worldColorTransform.__copyFrom(camera.flashSprite.__worldColorTransform);
-		renderer.__worldColorTransform.__invert();
-		renderer.__setRenderTarget(bitmap);
-
-		bitmap.__drawGL(camera.canvas, renderer);
+		FlxG.stage.context2D.drawToBitmap(bitmap, camera.canvas, camera.flashSprite, matrix);
 
 		return bitmap;
 	}
@@ -116,32 +79,13 @@ class BitmapDataUtil
 
 	/**
 	 * Resizes the hardware texture.
-	 * @param texture The `TextureBase` to resize.
+	 * @param texture The bitmap texture to resize.
 	 * @param width The new width.
 	 * @param height The new height.
 	 */
-	public static function resizeTexture(texture:TextureBase, width:Int, height:Int):Void
+	public static function resizeTexture(texture:IBitmapTexture, width:Int, height:Int):Void
 	{
-		if (texture.__width == width && texture.__height == height)
-			return;
-
-		var context:Context3D = texture.__context;
-
-		texture.__width = width;
-		texture.__height = height;
-
-		// A bgfx texture has a fixed size: drop it (and the frame buffer on top of it) and
-		// let `__uploadTexture2D` make a new one.
-		texture.__destroyBGFXFramebuffer();
-
-		if (texture.__textureID != null)
-		{
-			context.bgfx.destroyTexture(texture.__textureID);
-			texture.__textureID = null;
-		}
-
-		@:nullSafety(Off)
-		texture.__uploadTexture2D(0, width, height, texture.__format, texture.__format, null);
+		texture.resize2D(width, height);
 	}
 
 	/**

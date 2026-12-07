@@ -211,6 +211,7 @@ class Project extends HXProject
 		window.hardware = true;
 		window.vsync = false;
 		window.depthBuffer = false;
+		window.stencilBuffer = true;
 		window.orientation = Orientation.LANDSCAPE;
 
 		if (isWeb())
@@ -272,6 +273,8 @@ class Project extends HXProject
 		setHaxedef("message.reporting", "pretty");
 		setHaxedef("lime_disable_assets_version");
 		setHaxedef("openfl_dpi_aware");
+		setHaxedef("openfl_2d_only");
+		setHaxedef("lime_2d_only");
 		setHaxedef("openfl_pool_events");
 
 		setHaxedef("HXCPP_CHECK_POINTER");

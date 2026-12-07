@@ -45,7 +45,6 @@ class KeepMacro
 			"animate",
 			// OPENFL
 			"openfl.display",
-			"openfl.display3D",
 			"openfl.errors",
 			"openfl.events",
 			"openfl.filters",

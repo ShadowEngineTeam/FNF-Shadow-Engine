@@ -50,15 +50,15 @@ class Framerate extends Sprite
 
 	static function set_debugMode(value:Int):Int
 	{
-		if (FlxG.stage.context3D != null)
-			lime.graphics.bgfx.BGFX.setDebug(value == 3 ? lime.graphics.bgfx.BGFX.DEBUG_STATS : 0);
+		if (FlxG.stage.context2D != null)
+			FlxG.stage.context2D.showRendererStats(value == 3);
 
 		return debugMode = value;
 	}
 
 	static function nextDebugMode():Void
 	{
-		debugMode = (debugMode + 1) % (FlxG.stage.context3D != null ? 4 : 3);
+		debugMode = (debugMode + 1) % (FlxG.stage.context2D != null ? 4 : 3);
 		#if (ios || webassembly)
 		ClientPrefs.data.debugDisplay = MODES[debugMode];
 		#end

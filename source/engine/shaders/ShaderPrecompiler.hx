@@ -1,12 +1,11 @@
 package shaders;
 
 import flixel.addons.display.FlxRuntimeShader;
-import lime.graphics.BGFXRenderContext;
 import lime.system.ThreadPool;
 import lime.system.WorkOutput;
 import openfl.Lib;
+import openfl.display.Context2D;
 import openfl.display.Shader;
-import openfl.display3D._internal.ShaderCache;
 
 /**
  * Compiles the engine's shaders and the `.frag`/`.vert` files in assets and mods ahead of time, on
@@ -137,10 +136,10 @@ class ShaderPrecompiler
 	 */
 	public static function getJobs(?filter:String->Bool):Array<ShaderCompileJob>
 	{
-		if (!ShaderCache.enabled || Lib.current.stage.context3D == null)
+		final context:Context2D = Lib.current.stage.context2D;
+		if (!Context2D.shaderCacheEnabled || context == null)
 			return [];
 
-		final bgfx:BGFXRenderContext = Lib.current.stage.context3D.bgfx;
 		final sources:Map<String, ShaderSources> = [];
 		final errors:Map<String, String> = [];
 
@@ -153,7 +152,7 @@ class ShaderPrecompiler
 			{
 				final shader:FlxRuntimeShader = isPostEffect(files.fragment) ? new RuntimePostEffectShader(files.fragment) : new FlxRuntimeShader(files.fragment,
 					files.vertex);
-				sources.set(name, process(shader));
+				sources.set(name, context.getShaderSources(shader));
 			}
 			catch (e:haxe.Exception)
 			{
@@ -167,7 +166,7 @@ class ShaderPrecompiler
 
 			try
 			{
-				final source:ShaderSources = process(Type.createInstance(shaderClass, []));
+				final source:ShaderSources = context.getShaderSources(Type.createInstance(shaderClass, []));
 
 				if (source.vertex != null && source.fragment != null)
 					sources.set(name, source);
@@ -182,9 +181,8 @@ class ShaderPrecompiler
 
 		return [
 			for (name => source in sources)
-				if (!ShaderCache.exists(ShaderCache.getKey(bgfx, source.vertex, source.fragment, true))
-					|| !ShaderCache.exists(ShaderCache.getKey(bgfx, source.vertex, source.fragment, false)))
-					{name: name, vertex: source.vertex, fragment: source.fragment, bgfx: bgfx}
+				if (!context.isShaderCached(source.vertex, source.fragment))
+					{name: name, vertex: source.vertex, fragment: source.fragment, context: context}
 		];
 	}
 
@@ -196,7 +194,7 @@ class ShaderPrecompiler
 	{
 		try
 		{
-			return ShaderCache.precompile(job.bgfx, job.vertex, job.fragment);
+			return job.context.precompileShader(job.vertex, job.fragment);
 		}
 		catch (e:haxe.Exception)
 		{
@@ -242,19 +240,6 @@ class ShaderPrecompiler
 		final declares:EReg = ~/\b(varying|in)\s+vec2\s+screenCoord\b|\buniform\s+vec[24]\s+(uScreenResolution|uCameraBounds|uFrameBounds)\b/;
 
 		return uses.match(fragment) && !declares.match(fragment);
-	}
-
-	/**
-	 * The sources a shader is compiled from: its own, with what openfl adds to them
-	 */
-	@:access(openfl.display.Shader)
-	static function process(shader:Shader):ShaderSources
-	{
-		shader.__context = Lib.current.stage.context3D;
-		shader.__processOnly = true;
-		shader.__initGL();
-
-		return {vertex: shader.__processedVertexSource, fragment: shader.__processedFragmentSource};
 	}
 
 	/**
@@ -381,7 +366,7 @@ typedef ShaderCompileJob =
 	var name:String;
 	var vertex:String;
 	var fragment:String;
-	var bgfx:BGFXRenderContext;
+	var context:Context2D;
 }
 
 typedef ShaderCompileResult =
