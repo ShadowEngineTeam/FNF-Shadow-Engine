@@ -273,6 +273,9 @@ class Project extends HXProject
 		setHaxedef("message.reporting", "pretty");
 		setHaxedef("lime_disable_assets_version");
 		setHaxedef("openfl_dpi_aware");
+		setDefine("openfl_2d_only");
+		setDefine("lime_2d_only");
+		addMacroFlag("macros.Rendering2DCheck.install()");
 		setHaxedef("openfl_2d_only");
 		setHaxedef("lime_2d_only");
 		setHaxedef("openfl_pool_events");
@@ -422,7 +425,7 @@ class Project extends HXProject
 		addAssetPath("assets/embed", null, true);
 		addAssetPath("assets/fonts", null, true);
 
-		final textureFormats:Array<String> = ["ASTC", "BC"];
+		final textureFormats:Array<String> = defines.exists("PNG") ? [] : ["ASTC", "BC"];
 		final imageFolders:Array<String> = [];
 
 		for (format in textureFormats)
