@@ -33,7 +33,7 @@
     {
       "name": "SScript",
       "type": "git",
-      "ref": "864aa99cb6b7141d52ccaf2537f29469722dcb08",
+      "ref": "f427682bf117f632e8a15bab6f25d9341852f678",
       "url": "https://github.com/ShadowEngineTeam/ShadowScript"
     },
     {
@@ -87,7 +87,7 @@
     {
       "name": "hxvlc",
       "type": "git",
-      "ref": "045fcb836af6b302c29b3499d5b563f9d4ed5552",
+      "ref": "4fe81735c31c50e5dbe5dc0e1a22f38785cc40bf",
       "url": "https://github.com/ShadowEngineTeam/hxvlc"
     },
     {
