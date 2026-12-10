@@ -27,13 +27,13 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "8e9769764bd55db9599e32f2e95a3c147bbcbfb6",
+      "ref": "66f0e02e437dcd200ef5bf31746971aa6ff1cb4a",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
       "name": "SScript",
       "type": "git",
-      "ref": "f427682bf117f632e8a15bab6f25d9341852f678",
+      "ref": "dab3cba57f9322e0edaa3c374a797a3e4dd1a78e",
       "url": "https://github.com/ShadowEngineTeam/ShadowScript"
     },
     {
@@ -87,7 +87,7 @@
     {
       "name": "hxvlc",
       "type": "git",
-      "ref": "4fe81735c31c50e5dbe5dc0e1a22f38785cc40bf",
+      "ref": "b61a8462842bee2e3e1d1041c8eec3e50efa0a2c",
       "url": "https://github.com/ShadowEngineTeam/hxvlc"
     },
     {
