@@ -122,7 +122,8 @@ class VideoSprite extends FlxSpriteGroup
 
 		final callback:Void->Void = finishCallback;
 		destroy();
-		callback?.();
+		if (callback != null)
+			callback();
 	}
 
 	override function update(elapsed:Float):Void
