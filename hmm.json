@@ -3,7 +3,7 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "ef68f5a39c7c40ce219b94cbeba14d96b9cf1f0e",
+      "ref": "86378b3665a8ac9acc56acfd04039e4f98f8138e",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
@@ -99,7 +99,7 @@
     {
       "name": "extension-haptics",
       "type": "git",
-      "ref": "45d23582aa5a3906139ea5a68e193c9f5136419f",
+      "ref": "410be487c02d33adb01d643ce946a1960d0d1110",
       "url": "https://github.com/ShadowEngineTeam/extension-haptics"
     },
     {

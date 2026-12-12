@@ -85,9 +85,6 @@ class HapticUtil
 		if (Controls.instance == null || !Controls.instance.controllerMode || amplitude <= 0)
 			return;
 
-		#if (emscripten && FEATURE_HAPTICS)
-		Haptic.rumbleGamepads(duration, amplitude, amplitude * Math.max(0, Math.min(1, sharpness)));
-		#else
 		final milliseconds:Int = Math.ceil(duration * 1000);
 		final high:Float = amplitude * Math.max(0, Math.min(1, sharpness));
 		for (gamepad in FlxG.gamepads.getActiveGamepads())
@@ -95,7 +92,6 @@ class HapticUtil
 			if (gamepad.hasRumble())
 				gamepad.rumble(amplitude, high, milliseconds);
 		}
-		#end
 	}
 
 	/**
