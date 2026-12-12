@@ -7,8 +7,8 @@ import flixel.util.FlxColor;
 /**
  * Fades the LED of the last used gamepad towards a color.
  *
- * Only gamepads with an RGB LED are touched. Browsers have no way to reach a gamepad's LED, so on the web
- * this does nothing.
+ * Only gamepads with an RGB LED are touched. On the web Lime requests WebHID permission
+ * through a browser button for supported controllers.
  *
  * Based on `funkin.gamepad.GamepadLEDHandler`.
  */
