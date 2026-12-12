@@ -26,7 +26,7 @@
 - Added `.srt` subtitles for song lyrics and cutscenes, with karaoke syllables (`{\k}` tags), their own font and font colors, `game.subtitles` for scripts and a Subtitles option. Missed notes turn the karaoke red until the next hit
 - Added a Naughtyness option
 - Characters singing alongside the player hold their miss poses as long as the player does
-- Added Vibration, Menu Vibration and Note Vibration options and `HapticUtil`, which also rumble gamepads, and gamepad LEDs follow health, red on death and green on retry
+- Added Vibration, Menu Vibration and Note Vibration options and `HapticUtil`, which also rumble gamepads and vibrates phones on the web where the browser allows it (Chrome on Android), and gamepad LEDs follow health, red on death and green on retry, for gamepads with an RGB LED
 - Reworked the game over: it uses the playing character when it has death animations, and characters can set its camera offset and zoom with `gameover`
 - Added fakeout deaths and the `onGameOverStart`, `onGameOverMusicStart` and `onGameOverConfirm` script calls
 - GF and Nene react to combos and drops

@@ -1850,7 +1850,7 @@ class PlayState extends MusicBeatState
 
 		#if FEATURE_GAMEPAD_LED
 		final healthPercent:Float = FlxMath.bound(healthBar.percent / 100, 0, 1);
-		backend.GamepadLEDHandler.setColor(flixel.util.FlxColor.fromRGBFloat(characterPlayingAsDad ? healthPercent : 1 - healthPercent,
+		backend.GamepadLEDHandler.instance.setLEDColor(flixel.util.FlxColor.fromRGBFloat(characterPlayingAsDad ? healthPercent : 1 - healthPercent,
 			characterPlayingAsDad ? 1 - healthPercent : healthPercent, 0));
 		#end
 

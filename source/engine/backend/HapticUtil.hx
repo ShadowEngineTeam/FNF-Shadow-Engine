@@ -6,8 +6,36 @@ import flixel.tweens.FlxTween;
 import extension.haptics.Haptic;
 #end
 
+#if emscripten
+@:cppFileCode('#include <emscripten.h>
+
+EM_JS(int, shadow_web_vibrate, (int on, int off, int cycles), {
+	if (typeof navigator.vibrate !== "function")
+		return 0;
+
+	// Browsers ignore vibrate() until the page has been interacted with, and complain about every call
+	if (navigator.userActivation && !navigator.userActivation.hasBeenActive)
+		return 0;
+
+	var pattern = [];
+
+	for (var i = 0; i < cycles; i++)
+	{
+		pattern.push(on);
+
+		if (off > 0)
+			pattern.push(off);
+	}
+
+	return navigator.vibrate(pattern) ? 1 : 0;
+});')
+#end
 /**
  * Utility class for extra vibration functions.
+ *
+ * On the web a phone is vibrated with `navigator.vibrate`, which Chrome and the browsers built on it have on Android.
+ * Firefox and Safari have no vibration, and gamepads only rumble in browsers with the Gamepad API's `vibrationActuator`
+ * (Chrome, Edge and Safari 16.4 and later, not Firefox).
  */
 class HapticUtil
 {
@@ -46,6 +74,10 @@ class HapticUtil
 		final amplitudeValue:Float = Math.max(0, Math.min(MAX_VIBRATION_AMPLITUDE, amplitude));
 		rumbleGamepads(duration, amplitudeValue, sharpness);
 
+		#if emscripten
+		vibrateWeb(duration, amplitudeValue);
+		#end
+
 		#if FEATURE_HAPTICS
 
 		if (period > 0)
@@ -83,8 +115,70 @@ class HapticUtil
 		final milliseconds:Int = Math.ceil(duration * 1000);
 		final high:Float = amplitude * Math.max(0, Math.min(1, sharpness));
 		for (gamepad in FlxG.gamepads.getActiveGamepads())
-			gamepad.rumble(amplitude, high, milliseconds);
+		{
+			if (gamepad.hasRumble())
+				gamepad.rumble(amplitude, high, milliseconds);
+		}
 	}
+
+	#if emscripten
+	/**
+	 * The shortest a cycle of pulses is, in milliseconds.
+	 */
+	static inline final WEB_PULSE_CYCLE:Int = 20;
+
+	/**
+	 * The shortest time the motor is switched on for, in milliseconds. Shorter than this is hardly felt.
+	 */
+	static inline final WEB_PULSE_MIN:Int = 5;
+
+	/**
+	 * Browsers take at most 99 values in a vibration pattern, so a cycle is on and off at most this many times.
+	 */
+	static inline final WEB_PULSE_MAX_CYCLES:Int = 49;
+
+	/**
+	 * Vibrates the device through the browser, which has no way to vary the strength of a vibration. The
+	 * amplitude becomes how much of every short cycle the motor is switched on for instead.
+	 */
+	static function vibrateWeb(duration:Float, amplitude:Float):Void
+	{
+		final pulses:{on:Int, off:Int, cycles:Int} = webPulses(duration, amplitude);
+
+		if (pulses.cycles > 0)
+			untyped __cpp__('shadow_web_vibrate({0}, {1}, {2})', pulses.on, pulses.off, pulses.cycles);
+	}
+
+	/**
+	 * Splits a vibration into pulses for the browser.
+	 *
+	 * @param duration How long to vibrate for, in seconds.
+	 * @param amplitude The intensity of the vibration (0.0 to 1.0).
+	 * @return How many milliseconds the motor is `on` and `off` in a cycle, and the number of `cycles`, which is 0 for nothing.
+	 */
+	@:noCompletion
+	public static function webPulses(duration:Float, amplitude:Float):{on:Int, off:Int, cycles:Int}
+	{
+		final total:Int = Math.ceil(duration * 1000);
+		final level:Float = Math.max(0, Math.min(1, amplitude));
+
+		if (total <= 0 || level <= 0)
+			return {on: 0, off: 0, cycles: 0};
+
+		// Too short to cycle, so it is shortened instead
+		if (total <= WEB_PULSE_CYCLE)
+			return {on: Std.int(Math.max(Math.min(total, WEB_PULSE_MIN), Math.round(total * level))), off: 0, cycles: 1};
+
+		final cycle:Int = Std.int(Math.max(WEB_PULSE_CYCLE, Math.ceil(total / WEB_PULSE_MAX_CYCLES)));
+		final on:Int = Std.int(Math.max(1, Math.round(cycle * level)));
+
+		// Switched on the whole time
+		if (on >= cycle)
+			return {on: total, off: 0, cycles: 1};
+
+		return {on: on, off: cycle - on, cycles: Math.ceil(total / cycle)};
+	}
+	#end
 
 	/**
 	 * Triggers vibration using a preset.
