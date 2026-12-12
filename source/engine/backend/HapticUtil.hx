@@ -10,8 +10,8 @@ import extension.haptics.Haptic;
  * Utility class for extra vibration functions.
  *
  * On the web a phone is vibrated with `navigator.vibrate`, which Chrome and the browsers built on it have on Android.
- * Firefox and Safari have no vibration, and gamepads only rumble in browsers with the Gamepad API's `vibrationActuator`
- * (Chrome, Edge and Safari 16.4 and later, not Firefox).
+ * Browser device vibration provides on/off patterns. Gamepad rumble uses Lime's gamepad backend.
+ * Native desktop device feedback uses the platform backend in extension-haptics.
  */
 class HapticUtil
 {
