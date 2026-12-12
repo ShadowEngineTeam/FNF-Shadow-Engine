@@ -43,10 +43,7 @@ class Paths
 	public static final currentTrackedSounds:Map<String, Sound> = [];
 	public static var localTrackedAssets:Array<String> = [];
 
-	// `localTrackedAssets` is scanned on every Paths.image()/Paths.sound() call, and it grows to
-	// hundreds of entries during a song. A linear `Array.contains` there costs a string compare per
-	// entry on hot paths like the per-note hitsound, so keep an O(1) membership index next to it.
-	// The array stays public and in sync so mod scripts reflecting into it keep working.
+	// Keep the membership index in sync with the public array used by mod scripts.
 	static var localTrackedSet:Map<String, Bool> = [];
 
 	inline static function trackLocalAsset(key:String):Void
@@ -61,10 +58,7 @@ class Paths
 	inline public static function isLocallyTracked(key:String):Bool
 		return localTrackedSet.exists(key);
 
-	// Resolving an image key costs a FileSystem.exists() per mod folder per format, and sprites
-	// re-request the same images constantly (hold covers do it for every sustain note), so remember
-	// which file each loaded key resolved to. Entries are only trusted while that graphic is still
-	// tracked, and are dropped with the other path caches on clearStoredMemory().
+	// Reuse resolved paths only while their graphics remain tracked.
 	static final imagePathMemo:Map<String, String> = [];
 
 	// Files the thread pool parsed while preloading, by path, until something takes them or
@@ -74,11 +68,7 @@ class Paths
 	inline static function imageMemoKey(key:String, library:String):String
 		return #if FEATURE_MODS '${Mods.currentModDirectory}|' + #end '$currentLevel|$library|$key';
 
-	/**
-	 * Forgets every remembered path lookup (resolved image keys and the filesystem's directory
-	 * listings). Call it after files are added or moved behind the engine's back, or after the
-	 * active mods change.
-	 */
+	/** Clear cached paths after files or active mods change. */
 	public static function clearPathCaches():Void
 	{
 		imagePathMemo.clear();
@@ -150,9 +140,7 @@ class Paths
 	public static function getPath(file:String, ?type:AssetType = TEXT, ?library:Null<String> = null, ?modsAllowed:Bool = false):String
 	{
 		#if USING_GPU_TEXTURES
-		// Guard on the extension *before* building the candidate paths - this runs for every
-		// getPath() call including sounds/text, and the old order allocated a string per GPU
-		// extension every time only to throw them away.
+		// Only image paths need GPU-format lookup.
 		if (file.endsWith(IMAGE_EXT))
 		{
 			final base:String = haxe.io.Path.withoutExtension(file);

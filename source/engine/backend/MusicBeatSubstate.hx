@@ -480,19 +480,7 @@ class MusicBeatSubstate extends FlxSubState implements IMusicState
 	public function addTextToDebug(text:String, color:FlxColor)
 	{
 		ensureDebugGroup();
-
-		var newText:psychlua.DebugLuaText = luaDebugGroup.recycle(psychlua.DebugLuaText);
-		newText.text = text;
-		newText.color = color;
-		newText.disableTime = 6;
-		newText.alpha = 1;
-		newText.setPosition(10, 8 - newText.height);
-
-		luaDebugGroup.forEachAlive(function(spr:psychlua.DebugLuaText)
-		{
-			spr.y += newText.height + 2;
-		});
-		luaDebugGroup.add(newText);
+		psychlua.DebugLuaText.show(luaDebugGroup, text, color);
 		Sys.println(text);
 	}
 	#end

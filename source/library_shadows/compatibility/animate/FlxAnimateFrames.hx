@@ -400,7 +400,20 @@ class FlxAnimateFrames extends FlxAtlasFrames
 		{
 			jsonI++;
 			var id = sm.split("spritemap")[1].split(".")[0];
-			var imageFile = spritemapList.filter((file) -> file.startsWith('spritemap$id') && !file.endsWith(".json"))[0];
+			var imageFile:String = 'spritemap$id.png';
+			#if USING_GPU_TEXTURES
+			for (extension in backend.Paths.GPU_IMAGE_EXTS)
+			{
+				final candidate:String = 'spritemap$id.$extension';
+				if (spritemapList.contains(candidate))
+				{
+					imageFile = candidate;
+					break;
+				}
+			}
+			#end
+			if (!spritemapList.contains(imageFile))
+				imageFile = spritemapList.filter((file) -> haxe.io.Path.withoutExtension(file) == 'spritemap$id' && !file.endsWith(".json"))[0];
 
 			spritemaps.push({
 				source: getGraphic('$path/$imageFile', (jsonList.length > 1 && key != null) ? '$key-$jsonI' : key),

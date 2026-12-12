@@ -413,7 +413,6 @@ class NotesSubState extends MusicBeatSubstate
 			{
 				Clipboard.text = getShaderColor().toHexString(false, false);
 				FlxG.sound.play(Paths.sound('scrollMenu'), 0.6);
-				trace('copied: ' + Clipboard.text);
 			}
 			hexTypeNum = -1;
 		}
@@ -422,18 +421,20 @@ class NotesSubState extends MusicBeatSubstate
 			pasteButton.alpha = 1;
 			if (generalPressed)
 			{
-				var formattedText = Clipboard.text.trim().toUpperCase().replace('#', '').replace('0x', '');
-				var newColor:Null<FlxColor> = FlxColor.fromString('#' + formattedText);
-				// trace('#${Clipboard.text.trim().toUpperCase()}');
-				if (newColor != null && formattedText.length == 6)
+				Clipboard.readText(clipboardText ->
 				{
-					setShaderColor(newColor);
-					FlxG.sound.play(Paths.sound('scrollMenu'), 0.6);
-					_storedColor = getShaderColor();
-					updateColors();
-				}
-				else // errored
-					FlxG.sound.play(Paths.sound('cancelMenu'), 0.6);
+					var formattedText = (clipboardText ?? '').trim().toUpperCase().replace('#', '').replace('0x', '');
+					var newColor:Null<FlxColor> = FlxColor.fromString('#' + formattedText);
+					if (newColor != null && formattedText.length == 6)
+					{
+						setShaderColor(newColor);
+						FlxG.sound.play(Paths.sound('scrollMenu'), 0.6);
+						_storedColor = getShaderColor();
+						updateColors();
+					}
+					else // errored
+						FlxG.sound.play(Paths.sound('cancelMenu'), 0.6);
+				});
 			}
 			hexTypeNum = -1;
 		}

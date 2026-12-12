@@ -4,47 +4,79 @@ package backend;
 import flixel.input.gamepad.FlxGamepad;
 import flixel.util.FlxColor;
 
-/**
- * Fades the LED of the last used gamepad towards a color.
- */
+// Based on funkin.gamepad.GamepadLEDHandler.
 class GamepadLEDHandler
 {
-	static var current:FlxColor = FlxColor.WHITE;
-	static var target:FlxColor = FlxColor.WHITE;
-	static var initialized:Bool = false;
+	public static var instance(get, never):GamepadLEDHandler;
 
-	public static function setColor(color:FlxColor, instant:Bool = false):Void
+	static var _instance:GamepadLEDHandler = null;
+
+	static function get_instance():GamepadLEDHandler
 	{
-		if (!initialized)
-		{
-			initialized = true;
-			FlxG.signals.postUpdate.add(update);
-		}
+		if (_instance == null)
+			_instance = new GamepadLEDHandler();
 
-		target = color;
+		return _instance;
+	}
+
+	public var primaryGamepad(get, never):Null<FlxGamepad>;
+
+	function get_primaryGamepad():Null<FlxGamepad>
+		return FlxG.gamepads.lastActive;
+
+	public var currentLEDColor(get, set):FlxColor;
+
+	var _currentLEDColor:FlxColor = FlxColor.BLACK;
+
+	var _appliedGamepad:Null<FlxGamepad>;
+
+	function get_currentLEDColor():FlxColor
+		return _currentLEDColor;
+
+	function set_currentLEDColor(color:FlxColor):FlxColor
+	{
+		final gamepad:Null<FlxGamepad> = primaryGamepad;
+
+		if (gamepad != null && gamepad.hasRGBLED())
+			gamepad.setLED(color);
+
+		_appliedGamepad = gamepad;
+
+		return _currentLEDColor = color;
+	}
+
+	public var targetLEDColor:FlxColor = FlxColor.WHITE;
+
+	public function new()
+	{
+		FlxG.signals.postUpdate.add(updateLED);
+	}
+
+	public function setLEDColor(targetColor:FlxColor, instant:Bool = false):Void
+	{
+		targetLEDColor = targetColor;
 
 		if (instant)
-			apply(color);
+			currentLEDColor = targetColor;
 	}
 
-	static function update():Void
+	public function updateLED():Void
 	{
-		if (current == target)
+		final gamepad:Null<FlxGamepad> = primaryGamepad;
+
+		if (gamepad == null)
 			return;
 
-		final next:FlxColor = FlxColor.interpolate(current, target, Math.min(1, FlxG.elapsed * 12));
+		if (gamepad != _appliedGamepad)
+			currentLEDColor = _currentLEDColor;
+
+		if (_currentLEDColor == targetLEDColor)
+			return;
+
+		final next:FlxColor = FlxColor.interpolate(_currentLEDColor, targetLEDColor, Math.min(1, FlxG.elapsed * 12));
 
 		// Rounding can stop the fade a step short of the target
-		apply(next == current ? target : next);
-	}
-
-	static function apply(color:FlxColor):Void
-	{
-		current = color;
-
-		final gamepad:Null<FlxGamepad> = FlxG.gamepads.lastActive;
-		if (gamepad != null)
-			gamepad.setLED(color);
+		currentLEDColor = next == _currentLEDColor ? targetLEDColor : next;
 	}
 }
 #end

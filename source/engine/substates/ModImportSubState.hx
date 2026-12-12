@@ -13,11 +13,13 @@ class ModImportSubState extends MusicBeatSubstate
 
 	var text:FlxText;
 	var elapsedTime:Float = 0;
+	var directory:Bool;
 
-	public function new(path:String, onComplete:(folder:Null<String>, error:Null<String>) -> Void)
+	public function new(path:String, onComplete:(folder:Null<String>, error:Null<String>) -> Void, directory:Bool = false)
 	{
 		this.path = path;
 		this.onComplete = onComplete;
+		this.directory = directory;
 		super();
 	}
 
@@ -42,13 +44,16 @@ class ModImportSubState extends MusicBeatSubstate
 
 			try
 			{
-				folder = Mods.installArchive(path);
+				folder = #if webassembly directory ? Mods.installPickedFolder(path) : #end Mods.installArchive(path);
 			}
 			catch (e:Dynamic)
 			{
 				error = Std.string(e);
 			}
 
+			#if webassembly
+			Mods.releasePickedMod(path);
+			#end
 			TaskHandler.toMainThread(() -> finish(folder, error));
 		});
 	}

@@ -1,13 +1,12 @@
 package objects;
 
-import flixel.addons.effects.FlxSkewedSprite;
 import shaders.ColorSwap;
 import shaders.RGBPalette;
 import shaders.RGBPalette.RGBShaderReference;
 
 using backend.CoolUtil;
 
-class StrumNote extends FlxSkewedSprite
+class StrumNote extends FlxAnimate
 {
 	public var colorSwap:ColorSwap = null;
 	public var rgbShader:RGBShaderReference;
@@ -106,39 +105,46 @@ class StrumNote extends FlxSkewedSprite
 		if (animation.curAnim != null)
 			lastAnim = animation.curAnim.name;
 
+		var pixelPadding = 0;
 		if (PlayState.isPixelStage.priorityBool(usePixelTextures))
 		{
-			loadGraphic(Paths.image('pixelUI/' + texture));
-			width = width / 4;
-			height = height / 5;
-			loadGraphic(Paths.image('pixelUI/' + texture), true, Math.floor(width), Math.floor(height));
-
+			var original = 'pixelUI/' + texture;
+			var receptor = 'pixelUI/receptors/' + texture;
+			var useGlow = Paths.fileExists('images/$receptor.${Paths.IMAGE_EXT}', Paths.getImageAssetType(Paths.IMAGE_EXT));
+			#if FEATURE_MODS
+			if (FileSystem.exists(Paths.modsImages(original)) && !FileSystem.exists(Paths.modsImages(receptor)))
+				useGlow = false;
+			#end
+			var graphic = Paths.image(useGlow ? receptor : original);
+			pixelPadding = useGlow ? 4 : 0;
+			var columns = StringTools.endsWith(texture, '_ODD') ? 1 : 4;
+			var lane = noteData % columns;
+			loadGraphic(graphic, true, Std.int(graphic.width / columns), Std.int(graphic.height / (useGlow ? 7 : 5)));
 			antialiasing = false;
 			setGraphicSize(Std.int(width * PlayState.daPixelZoom));
 
-			animation.add('green', [6]);
-			animation.add('red', [7]);
-			animation.add('blue', [5]);
-			animation.add('purple', [4]);
-			switch (Math.abs(noteData) % 4)
-			{
-				case 0:
-					animation.add('static', [0]);
-					animation.add('pressed', [4, 8], 12, false);
-					animation.add('confirm', [12, 16], 24, false);
-				case 1:
-					animation.add('static', [1]);
-					animation.add('pressed', [5, 9], 12, false);
-					animation.add('confirm', [13, 17], 24, false);
-				case 2:
-					animation.add('static', [2]);
-					animation.add('pressed', [6, 10], 12, false);
-					animation.add('confirm', [14, 18], 12, false);
-				case 3:
-					animation.add('static', [3]);
-					animation.add('pressed', [7, 11], 12, false);
-					animation.add('confirm', [15, 19], 24, false);
-			}
+			for (i in 0...4)
+				animation.add(['purple', 'blue', 'green', 'red'][i], [columns + i % columns]);
+			animation.add('static', [lane]);
+			animation.add('pressed', [columns + lane, 2 * columns + lane], 12, false);
+			animation.add('confirm', [3 * columns + lane, 4 * columns + lane], lane == 2 ? 12 : 24, false);
+			var confirm = animation.getByName('confirm');
+			var holdFrames = useGlow ? [5 * columns + lane, 6 * columns + lane] : confirm.frames.copy();
+			animation.add('confirm-hold', holdFrames, confirm.frameRate, false);
+		}
+		else if (hasReceptorAtlas())
+		{
+			frames = Paths.getTextureAtlas('receptors/' + texture);
+			var directions = ['Left', 'Down', 'Up', 'Right'];
+			var direction = directions[noteData % 4];
+			anim.addByFrameLabel('static', direction + ' Static', 24, false);
+			anim.addByFrameLabel('pressed', direction + ' Pressed', 24, false);
+			anim.addByFrameLabel('confirm', direction + ' Confirm', 24, false);
+			anim.addByFrameLabel('confirm-hold', direction + ' Confirm Hold', 24, false);
+			for (i in 0...4)
+				anim.addByFrameLabel(['purple', 'blue', 'green', 'red'][i], directions[i] + ' Static', 24, false);
+			scale.set(0.7, 0.7);
+			antialiasing = ClientPrefs.data.antialiasing;
 		}
 		else
 		{
@@ -172,11 +178,27 @@ class StrumNote extends FlxSkewedSprite
 			}
 		}
 		updateHitbox();
+		if (pixelPadding > 0)
+		{
+			width -= pixelPadding * scale.x;
+			height -= pixelPadding * scale.y;
+			centerOffsets();
+		}
 
 		if (lastAnim != null)
 		{
-			playAnim(lastAnim, true);
+			playAnim(lastAnim == 'confirm-hold' && animation.getByName(lastAnim) == null ? 'confirm' : lastAnim, true);
 		}
+	}
+
+	private function hasReceptorAtlas():Bool
+	{
+		var key = 'receptors/' + texture;
+		#if FEATURE_MODS
+		if (FileSystem.exists(Paths.modsImages(texture)) && !FileSystem.exists(Paths.modFolders('images/' + key + '/Animation.json')))
+			return false;
+		#end
+		return Paths.isTextureAtlas(key);
 	}
 
 	public function postAddedToGroup()
@@ -200,6 +222,23 @@ class StrumNote extends FlxSkewedSprite
 			}
 		}
 		super.update(elapsed);
+	}
+
+	public function isConfirming():Bool
+	{
+		var current = animation.curAnim;
+		return current != null && (current.name == 'confirm' || current.name == 'confirm-hold');
+	}
+
+	public function confirmHit(sustain:Bool)
+	{
+		if (sustain && isConfirming() && animation.getByName('confirm-hold') != null)
+		{
+			if (animation.curAnim.name == 'confirm' && animation.curAnim.finished)
+				playAnim('confirm-hold');
+			return;
+		}
+		playAnim('confirm', true);
 	}
 
 	public function playAnim(anim:String, ?force:Bool = false)
