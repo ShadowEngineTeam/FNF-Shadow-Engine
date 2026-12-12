@@ -154,12 +154,13 @@ class SystemInfo extends FramerateCategory
 		@:privateAccess
 		if (FlxG.renderTile) // Blit doesn't enable the gpu. Idk if we should fix this
 		{
-			final context:Null<openfl.display.Context2D> = FlxG.stage.context2D;
+			var context3D:Null<openfl.display3D.Context3D> = flixel.FlxG.stage.context3D;
 
-			if (context != null)
+			if (context3D != null)
 			{
-				var deviceName:String = #if webassembly webGPUName() #else context.getDeviceName().split("/")[0].trim() #end;
-				var rendererName:String = context.getRendererName();
+				var caps:lime.graphics.bgfx.BGFXCaps = context3D.bgfx.getCaps();
+				var deviceName:String = #if webassembly webGPUName() #else context3D.bgfx.getDeviceName().split("/")[0].trim() #end;
+				var rendererName:String = context3D.bgfx.getRendererName(caps.rendererType);
 				gpuName = deviceName != "" ? '$deviceName ($rendererName)' : rendererName;
 			}
 			else
