@@ -1,6 +1,53 @@
 package backend;
 
-#if !webassembly
+#if emscripten
+@:cppFileCode('
+#include <emscripten.h>
+
+EM_JS(int, se_get_renderer_option, (), {
+	const requested = Module["limeRenderer"] || new URLSearchParams(location.search).get("renderer") || "";
+	for (const entry of requested.toLowerCase().split(/[,;]/)) {
+		const name = entry.trim();
+		if (name === "webgpu") return 1;
+		if (name === "webgl") return 2;
+	}
+	return 0;
+});
+
+EM_JS(void, se_save_renderer_option, (int index), {
+	const selected = ["auto", "webgpu", "webgl"][index] || "auto";
+	const url = new URL(location.href);
+	const order = selected === "webgpu" ? "webgpu,webgl" : selected;
+	try {
+		localStorage.setItem("shadow-engine.renderer", order);
+		url.searchParams.delete("renderer");
+	} catch (error) {
+		url.searchParams.set("renderer", order);
+	}
+	history.replaceState(history.state, "", url.href);
+});
+')
+class RenderSettings
+{
+	static final modes:Array<String> = ['Auto', 'WebGPU', 'WebGL'];
+
+	public static function getRendererNames():Array<String>
+		return modes.copy();
+
+	/** Displays the requested renderer. The page supplies the renderer list before Lime creates the window. **/
+	public static function loadRendererPreference():Void
+	{
+		final index:Int = untyped __cpp__('se_get_renderer_option()');
+		ClientPrefs.data.renderer = modes[index] ?? modes[0];
+	}
+
+	public static function saveRenderer():Void
+	{
+		final index:Int = modes.indexOf(ClientPrefs.data.renderer);
+		untyped __cpp__('se_save_renderer_option({0})', index);
+	}
+}
+#else
 import lime.graphics.bgfx.BGFX;
 import lime.graphics.bgfx.BGFXRendererType;
 

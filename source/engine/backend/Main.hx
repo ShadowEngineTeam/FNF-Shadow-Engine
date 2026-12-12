@@ -91,6 +91,30 @@ class Main extends Sprite
 		if (fpsVar != null)
 			fpsVar.visible = true;
 
+		#if (desktop || emscripten)
+		addChild(new ScreenshotCapture());
+		#end
+		final pauseForBackground:Void->Void = () ->
+		{
+			if (FlxG.state is states.PlayState)
+				cast(FlxG.state, states.PlayState).pauseForBackground();
+		};
+		FlxG.stage.window.onHide.add(pauseForBackground);
+		FlxG.stage.window.onMinimize.add(pauseForBackground);
+		FlxG.stage.window.onDeactivate.add(pauseForBackground);
+
+		#if ((desktop || emscripten) && FEATURE_MODS)
+		FlxG.stage.window.onDropFile.add((file:lime.utils.DroppedFile, _:String, _x:Float, _y:Float) ->
+		{
+			if (FlxG.state is states.ModsMenuState)
+				cast(FlxG.state, states.ModsMenuState).importPickedMod(file.path);
+			#if emscripten
+			else
+				Mods.releasePickedMod(file.path);
+			#end
+		});
+		#end
+
 		#if (desktop || webassembly)
 		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, (e:KeyboardEvent) ->
 		{

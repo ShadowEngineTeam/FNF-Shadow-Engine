@@ -34,6 +34,9 @@ class ControlsSubState extends MusicBeatSubstate
 		[true, 'Pause', 'pause', 'Pause'],
 		[true, 'Fullscreen', 'fullscreen', 'Fullscreen Toggle'],
 		[true, 'FPS Counter', 'fpsCounter', 'FPS Counter Toggle'],
+		#if (desktop || emscripten)
+		[false, 'Screenshot', 'screenshot', 'Screenshot'],
+		#end
 		[false],
 		[false, 'VOLUME'],
 		[false, 'Mute', 'volume_mute', 'Volume Mute'],

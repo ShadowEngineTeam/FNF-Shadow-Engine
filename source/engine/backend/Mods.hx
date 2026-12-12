@@ -351,6 +351,62 @@ class Mods
 		return folder;
 	}
 
+	#if webassembly
+	public static function installPickedFolder(path:String):String
+	{
+		final folder:String = haxe.io.Path.withoutDirectory(path).trim();
+		if (folder.length == 0 || folder == '.' || folder == '..' || ignoreModFolders.contains(folder.toLowerCase()))
+			throw 'The mod folder name "$folder" can not be used.';
+		if (!FileSystem.exists(path + '/pack.json') && !Lambda.exists(FileSystem.readDirectory(path), name ->
+			ignoreModFolders.contains(name.toLowerCase()) && FileSystem.isDirectory(path + '/' + name)))
+			throw 'The folder has no mod in it.';
+
+		final target:String = Paths.mods(folder);
+		if (FileSystem.exists(target))
+			throw 'A mod named "$folder" is already installed.';
+		try
+		{
+			// OPFS cannot move directories. Remove the new folder if the copy fails.
+			copyPickedFolder(path, target);
+		}
+		catch (error:Dynamic)
+		{
+			if (FileSystem.exists(target))
+				deletePath(target);
+			throw error;
+		}
+		return folder;
+	}
+
+	static function copyPickedFolder(source:String, dest:String):Void
+	{
+		FileSystem.createDirectory(dest);
+		for (name in FileSystem.readDirectory(source))
+		{
+			final path:String = source + '/' + name;
+			if (FileSystem.isDirectory(path))
+				copyPickedFolder(path, dest + '/' + name);
+			else if (name != '.DS_Store')
+				sys.io.File.copy(path, dest + '/' + name);
+		}
+	}
+
+	public static function releasePickedMod(path:String):Void
+	{
+		final staging:EReg = ~/^\/tmp\/(filedialog|filedrop)\/\d+\/[^\/\\]+$/;
+		if (!staging.match(path) || path.endsWith('/.') || path.endsWith('/..'))
+			return;
+		try
+		{
+			deletePath(haxe.io.Path.directory(path));
+		}
+		catch (error:haxe.Exception)
+		{
+			trace('Could not release the imported file: ${error.message}');
+		}
+	}
+	#end
+
 	// Calls onFile for each file in the archive that gets installed, with its cleaned up name
 	static function readArchive(path:String, onFile:(ArchiveReader, ArchiveEntry, String) -> Void):Void
 	{

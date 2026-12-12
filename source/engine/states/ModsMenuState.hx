@@ -24,13 +24,12 @@ class ModsMenuState extends MusicBeatState
 	// The mod the delete button was pressed once for, a second press deletes it
 	var deleteArmed:Null<String> = null;
 	var modsList:ModsList = null;
+	var importingMod:Bool = false;
 
 	var bgList:FlxSprite;
 	var buttonReload:MenuButton;
 	var buttonImport:MenuButton;
-	#if !web
 	var buttonModFolder:MenuButton;
-	#end
 	var buttonEnableAll:MenuButton;
 	var buttonDisableAll:MenuButton;
 	var buttons:Array<MenuButton> = [];
@@ -118,7 +117,7 @@ class ModsMenuState extends MusicBeatState
 		var daY = 15;
 
 		// The buttons under the list share the space down to the bottom bar, so they are as big as they can be on touch screens
-		var rows:Int = 1 #if !web + 1 #end + (Funkin.controls.mobileC ? 0 : 1);
+		var rows:Int = 1 #if (!web || webassembly) + 1 #end + (Funkin.controls.mobileC ? 0 : 1);
 		var buttonHeight:Int = Std.int(Math.min(90, (FlxG.height - 36 - (bgList.y + bgList.height + daY) - daY * (rows - 1)) / rows));
 
 		var halfWidth:Int = Std.int((buttonWidth - 20) / 2);
@@ -129,8 +128,12 @@ class ModsMenuState extends MusicBeatState
 		add(buttonImport);
 
 		var myY = buttonReload.y + buttonReload.bg.height + daY;
-		#if !web
+		#if webassembly
+		buttonModFolder = new MenuButton(buttonX, myY, buttonWidth, buttonHeight, "IMPORT FOLDER", importModFolder);
+		#elseif !web
 		buttonModFolder = new MenuButton(buttonX, myY, buttonWidth, buttonHeight, "MODS FOLDER", openModsFolder);
+		#end
+		#if (!web || webassembly)
 		add(buttonModFolder);
 		myY += buttonModFolder.bg.height + daY;
 		#end
@@ -953,21 +956,7 @@ class ModsMenuState extends MusicBeatState
 			if (files == null || files.length < 1)
 				return;
 
-			switchSubState(substates.ModImportSubState, [files[0], function(folder:Null<String>, error:Null<String>)
-			{
-				#if webassembly
-				deletePickedFile(files[0]);
-				#end
-
-				if (error != null)
-				{
-					CoolUtil.showPopUp('Could not import the mod.\n$error', 'Import Mod');
-					return;
-				}
-
-				trace('installed mod "$folder"');
-				reload();
-			}]);
+			importPickedMod(files[0]);
 		}, [
 			// Android's picker filters by file type, which many file providers do not know for 7z and rar
 			new lime.ui.FileDialogFilter('Mod archive', #if android '*' #else 'zip;7z;rar;tar;gz;tgz;bz2;tbz2;xz;txz;lz;lzma' #end)
@@ -975,17 +964,41 @@ class ModsMenuState extends MusicBeatState
 	}
 
 	#if webassembly
-	// The browser gives the picked file as a copy in memory, which is freed once the mod is installed
-	static function deletePickedFile(path:String):Void
+	function importModFolder():Void
 	{
-		try
+		lime.ui.FileDialog.openDirectory(FlxG.stage.window, 'Import a mod folder', (folders:Array<String>) ->
 		{
-			if (path.startsWith('/tmp/filedialog/'))
-				sys.FileSystem.deleteFile(path);
-		}
-		catch (e:Dynamic) {}
+			if (folders != null && folders.length > 0)
+				importPickedMod(folders[0], true);
+		});
 	}
 	#end
+
+	public function importPickedMod(path:String, directory:Bool = false):Void
+	{
+		if (FlxG.state != this || subState != null || importingMod)
+		{
+			#if webassembly
+			Mods.releasePickedMod(path);
+			#end
+			return;
+		}
+
+		importingMod = true;
+		switchSubState(substates.ModImportSubState, [path, function(folder:Null<String>, error:Null<String>)
+		{
+			importingMod = false;
+			if (FlxG.state != this)
+				return;
+			if (error != null)
+			{
+				CoolUtil.showPopUp('Could not import the mod.\n$error', 'Import Mod');
+				return;
+			}
+			trace('installed mod "$folder"');
+			reload();
+		}, directory]);
+	}
 
 	function reload()
 	{

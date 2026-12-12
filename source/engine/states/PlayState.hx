@@ -2205,6 +2205,12 @@ class PlayState extends MusicBeatState
 		#end
 	}
 
+	public function pauseForBackground():Void
+	{
+		if (startedCountdown && canPause && !paused && !endingSong && !inCutscene && subState == null)
+			openPauseMenu();
+	}
+
 	#if FEATURE_DISCORD_RPC
 	/**
 	 * The song for Discord, with its display name like Funkin, e.g. `Darnell (BF Mix) (Hard)`.

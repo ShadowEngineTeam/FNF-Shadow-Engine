@@ -55,8 +55,11 @@ class InitState extends FlxState
 
 		Controls.instance = new Controls();
 		backend.input.PreciseInput.init();
-		ClientPrefs.loadPrefs();
 		ClientPrefs.loadDefaultKeys();
+		ClientPrefs.loadPrefs();
+		#if emscripten
+		backend.RenderSettings.loadRendererPreference();
+		#end
 		Highscore.load();
 		ShadowStyle.applySavedTheme();
 
@@ -64,8 +67,11 @@ class InitState extends FlxState
 		MobileData.init();
 		#end
 
-		#if mobile
+		#if (mobile || emscripten)
 		LimeSystem.allowScreenTimeout = ClientPrefs.data.screensaver;
+		#end
+
+		#if mobile
 		mobile.backend.RenderScale.init();
 		#end
 
