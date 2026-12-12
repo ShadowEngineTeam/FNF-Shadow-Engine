@@ -105,12 +105,21 @@ class StrumNote extends FlxAnimate
 		if (animation.curAnim != null)
 			lastAnim = animation.curAnim.name;
 
+		var pixelPadding = 0;
 		if (PlayState.isPixelStage.priorityBool(usePixelTextures))
 		{
-			loadGraphic(Paths.image('pixelUI/' + texture));
+			var original = 'pixelUI/' + texture;
+			var receptor = 'pixelUI/receptors/' + texture;
+			var useGlow = Paths.fileExists('images/$receptor.${Paths.IMAGE_EXT}', Paths.getImageAssetType(Paths.IMAGE_EXT));
+			#if FEATURE_MODS
+			if (FileSystem.exists(Paths.modsImages(original)) && !FileSystem.exists(Paths.modsImages(receptor)))
+				useGlow = false;
+			#end
+			var graphic = Paths.image(useGlow ? receptor : original);
+			pixelPadding = useGlow ? 4 : 0;
 			var columns = StringTools.endsWith(texture, '_ODD') ? 1 : 4;
 			var lane = noteData % columns;
-			loadGraphic(Paths.image('pixelUI/' + texture), true, Std.int(width / columns), Std.int(height / 5));
+			loadGraphic(graphic, true, Std.int(graphic.width / columns), Std.int(graphic.height / (useGlow ? 7 : 5)));
 			antialiasing = false;
 			setGraphicSize(Std.int(width * PlayState.daPixelZoom));
 
@@ -120,7 +129,8 @@ class StrumNote extends FlxAnimate
 			animation.add('pressed', [columns + lane, 2 * columns + lane], 12, false);
 			animation.add('confirm', [3 * columns + lane, 4 * columns + lane], lane == 2 ? 12 : 24, false);
 			var confirm = animation.getByName('confirm');
-			animation.add('confirm-hold', confirm.frames.copy(), confirm.frameRate, false);
+			var holdFrames = useGlow ? [5 * columns + lane, 6 * columns + lane] : confirm.frames.copy();
+			animation.add('confirm-hold', holdFrames, confirm.frameRate, false);
 		}
 		else if (hasReceptorAtlas())
 		{
@@ -168,6 +178,12 @@ class StrumNote extends FlxAnimate
 			}
 		}
 		updateHitbox();
+		if (pixelPadding > 0)
+		{
+			width -= pixelPadding * scale.x;
+			height -= pixelPadding * scale.y;
+			centerOffsets();
+		}
 
 		if (lastAnim != null)
 		{
