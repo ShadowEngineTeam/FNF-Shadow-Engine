@@ -24,7 +24,7 @@ class Rendering2DCheck
 			"setViewTransform", "setTransform", "allocTransform", "setTransformCached"
 		];
 		final forbidden:Map<String, Array<String>> = [
-			"openfl.display.Stage" => ["stage3Ds"],
+			"openfl.display.Stage" => ["stage3Ds", "context2D"],
 			"openfl.display.DisplayObject" => ["z", "rotationX", "rotationY", "rotationZ", "scaleZ"],
 			"openfl.display.Graphics" => ["__vertexBufferUVT", "__vertexBufferDataUVT"],
 			"openfl.geom.Transform" => ["matrix3D", "perspectiveProjection"],
@@ -60,8 +60,7 @@ class Rendering2DCheck
 						{
 							for (field in cls.fields.get().concat(cls.statics.get()))
 							{
-								if (names.contains(field.name) || (cls.module == "openfl.display.Stage"
-									&& field.name == "context3D" && field.isPublic))
+								if (names.contains(field.name))
 									Context.error('3D API ${cls.module}.${field.name} entered the game.', field.pos);
 							}
 						}

@@ -5,16 +5,37 @@ import openfl.display.IBitmapTexture;
 import openfl.filters.BitmapFilter;
 import animate.internal.FilterRenderer;
 import flixel.math.FlxMatrix;
+import openfl.display.Context3DRenderer;
 import flixel.FlxCamera;
+import openfl.Lib;
+import openfl.geom.Matrix;
+import openfl.geom.ColorTransform;
 
 /**
  * A utility class for `BitmapData`s.
  */
 @:access(openfl.display.BitmapData)
+@:access(openfl.display.Context3DRenderer)
 @:access(flixel.FlxCamera)
 @:access(openfl.display.Sprite)
+@:access(openfl.geom.ColorTransform)
 class BitmapDataUtil
 {
+	static var renderer(get, never):Context3DRenderer;
+	static var _renderer:Null<Context3DRenderer>;
+
+	static inline function get_renderer():Context3DRenderer
+	{
+		if (_renderer == null || _renderer.__context3D != FlxG.stage.context3D)
+		{
+			_renderer = new Context3DRenderer(FlxG.stage.context3D);
+			_renderer.__worldTransform = new Matrix();
+			_renderer.__worldColorTransform = new ColorTransform();
+		}
+
+		return _renderer;
+	}
+
 	/**
 	 * Draws the contents of a camera onto a `BitmapData` object.
 	 *
@@ -35,7 +56,20 @@ class BitmapDataUtil
 		camera.render();
 		camera.flashSprite.__update(false, true);
 
-		FlxG.stage.context2D.drawToBitmap(bitmap, camera.canvas, camera.flashSprite, matrix);
+		renderer.__cleanup();
+
+		renderer.setShader(renderer.__defaultShader);
+		renderer.__allowSmoothing = false;
+		renderer.__pixelRatio = Lib.current.stage.window.scale;
+		renderer.__worldAlpha = 1 / camera.flashSprite.__worldAlpha;
+		renderer.__worldTransform.copyFrom(camera.flashSprite.__renderTransform);
+		renderer.__worldTransform.invert();
+		renderer.__worldTransform.concat(matrix);
+		renderer.__worldColorTransform.__copyFrom(camera.flashSprite.__worldColorTransform);
+		renderer.__worldColorTransform.__invert();
+		renderer.__setRenderTarget(bitmap);
+
+		bitmap.__drawGL(camera.canvas, renderer);
 
 		return bitmap;
 	}
