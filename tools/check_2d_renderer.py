@@ -97,7 +97,8 @@ def main():
         else:
             assert "uvtData[uvOffset + 2]" in triangles
         stage = profile(read(OPENFL / "display/Stage.hx"), enabled)
-        check(stage, present=("context2D",), label="stage context")
+        assert "public var context3D(default, null):Context3D;" in stage
+        check(stage, absent=("context2D", "Context2D"), label="stage context")
         for name in SCENE:
             path, = OPENFL.rglob(name + ".hx")
             check(profile(read(path), enabled), **{"absent" if enabled else "present": (name,)}, label=str(path))
@@ -126,8 +127,22 @@ def main():
                 high, low = (int(word, 16) for word in match.groups())
                 values.append((high << 32) | low)
             assert values[1] == values[0] & ~depth_bits, name
-    check(profile(read(OPENFL / "display/Context2D.hx"), True),
-          present=("drawToBitmap", "getShaderSources", "precompileShader"), label="2D shader API")
+    assert not (OPENFL / "display/Context2D.hx").exists()
+    for name in ("display/BitmapData.hx", "media/Video.hx"):
+        assert "VERTEX_BUFFER_STRIDE:Int = 4;" in profile(read(OPENFL / name), True)
+    for path in (OPENFL / "display").rglob("Context3D*.hx"):
+        source = profile(read(path), True)
+        assert "vertexBuffer, 0, FLOAT_3" not in source, path
+        assert "vertexBuffer, 3, FLOAT_2" not in source, path
+    backend = profile(read(OPENFL / "display3D/backends/bgfx/BGFXContext3D.hx"), True)
+    assert "layout.add(BGFXAttrib.POSITION, 2," in backend
+    assert "__presentVertexBuffer.uploadFromArray(vertexData, 0, 4)" in backend
+    assert "__presentVertexBuffer, 2, Context3DVertexBufferFormat.FLOAT_2" in backend
+    for target in ("android", "ios", "linux", "mac", "webassembly", "windows"):
+        workflow = read(LIME / ".github/workflows" / (target + ".yml"))
+        commands = [line for line in workflow.splitlines()
+                    if f"lime rebuild {target} " in line and not line.lstrip().startswith("#")]
+        assert commands and all("-D lime_2d_only" in line for line in commands), target
     project = read(Path("project.hxp"))
     assert 'addMacroFlag("macros.Rendering2DCheck.install()")' in project
     for flag in ("openfl_2d_only", "lime_2d_only"):
