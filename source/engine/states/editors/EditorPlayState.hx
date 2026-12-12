@@ -882,7 +882,7 @@ class EditorPlayState extends MusicBeatSubstate
 		Conductor.songPosition = lastTime;
 
 		var spr:StrumNote = playerStrums.members[key];
-		if (spr != null && spr.animation.curAnim.name != 'confirm')
+		if (spr != null && !spr.isConfirming())
 		{
 			spr.playAnim('pressed');
 			spr.resetAnim = 0;
@@ -1030,7 +1030,7 @@ class EditorPlayState extends MusicBeatSubstate
 		var strum:StrumNote = opponentStrums.members[Std.int(Math.abs(note.noteData))];
 		if (strum != null)
 		{
-			strum.playAnim('confirm', true);
+			strum.confirmHit(note.isSustainNote);
 			strum.resetAnim = Conductor.stepCrochet * 1.25 / 1000 / playbackRate;
 		}
 		note.hitByOpponent = true;
@@ -1071,7 +1071,7 @@ class EditorPlayState extends MusicBeatSubstate
 
 		var spr:StrumNote = playerStrums.members[note.noteData];
 		if (spr != null)
-			spr.playAnim('confirm', true);
+			spr.confirmHit(note.isSustainNote);
 		vocals.volume = 1;
 
 		spawnHoldSplashOnNote(note);

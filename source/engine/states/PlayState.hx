@@ -3228,7 +3228,7 @@ class PlayState extends MusicBeatState
 		Conductor.songPosition = frameSongPosition;
 
 		var spr:StrumNote = playerStrums.members[key];
-		if (strumsBlocked[key] != true && spr != null && spr.animation.curAnim.name != 'confirm')
+		if (strumsBlocked[key] != true && spr != null && !spr.isConfirming())
 		{
 			spr.playAnim('pressed');
 			spr.resetAnim = 0;
@@ -3727,7 +3727,7 @@ class PlayState extends MusicBeatState
 		else
 			vocals.volume = 1;
 
-		strumPlayAnim(true, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate);
+		strumPlayAnim(true, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate, note.isSustainNote);
 		note.hitByOpponent = true;
 
 		final args2:Array<Dynamic> = [
@@ -3832,10 +3832,10 @@ class PlayState extends MusicBeatState
 		{
 			var spr = playerStrums.members[note.noteData];
 			if (spr != null)
-				spr.playAnim('confirm', true);
+				spr.confirmHit(note.isSustainNote);
 		}
 		else
-			strumPlayAnim(false, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate);
+			strumPlayAnim(false, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate, note.isSustainNote);
 
 		if (isDad && opponentVocals != null && opponentVocals.length > 0)
 			opponentVocals.volume = 1;
@@ -4112,7 +4112,7 @@ class PlayState extends MusicBeatState
 		super.sectionHit();
 	}
 
-	function strumPlayAnim(isDad:Bool, id:Int, time:Float)
+	function strumPlayAnim(isDad:Bool, id:Int, time:Float, sustain:Bool = false)
 	{
 		var spr:StrumNote = null;
 		if (isDad)
@@ -4126,7 +4126,7 @@ class PlayState extends MusicBeatState
 
 		if (spr != null)
 		{
-			spr.playAnim('confirm', true);
+			spr.confirmHit(sustain);
 			spr.resetAnim = time;
 		}
 	}

@@ -170,12 +170,18 @@ class StrumNote extends FlxSkewedSprite
 					animation.addByPrefix('pressed', 'right press', 24, false);
 					animation.addByPrefix('confirm', 'right confirm', 24, false);
 			}
+			if (texture == 'NOTE_assets' || texture == 'noteSkins/NOTE_assets')
+			{
+				var confirm = animation.getByName('confirm');
+				if (confirm != null && confirm.frames.length == 4)
+					animation.add('confirm-hold', confirm.frames.slice(1), 24, false);
+			}
 		}
 		updateHitbox();
 
 		if (lastAnim != null)
 		{
-			playAnim(lastAnim, true);
+			playAnim(lastAnim == 'confirm-hold' && animation.getByName(lastAnim) == null ? 'confirm' : lastAnim, true);
 		}
 	}
 
@@ -200,6 +206,23 @@ class StrumNote extends FlxSkewedSprite
 			}
 		}
 		super.update(elapsed);
+	}
+
+	public function isConfirming():Bool
+	{
+		var current = animation.curAnim;
+		return current != null && (current.name == 'confirm' || current.name == 'confirm-hold');
+	}
+
+	public function confirmHit(sustain:Bool)
+	{
+		if (sustain && isConfirming() && animation.getByName('confirm-hold') != null)
+		{
+			if (animation.curAnim.name == 'confirm' && animation.curAnim.finished)
+				playAnim('confirm-hold');
+			return;
+		}
+		playAnim('confirm', true);
 	}
 
 	public function playAnim(anim:String, ?force:Bool = false)
