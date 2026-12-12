@@ -16,6 +16,7 @@ class VideoSprite extends FlxSpriteGroup
 	public var cover:FlxSprite;
 	public var canSkip(default, set):Bool = false;
 	public var waiting:Bool = false;
+	public var loaded(default, null):Bool = false;
 
 	final _timeToSkip:Float = 1;
 	var videoName:String;
@@ -68,7 +69,12 @@ class VideoSprite extends FlxSpriteGroup
 		final options:Array<String> = loadOptions();
 		if (shouldLoop)
 			options.push('input-repeat=65545');
-		videoSprite.load(#if ON_DEMAND_ASSETS backend.WebAssets.assetId(videoName) #else videoName #end, options);
+		loaded = videoSprite.load(#if ON_DEMAND_ASSETS backend.WebAssets.assetId(videoName) #else videoName #end, options);
+		videoSprite.bitmap.onEncounteredError.add((message) ->
+		{
+			FlxG.log.warn('Video playback failed ($videoName): $message');
+			finishVideo();
+		});
 	}
 
 	/**
@@ -114,10 +120,9 @@ class VideoSprite extends FlxSpriteGroup
 	{
 		if (alreadyDestroyed) return;
 
-		if (finishCallback != null)
-			finishCallback();
-
+		final callback:Void->Void = finishCallback;
 		destroy();
+		callback?.();
 	}
 
 	override function update(elapsed:Float):Void

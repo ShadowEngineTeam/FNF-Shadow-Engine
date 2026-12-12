@@ -914,12 +914,13 @@ class PlayState extends MusicBeatState
 
 	public var videoCutscene:VideoSprite = null;
 
-	public function startVideo(name:String, forMidSong:Bool = false, canSkip:Bool = true, loop:Bool = false, playOnLoad:Bool = true):VideoSprite
+	/**
+	 * With resumeOnUnsupported disabled, the caller can let its current hook proceed if video support is disabled.
+	 */
+	public function startVideo(name:String, forMidSong:Bool = false, canSkip:Bool = true, loop:Bool = false, playOnLoad:Bool = true,
+			resumeOnUnsupported:Bool = true):VideoSprite
 	{
 		#if FEATURE_VIDEOS
-		inCutscene = !forMidSong;
-		canPause = forMidSong;
-
 		var fileName:String = Paths.video(name);
 		if (!ClientPrefs.data.naughtyness)
 		{
@@ -930,7 +931,17 @@ class PlayState extends MusicBeatState
 
 		if (FileSystem.exists(fileName))
 		{
-			videoCutscene = new VideoSprite(fileName, forMidSong, canSkip, loop);
+			final video:VideoSprite = new VideoSprite(fileName, forMidSong, canSkip, loop);
+			if (!video.loaded)
+			{
+				video.destroy();
+				FlxG.log.warn('Video could not load: $fileName');
+				return null;
+			}
+
+			inCutscene = !forMidSong;
+			canPause = forMidSong;
+			videoCutscene = video;
 			if (forMidSong) videoCutscene.videoSprite.bitmap.rate = playbackRate;
 
 			// Finish callback
@@ -967,7 +978,8 @@ class PlayState extends MusicBeatState
 		#end
 		#else
 		FlxG.log.warn('Platform not supported!');
-		startAndEnd();
+		if (resumeOnUnsupported)
+			startAndEnd();
 		#end
 		return null;
 	}
