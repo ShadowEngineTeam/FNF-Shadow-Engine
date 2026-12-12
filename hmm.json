@@ -99,8 +99,8 @@
     {
       "name": "extension-haptics",
       "type": "git",
-      "ref": "8978b34b437f943a0d164bd6b3d8b69bd0025081",
-      "url": "https://github.com/LimeExtensions/extension-haptics"
+      "ref": "45d23582aa5a3906139ea5a68e193c9f5136419f",
+      "url": "https://github.com/ShadowEngineTeam/extension-haptics"
     },
     {
       "name": "tink_core",
