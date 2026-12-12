@@ -37,11 +37,7 @@ class Convert
 
 	public static function toLua(l:State, v:Dynamic):Bool
 	{
-		// Fast paths before the switch: `Type.typeof()` builds a fresh enum instance for the
-		// parameterised constructors (TClass/TEnum), so every string argument handed to a Lua
-		// callback used to allocate one. null/String/Array are the cases worth short-circuiting;
-		// TInt/TFloat/TBool use argument-less constructors and don't allocate, so they can stay in
-		// the switch below.
+		// Handle common reference types before Type.typeof() allocates their enum descriptors.
 		if (v == null)
 		{
 			Lua.pushnil(l);

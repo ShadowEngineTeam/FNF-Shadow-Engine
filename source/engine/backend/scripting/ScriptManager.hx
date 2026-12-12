@@ -69,8 +69,7 @@ class ScriptManager
 
 		final exclusions:Null<Array<String>> = opts.exclusions;
 
-		// Allocated lazily - the overwhelming majority of calls never close a script, and this ran
-		// on every scripted event including the per-frame ones.
+		// Avoid allocating a removal list on every script callback.
 		var toRemove:Null<Array<FunkinLua>> = null;
 		for (script in luaArray)
 		{
@@ -121,8 +120,7 @@ class ScriptManager
 			opts = {};
 		if (args == null)
 			args = [];
-		// Was `opts.excludeValues.push(ScriptResult.Continue)` - that mutated whatever array the
-		// caller handed in (and grew it by one entry per call if the caller reused it).
+		// The caller may reuse its exclusions array.
 		if (opts.excludeValues == null)
 			opts.excludeValues = DEFAULT_EXCLUDE_VALUES;
 
@@ -162,8 +160,7 @@ class ScriptManager
 		return returnVal;
 	}
 
-	// These run a dozen-plus times per gameplay frame (see PlayState.recalculateRating), so they
-	// take a null `exclusions` rather than allocating an empty array to scan against every time.
+	// A null default avoids per-frame array allocations.
 	public function set(variable:String, arg:Dynamic, exclusions:Array<String> = null)
 	{
 		setOnLuas(variable, arg, exclusions);

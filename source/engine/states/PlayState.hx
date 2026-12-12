@@ -288,13 +288,7 @@ class PlayState extends MusicBeatState
 	public var anas:Array<Ana> = [null, null, null, null];
 	public var anaArray:Array<Ana> = [];
 
-	/**
-	 * Stamps the input event sitting in `note`'s lane with the judgement it earned.
-	 *
-	 * The old inline version rebuilt `nearestNote` as a fresh `[strumTime, noteData, sustainLength]`
-	 * array - which, for held sustains and for botplay, meant one array allocation per held note per
-	 * frame. Reuse the array the Ana already owns.
-	 */
+	/** Update the lane's input event using its existing note-data array. */
 	function updateAna(note:Note):Void
 	{
 		final ana:Ana = anas[note.noteData];
@@ -3310,10 +3304,6 @@ class PlayState extends MusicBeatState
 	}
 
 	#if FEATURE_MOBILE_CONTROLS
-	// MobileInputID is an `enum abstract ... (Int)`, so these are plain integer comparisons. The old
-	// checks went through `IDs.filter(id -> id.toString().startsWith("EXTRA"))`, which allocated a
-	// closure and a result array and did a Map<MobileInputID, String> lookup plus a substring
-	// compare per id - on the touch path that runs on every note tap and release.
 	static inline function isExtraButtonID(id:MobileInputID):Bool
 		return id == MobileInputID.EXTRA_1 || id == MobileInputID.EXTRA_2;
 
@@ -3400,8 +3390,7 @@ class PlayState extends MusicBeatState
 	}
 	#end
 
-	// Reused per-frame input buffers. These used to be three fresh arrays (plus a push per key)
-	// allocated on every single frame of gameplay.
+	// Reuse input buffers between frames.
 	final holdArray:Array<Bool> = [];
 	final pressArray:Array<Bool> = [];
 	final releaseArray:Array<Bool> = [];
@@ -3447,9 +3436,7 @@ class PlayState extends MusicBeatState
 		{
 			if (notes.length > 0)
 			{
-				// `for (n in notes)` allocated a FlxTypedGroupIterator every frame. Walk `members`
-				// directly instead, backwards so goodNoteHit() -> invalidateNote() can splice the
-				// array without skipping entries.
+				// Reverse iteration tolerates removals made by goodNoteHit().
 				final noteMembers:Array<Note> = notes.members;
 				var i:Int = noteMembers.length - 1;
 				while (i >= 0)
@@ -3500,9 +3487,7 @@ class PlayState extends MusicBeatState
 
 	function noteMiss(daNote:Note):Void // You didn't hit the key and let it go offscreen, also used by Hurt Notes
 	{
-		// Dupe note remove.
-		// Indexed reverse loop rather than `forEachAlive(closure)`: the closure allocated on every
-		// miss, and invalidateNote() splices `notes.members` from underneath the iteration.
+		// Reverse iteration tolerates removals made by invalidateNote().
 		if (daNote.mustPress)
 		{
 			var i:Int = notes.members.length - 1;
@@ -3859,9 +3844,7 @@ class PlayState extends MusicBeatState
 			if (gf != null && !note.gfNote && (note.rating == 'sick' || note.rating == 'good'))
 				gf.playComboAnimation(combo);
 
-			// This used to push *every* live ana on every tap hit, so `anaArray` grew by up to four
-			// entries per note and filled up with duplicates - unbounded growth over a song, and a
-			// wrong results graph. Hand over just this lane's input event.
+			// Record only this lane's input event.
 			flushAna(note.noteData);
 			songSaveNotes.push(array);
 			songJudges.push(note.rating);

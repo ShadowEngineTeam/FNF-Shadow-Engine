@@ -314,8 +314,7 @@ class Character extends FlxAnimate
 			finishAnimation();
 		}
 
-		// Resolved once instead of the five separate getAnimationName() calls this used to make per
-		// character per frame (each one walking into the animation controller).
+
 		final animName:String = getAnimationName();
 
 		if (animName.startsWith('sing'))
