@@ -296,19 +296,6 @@ class FreeplayState extends MusicBeatState
 				try
 				{
 					final songName:String = Paths.formatToSongPath(songs[curSelected].songName);
-					/*if (PlayState.SONG.needsVoices)
-					{
-						vocals = new FlxSound().loadAudio(Paths.voices(PlayState.SONG.song));
-						FlxG.sound.list.add(vocals);
-						vocals.persist = true;
-						vocals.looped = true;
-					}
-					else if (vocals != null)
-					{
-						vocals.stop();
-						vocals.destroy();
-						vocals = null;
-					}*/
 
 					final selected:Int = curSelected;
 					final request:Int = ++previewRequest;

@@ -9,15 +9,7 @@ import sys.thread.Mutex;
 
 using StringTools;
 
-/**
- * What the OpenFL assets hold, as a file system would show it.
- *
- * An asset id only names a file and has to be spelled exactly, so folders were never listed, and content made on
- * a system that does not mind the case does not work on one that does, like the web and Linux. This answers for
- * folders, with the names in them, and finds the asset whatever the case of the path.
- *
- * Built from `Assets.list()` on first use, and again when a library is added or removed.
- */
+/** Indexes asset files and directories with case-insensitive path lookup. */
 @:access(lime.utils.Assets)
 class AssetIndex
 {

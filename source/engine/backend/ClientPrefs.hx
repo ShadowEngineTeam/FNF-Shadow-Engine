@@ -13,14 +13,15 @@ import states.TitleState;
 	public var hitboxPos:Bool = true; // hitbox extra button position option
 	public var dynamicColors:Bool = true; // yes cause its cool -Karim
 	public var controlsAlpha:Float = #if web 0.6 #else FlxG.onMobile ? 0.6 : 0 #end;
-	#if mobile
-	public var screensaver:Bool = false;
-	#end
 	#if android
 	public var useExternalStorage:Bool = false;
 	#end
 	public var hitboxType:String = "Gradient";
 	// end of Mobile and Mobile Controls Releated
+
+	#if (mobile || emscripten)
+	public var screensaver:Bool = false;
+	#end
 
 	// The device vibrates on mobile, and a gamepad rumbles while it is being played with
 	public var vibration:Bool = true;
@@ -103,9 +104,7 @@ import states.TitleState;
 
 	public var popUpRating:Bool = true;
 	public var vsync:Bool = false;
-	#if !webassembly
 	public var renderer:String = 'Auto';
-	#end
 	#if desktop
 	public var lowLatency:String = 'Off';
 	#end
@@ -144,6 +143,9 @@ class ClientPrefs
 		'debug_1' => [SEVEN],
 		'debug_2' => [EIGHT],
 		'fullscreen' => [F11],
+		#if (desktop || emscripten)
+		'screenshot' => [F10],
+		#end
 		'fpsCounter' => [F3]
 	];
 	public static var gamepadBinds:Map<String, Array<FlxGamepadInputID>> = [
@@ -214,10 +216,10 @@ class ClientPrefs
 
 	public static function loadDefaultKeys()
 	{
-		defaultKeys = keyBinds.copy();
-		defaultButtons = gamepadBinds.copy();
+		defaultKeys = [for (action => keys in keyBinds) action => keys.copy()];
+		defaultButtons = [for (action => buttons in gamepadBinds) action => buttons.copy()];
 		#if FEATURE_MOBILE_CONTROLS
-		defaultMobileBinds = mobileBinds.copy();
+		defaultMobileBinds = [for (action => buttons in mobileBinds) action => buttons.copy()];
 		#end
 	}
 

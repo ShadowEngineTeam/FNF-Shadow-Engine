@@ -729,12 +729,12 @@ class WeekEditorFreeplayState extends MusicBeatState
 		}, 60);
 		tab.add(copyColor);
 
-		var pasteColor:ShadowButton = new ShadowButton(75, 65, "Paste", function()
+		var pasteColor:ShadowButton = new ShadowButton(75, 65, "Paste", () -> Clipboard.readText(clipboardText ->
 		{
-			if (Clipboard.text != null)
+			if (clipboardText != null)
 			{
 				var leColor:Array<Int> = [];
-				var splitted:Array<String> = Clipboard.text.trim().split(',');
+				var splitted:Array<String> = clipboardText.trim().split(',');
 				for (i in 0...splitted.length)
 				{
 					var toPush:Int = Std.parseInt(splitted[i]);
@@ -755,7 +755,7 @@ class WeekEditorFreeplayState extends MusicBeatState
 					updateBG();
 				}
 			}
-		}, 60);
+		}), 60);
 		tab.add(pasteColor);
 
 		tab.add(new ShadowLabel(10, 100, "Selected icon:"));

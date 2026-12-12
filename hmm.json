@@ -3,19 +3,19 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "2fb1c0f2942f7c47a5206bfca9f4235220192581",
+      "ref": "6405600497b2dfaf8bb8b81d9eb0bbfc9b726ac0",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
       "name": "openfl",
       "type": "git",
-      "ref": "d26f964e359316988c349235a820671468bac31f",
+      "ref": "9cc38c91450ff7668396c97952c77df62c235e5f",
       "url": "https://github.com/ShadowEngineTeam/openfl"
     },
     {
       "name": "flixel",
       "type": "git",
-      "ref": "43a4258fca0f9e474ef4e3e70328cdd90eb4a54e",
+      "ref": "a4181c2e6cd1aef641f671fc20a9e8589915f36a",
       "url": "https://github.com/ShadowEngineTeam/flixel"
     },
     {
@@ -27,13 +27,13 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "580c4a2f1c11556e8f1dffb9226a6e524b2092e3",
+      "ref": "66f0e02e437dcd200ef5bf31746971aa6ff1cb4a",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
       "name": "SScript",
       "type": "git",
-      "ref": "864aa99cb6b7141d52ccaf2537f29469722dcb08",
+      "ref": "dab3cba57f9322e0edaa3c374a797a3e4dd1a78e",
       "url": "https://github.com/ShadowEngineTeam/ShadowScript"
     },
     {
@@ -45,7 +45,7 @@
     {
       "name": "hxarchive",
       "type": "git",
-      "ref": "7b20c53d078d5e7dfae287bf8823d8a73e85e664",
+      "ref": "983494cb8f8cf567f7e3146e1a26b7e6101fda53",
       "url": "https://github.com/ShadowEngineTeam/hxarchive"
     },
     {
@@ -81,13 +81,13 @@
     {
       "name": "hxemvideo",
       "type": "git",
-      "ref": "0c57f404d3c091b9653b95b9149c5a15cac5d154",
+      "ref": "81801270a10d2d84fde2a48d54630cf0bf91e2ea",
       "url": "https://github.com/ShadowEngineTeam/hxemvideo"
     },
     {
       "name": "hxvlc",
       "type": "git",
-      "ref": "045fcb836af6b302c29b3499d5b563f9d4ed5552",
+      "ref": "b61a8462842bee2e3e1d1041c8eec3e50efa0a2c",
       "url": "https://github.com/ShadowEngineTeam/hxvlc"
     },
     {
@@ -99,8 +99,8 @@
     {
       "name": "extension-haptics",
       "type": "git",
-      "ref": "8978b34b437f943a0d164bd6b3d8b69bd0025081",
-      "url": "https://github.com/LimeExtensions/extension-haptics"
+      "ref": "601e668035d002f0fa407927360b92bd3840855c",
+      "url": "https://github.com/ShadowEngineTeam/extension-haptics"
     },
     {
       "name": "tink_core",

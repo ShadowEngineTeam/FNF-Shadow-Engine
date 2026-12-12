@@ -92,41 +92,6 @@ class HScript extends SScript
 			interp.publicVariables = sharedPublicVars;
 		interp.staticVariables = sharedStaticVariables;
 		interp.customClasses = sharedCustomClasses;
-		/*interp.importFailedCallback = function(cl:Array<String>, ?asName:String):Bool
-		{
-			var pathStr = cl.join("/");
-			for (ext in ['hx', 'hscript', 'hxs', 'hxc'])
-			{
-				var target = pathStr + "." + ext;
-				var found:String = null;
-				#if FEATURE_MODS
-				var modPath = Paths.modFolders(target);
-				if (modPath != null && FileSystem.exists(modPath))
-					found = modPath;
-				#end
-				if (found == null)
-				{
-					var sharedPath = Paths.getPath(target);
-					if (sharedPath != null && FileSystem.exists(sharedPath))
-						found = sharedPath;
-				}
-				if (found != null)
-				{
-					if (__importedPaths.contains(found)) return true;
-					var code = File.getContent(found);
-					if (code == null || code.trim() == "") return true;
-					try
-					{
-						var expr = parser.parseString(code, found);
-						interp.expr(expr);
-						__importedPaths.push(found);
-						return true;
-					}
-					catch (e:Dynamic) {}
-				}
-			}
-			return false;
-		};*/
 		preset();
 		execute();
 

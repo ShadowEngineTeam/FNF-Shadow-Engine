@@ -205,8 +205,7 @@ class LoadingState extends MusicBeatState
 		{
 			clearInvalids();
 			#if ON_DEMAND_ASSETS
-			// Web workers may need the main thread to proxy filesystem or graphics work. Keep the main thread
-			// running the loading screen instead of waiting here for those workers.
+			// Workers can proxy work to the main thread, so keep the loading screen updating.
 			if (imagesToPrepare.length > 0 || soundsToPrepare.length > 0 || musicToPrepare.length > 0 || songsToPrepare.length > 0
 				|| jsonsToPrepare.length > 0 || chartsToPrepare.length > 0 || scriptsToScan.length > 0)
 				return {state: LoadingState, args: [target, args, stopMusic]};
@@ -580,8 +579,7 @@ class LoadingState extends MusicBeatState
 
 		function downloadFiles():Void
 		{
-			// Loading a library adds its manifest to LimeAssets. Discover on-demand files afterwards,
-			// or the initial scan misses files in libraries that have not been registered yet.
+			// Register library manifests before scanning their on-demand files.
 			final files:Array<String> = filesToDownload();
 			downloadMax += files.length;
 
@@ -665,8 +663,7 @@ class LoadingState extends MusicBeatState
 		});
 	}
 
-	// `jsons` is only read here; spritemap jsons are parsed there instead of as sprite sheets.
-	// Compiled one an update where shaders cannot compile on threads, see `ShaderPrecompiler.threaded`
+	// Parse spritemap JSON separately from sprite-sheet JSON.
 	static var shadersToCompile:Array<shaders.ShaderPrecompiler.ShaderCompileJob> = [];
 
 	// Shown together once loading is done

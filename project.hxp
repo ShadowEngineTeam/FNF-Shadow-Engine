@@ -244,16 +244,13 @@ class Project extends HXProject
 		FEATURE_TRACY.integrate(false);
 		FEATURE_FUNKIN_CONTENT.integrate(true);
 		FEATURE_EMBED_ASSETS.integrate(false);
-		FEATURE_HAPTICS.integrate(isMobile());
+		FEATURE_HAPTICS.integrate(true);
 		FEATURE_GAMEPAD_LED.integrate(true);
 		FEATURE_NATIVE_CRASH_HANDLER.integrate((isDesktop() || isMobile()) && isCPP());
-		// The web has threads unless -DHXCPP_NO_WASM_PTHREADS, which lime and hxcpp follow too
+
 		final wasmPthreads:Bool = isWeb() && !defines.exists("HXCPP_NO_WASM_PTHREADS") && !haxedefs.exists("HXCPP_NO_WASM_PTHREADS");
 		FEATURE_MULTITHREADING.integrate(isCPP() && (!isWeb() || wasmPthreads));
 
-		// The workers are all started before main runs, so the pool size is also the most threads there can be.
-		// -DHXCPP_WASM_PTHREAD_POOL_SIZE=n changes it, hxcpp gets the same value and TaskHandler stays under it.
-		// 12 is the 8 the game used before and 4 for the shader pre-compiler, which has its own so loading never waits on it
 		if (wasmPthreads)
 			setHaxedef("HXCPP_WASM_PTHREAD_POOL_SIZE", defines.exists("HXCPP_WASM_PTHREAD_POOL_SIZE") ? Std.string(defines.get("HXCPP_WASM_PTHREAD_POOL_SIZE")) : "12");
 
@@ -283,7 +280,6 @@ class Project extends HXProject
 		setHaxedef("HXCPP_CHECK_POINTER");
 		setHaxedef("HXCPP_STACK_LINE");
 		setHaxedef("HXCPP_STACK_TRACE");
-		// The native crash handler reports segfaults itself, with the native stack
 		if (FEATURE_NATIVE_CRASH_HANDLER.isDisabled())
 			setHaxedef("HXCPP_CATCH_SEGV");
 
@@ -507,11 +503,6 @@ class Project extends HXProject
 		if (FEATURE_HAPTICS.isEnabled())
 			includeHaxelib("extension-haptics");
 
-		//if (FEATURE_FUNKIN_CONTENT.isEnabled())
-		//{
-			includeHaxelib("funkin.vis");
-		//}
-
 		if (isDebug() && isCPP())
 			includeHaxelib("hxcpp-debug-server");
 
@@ -541,10 +532,8 @@ class Project extends HXProject
 		var asset:Asset = new Asset(path, rename, null, embed, true);
 		asset.library = "default";
 
-		// The web only downloads a library when it is needed, and some of its files only when they are asked for
 		if (isWeb() && !embed)
 		{
-			// Song and video text, like subtitles, is read without a loading screen
 			final textFile:Bool = asset.type == TEXT || WEB_TEXT_EXTENSIONS.contains(Path.extension(path).toLowerCase());
 			if (library != "preload" && !(textFile && (library == "songs" || library == "videos")))
 				asset.library = library;
@@ -554,7 +543,6 @@ class Project extends HXProject
 		assets.push(asset);
 	}
 
-	// Song audio, videos, characters and the results screen are downloaded one by one, the rest of a library all at once
 	static function isWebOnDemand(library:String, targetPath:String):Bool
 	{
 		if (library == "songs" || library == "videos")
@@ -819,7 +807,6 @@ class Project extends HXProject
 	inline function isLinux():Bool
 		return target == Platform.LINUX;
 
-	// Like lime: -32 or -armv7 pick 32-bit, -64 or -arm64 64-bit, and otherwise the host's architecture
 	function isLinux32():Bool
 	{
 		if (targetFlags.exists("32") || targetFlags.exists("x86_32") || targetFlags.exists("armv7")

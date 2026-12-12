@@ -6,9 +6,7 @@ import flixel.tweens.FlxTween;
 import extension.haptics.Haptic;
 #end
 
-/**
- * Utility class for extra vibration functions.
- */
+/** Device vibration and gamepad rumble. */
 class HapticUtil
 {
 	public static inline final DEFAULT_VIBRATION_PERIOD:Float = 0.1;
@@ -18,25 +16,11 @@ class HapticUtil
 	public static inline final MAX_VIBRATION_AMPLITUDE:Float = 1;
 	public static inline final DEFAULT_VIBRATION_SHARPNESS:Float = 1;
 
-	/**
-	 * Tween that is used in increasingVibrate function for tweening vibration amplitude.
-	 */
 	public static var amplitudeTween:FlxTween;
 
-	/**
-	 * Indicates if haptics are available.
-	 */
 	public static var hapticsAvailable(get, never):Bool;
 
-	/**
-	 * Triggers vibration.
-	 *
-	 * @param period The time for one complete vibration in seconds.
-	 * @param duration The time taken for a complete cycle in seconds.
-	 * @param amplitude The intensity of the vibration (0.0 to 1.0).
-	 * @param sharpness Controls the feel of vibration.
-	 * @param type Which option turns this vibration on or off.
-	 */
+	/** Period and duration are seconds. Amplitude and sharpness range from 0 to 1. */
 	public static function vibrate(period:Float = DEFAULT_VIBRATION_PERIOD, duration:Float = DEFAULT_VIBRATION_DURATION,
 			amplitude:Float = DEFAULT_VIBRATION_AMPLITUDE, sharpness:Float = DEFAULT_VIBRATION_SHARPNESS, type:VibrationType = GAMEPLAY):Void
 	{
@@ -71,10 +55,6 @@ class HapticUtil
 		#end
 	}
 
-	/**
-	 * Rumbles the gamepads while one is being played with, for `duration` seconds. The low frequency motor follows
-	 * `amplitude`, and the high frequency one is scaled by `sharpness` too.
-	 */
 	static function rumbleGamepads(duration:Float, amplitude:Float, sharpness:Float):Void
 	{
 		if (Controls.instance == null || !Controls.instance.controllerMode || amplitude <= 0)
@@ -83,14 +63,12 @@ class HapticUtil
 		final milliseconds:Int = Math.ceil(duration * 1000);
 		final high:Float = amplitude * Math.max(0, Math.min(1, sharpness));
 		for (gamepad in FlxG.gamepads.getActiveGamepads())
-			gamepad.rumble(amplitude, high, milliseconds);
+		{
+			if (gamepad.hasRumble())
+				gamepad.rumble(amplitude, high, milliseconds);
+		}
 	}
 
-	/**
-	 * Triggers vibration using a preset.
-	 *
-	 * @param vibrationPreset Vibration's data.
-	 */
 	public static function vibrateByPreset(?vibrationPreset:VibrationPreset):Void
 	{
 		if (!hapticsAvailable)
@@ -102,13 +80,7 @@ class HapticUtil
 			vibrate(vibrationPreset.period, vibrationPreset.duration, vibrationPreset.amplitude, vibrationPreset.sharpness);
 	}
 
-	/**
-	 * Triggers a queue of small vibrations with increasing amplitude.
-	 * When the amplitudeTween is finished, triggers a single strong vibration.
-	 * @param startAmplitude Start amplitude value.
-	 * @param targetAmplitude Target amplitude value.
-	 * @param tweenDuration Duration of the tween.
-	 */
+	/** Ramps intensity, then finishes with a stronger pulse. */
 	public static function increasingVibrate(startAmplitude:Float, targetAmplitude:Float, tweenDuration:Float = 1):Void
 	{
 		if (!hapticsAvailable)
@@ -120,9 +92,6 @@ class HapticUtil
 		}, (currentAmplitude:Float) -> vibrate(0, DEFAULT_VIBRATION_DURATION / 10, currentAmplitude));
 	}
 
-	/**
-	 * Whether vibrations of this type are turned on.
-	 */
 	public static function isEnabled(type:VibrationType):Bool
 	{
 		return switch (type)
@@ -137,9 +106,6 @@ class HapticUtil
 		return isEnabled(GAMEPLAY);
 }
 
-/**
- * A typedef containing data needed for vibrate function call.
- */
 typedef VibrationPreset =
 {
 	var period:Float;
@@ -148,23 +114,11 @@ typedef VibrationPreset =
 	var sharpness:Float;
 }
 
-/**
- * Which option a vibration belongs to.
- */
 enum abstract VibrationType(Int) from Int to Int
 {
-	/**
-	 * Game over and in-game events, like explosions or a passing train.
-	 */
 	var GAMEPLAY = 0;
 
-	/**
-	 * Menus, the pause menu and touch buttons.
-	 */
 	var MENU = 1;
 
-	/**
-	 * Hitting notes.
-	 */
 	var NOTES = 2;
 }

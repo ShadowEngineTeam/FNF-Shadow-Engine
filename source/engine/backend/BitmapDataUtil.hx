@@ -19,13 +19,8 @@ class BitmapDataUtil
 	 * Draws the contents of a camera onto a `BitmapData` object.
 	 *
 	 * Mostly copied from flixel-animate's `RenderTexture`
-	 * Shoutouts to ACrazyTown and MaybeMaru this is some crazy work
+	 * Credits to ACrazyTown and MaybeMaru.
 	 * https://github.com/MaybeMaru/flixel-animate/blob/main/src/animate/internal/RenderTexture.hx
-	 *
-	 * @param bitmap The bitmap to draw onto.
-	 * @param camera The camera to grab the screen from.
-	 *
-	 * @return The camera screen as a `BitmapData`.
 	 */
 	public static function drawCameraScreen(bitmap:BitmapData, camera:FlxCamera):BitmapData
 	{

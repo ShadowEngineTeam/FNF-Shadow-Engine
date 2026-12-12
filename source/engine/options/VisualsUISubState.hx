@@ -109,10 +109,14 @@ class VisualsUISubState extends BaseOptionsMenu
 		option.onChange = onChangeVSync;
 		addOption(option);
 
-		#if !webassembly
 		var option:Option = new Option('Renderer', 'Which graphics API the game draws with. Auto picks the best one for this device.\n(Must restart the game to have an effect)',
 			'renderer', 'string', backend.RenderSettings.getRendererNames());
 		option.onChange = backend.RenderSettings.saveRenderer;
+		addOption(option);
+
+		#if emscripten
+		var option:Option = new Option('Allow Screen Saver', 'Let the screen dim or lock after a period of inactivity.', 'screensaver', 'bool');
+		option.onChange = () -> lime.system.System.allowScreenTimeout = ClientPrefs.data.screensaver;
 		addOption(option);
 		#end
 

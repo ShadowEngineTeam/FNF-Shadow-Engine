@@ -135,10 +135,7 @@ class Note extends FlxSkewedSprite
 	public var hitsoundChartEditor:Bool = true;
 	public var hitsound:String = 'hitsound';
 
-	// `Paths.sound()` builds mod paths and hits `FileSystem.exists()` before it reaches its cache.
-	// Doing that inside goodNoteHit() means a couple of stat() syscalls on every note press, which
-	// is one of the more expensive things you can do per-frame on Android. Resolve each hitsound
-	// name once and keep the Sound around; cleared with the note pool between songs.
+	// Cache hitsounds per song to avoid filesystem lookups on note presses.
 	static var _hitsoundCache:Map<String, Sound> = [];
 
 	public static function getHitsound(key:String):Null<Sound>
@@ -154,10 +151,7 @@ class Note extends FlxSkewedSprite
 	private static var _activeNotes:Array<Note> = [];
 	private static var notePool:Array<Note> = [];
 
-	// Index of this note inside `_activeNotes`, or -1 when it isn't active. `_activeNotes` holds
-	// every note of the chart (they're all built up-front), so the old `_activeNotes.remove(this)`
-	// was a linear scan over thousands of entries on every single note hit. Tracking the index lets
-	// us swap-remove in O(1); nothing depends on `_activeNotes` being ordered.
+	// Tracks the swap-removal position. Active-note order is insignificant.
 	private var _activeIndex:Int = -1;
 
 	/** True while this note is sitting in `notePool`, so it can't be pooled twice. */
@@ -217,10 +211,7 @@ class Note extends FlxSkewedSprite
 
 	public function recycle():Void
 	{
-		// invalidateNote() can legitimately be reached twice for the same note in one frame (a note
-		// killed for being late that a miss sweep also picks up). Without this guard the note would
-		// be pushed into `notePool` twice and getNote() could later hand the same object out to two
-		// different chart entries.
+		// A late-note cleanup and a miss sweep can invalidate the same note twice.
 		if (_pooled)
 			return;
 		_pooled = true;
@@ -474,17 +465,7 @@ class Note extends FlxSkewedSprite
 		x += offsetX;
 	}
 
-	/**
-	 * One shared `ColorSwap` per note direction, mirroring `globalRgbShaders`.
-	 *
-	 * With `disableRGBNotes` on, `resetNote()` used to do `new ColorSwap()` per note. Every note of
-	 * the chart is built up-front, so a 3000-note chart created 3000 `ColorSwapShader` instances -
-	 * each an openfl Shader with its own parameter objects, each paying the multi-KB GLSL-source
-	 * concat-and-hash that openfl uses as its program-cache key on first render. It also gave every
-	 * note a unique shader instance, which collapses flixel's quad batching to one draw call per
-	 * note. Notes now share by direction and only clone when they actually need different values
-	 * (see `setColorSwap`), exactly like `RGBShaderReference.cloneOriginal()`.
-	 */
+	/** Share ColorSwap shaders by direction to preserve draw batching. */
 	public static var globalColorSwaps:Array<ColorSwap> = [];
 
 	public static function initializeGlobalColorSwap(noteData:Int):ColorSwap
@@ -505,11 +486,7 @@ class Note extends FlxSkewedSprite
 		return globalColorSwaps[noteData];
 	}
 
-	/**
-	 * Applies hue/saturation/brightness to this note's `colorSwap`, taking a private copy first if
-	 * the note is still sharing the global one for its direction. Values that match what's already
-	 * there change nothing, so the common case keeps sharing.
-	 */
+	/** Clone a shared ColorSwap before changing this note's colors. */
 	function setColorSwap(hue:Float, saturation:Float, brightness:Float):Void
 	{
 		if (colorSwap == null)

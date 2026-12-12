@@ -16,6 +16,7 @@ class VideoSprite extends FlxSpriteGroup
 	public var cover:FlxSprite;
 	public var canSkip(default, set):Bool = false;
 	public var waiting:Bool = false;
+	public var loaded(default, null):Bool = false;
 
 	final _timeToSkip:Float = 1;
 	var videoName:String;
@@ -38,42 +39,33 @@ class VideoSprite extends FlxSpriteGroup
 			cover.scrollFactor.set();
 		}
 
-		// initialize sprites
 		add(videoSprite = new FlxVideoSprite());
 		videoSprite.antialiasing = ClientPrefs.data.antialiasing;
 
 		if (canSkip)
 			this.canSkip = true;
 
-		// callbacks
 		if (!shouldLoop)
 			videoSprite.bitmap.onEndReached.add(finishVideo);
 
 		videoSprite.bitmap.onVideoFormatSetup.add(() ->
 		{
-			/*
-				#if FEATURE_VIDEOS
-				var wd:Int = videoSprite.bitmap.formatWidth;
-				var hg:Int = videoSprite.bitmap.formatHeight;
-				trace('Video Resolution: ${wd}x${hg}');
-				videoSprite.scale.set(FlxG.width / wd, FlxG.height / hg);
-				#end
-			 */
 			videoSprite.setGraphicSize(FlxG.width);
 			videoSprite.updateHitbox();
 			videoSprite.screenCenter();
 		});
 
-		// start video and adjust resolution to screen size
 		final options:Array<String> = loadOptions();
 		if (shouldLoop)
 			options.push('input-repeat=65545');
-		videoSprite.load(#if ON_DEMAND_ASSETS backend.WebAssets.assetId(videoName) #else videoName #end, options);
+		loaded = videoSprite.load(#if ON_DEMAND_ASSETS backend.WebAssets.assetId(videoName) #else videoName #end, options);
+		videoSprite.bitmap.onEncounteredError.add((message) ->
+		{
+			FlxG.log.warn('Video playback failed ($videoName): $message');
+			finishVideo();
+		});
 	}
 
-	/**
-	 * Options for loading a video, picking the subtitle track from the Subtitles option.
-	 */
 	public static function loadOptions():Array<String>
 	{
 		return [
@@ -87,7 +79,6 @@ class VideoSprite extends FlxSpriteGroup
 		if (alreadyDestroyed)
 			return;
 
-		// trace('Video destroyed');
 		if (cover != null)
 		{
 			remove(cover);
@@ -114,10 +105,10 @@ class VideoSprite extends FlxSpriteGroup
 	{
 		if (alreadyDestroyed) return;
 
-		if (finishCallback != null)
-			finishCallback();
-
+		final callback:Void->Void = finishCallback;
 		destroy();
+		if (callback != null)
+			callback();
 	}
 
 	override function update(elapsed:Float):Void
@@ -137,7 +128,6 @@ class VideoSprite extends FlxSpriteGroup
 				if (onSkip != null) onSkip();
 				finishCallback = null;
 				videoSprite.bitmap.onEndReached.dispatch();
-				// trace('Skipped video');
 				return;
 			}
 		}

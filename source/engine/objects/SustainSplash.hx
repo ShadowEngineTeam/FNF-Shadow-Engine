@@ -130,8 +130,7 @@ class SustainSplash extends FlxSprite
 		super();
 		scrollFactor.set();
 
-		// Registered once: setting `frames` clears the animations but not this signal, so adding
-		// it in reloadSustainSplash() stacked one more listener on every texture change.
+		// Replacing frames preserves this signal's listeners.
 		animation.onFinish.add((name:String) ->
 		{
 			switch (name)
@@ -149,8 +148,7 @@ class SustainSplash extends FlxSprite
 		if (texture == null)
 			texture = DEFAULT_TEXTURE;
 
-		// Recycled splashes usually keep their texture; this runs for every hold note, so return
-		// before touching Paths (each lookup is several filesystem checks).
+
 		if (curTexture == texture && !force)
 		{
 			animation.play('start', true, false, 0);

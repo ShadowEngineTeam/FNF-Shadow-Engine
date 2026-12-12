@@ -84,12 +84,6 @@ final class MathUtil
 
 	/**
 	 * Checks if a is less than b with considering a margin of error.
-	 * 
-	 * @param a Float
-	 * @param b Float
-	 * @param margin Float (Default: EPSILON)
-	 * 
-	 * @return Bool
 	**/
 	public static function lessThan(a:Float, b:Float, margin:Float = 0.0000001):Bool
 	{
@@ -98,12 +92,6 @@ final class MathUtil
 
 	/**
 	 * Checks if a is less than or equally b with considering a margin of error.
-	 * 
-	 * @param a Float
-	 * @param b Float
-	 * @param margin Float (Default: EPSILON)
-	 * 
-	 * @return Bool
 	**/
 	public static function lessThanEqual(a:Float, b:Float, margin:Float = 0.0000001):Bool
 	{
@@ -112,12 +100,6 @@ final class MathUtil
 
 	/**
 	 * Checks if a is greater than b with considering a margin of error.
-	 * 
-	 * @param a Float
-	 * @param b Float
-	 * @param margin Float (Default: EPSILON)
-	 * 
-	 * @return Bool
 	**/
 	public static function greaterThan(a:Float, b:Float, margin:Float = 0.0000001):Bool
 	{
@@ -126,12 +108,6 @@ final class MathUtil
 
 	/**
 	 * Checks if a is greater than or equally b with considering a margin of error.
-	 * 
-	 * @param a Float
-	 * @param b Float
-	 * @param margin Float (Default: EPSILON)
-	 * 
-	 * @return Bool
 	**/
 	public static function greaterThanEqual(a:Float, b:Float, margin:Float = 0.0000001):Bool
 	{
@@ -140,12 +116,6 @@ final class MathUtil
 
 	/**
 	 * Checks if a is approximately equal to b.
-	 * 
-	 * @param a Float
-	 * @param b Float
-	 * @param margin Float (Default: EPSILON)
-	 * 
-	 * @return Bool
 	**/
 	public static function equal(a:Float, b:Float, margin:Float = 0.0000001):Bool
 	{
@@ -154,12 +124,6 @@ final class MathUtil
 
 	/**
 	 * Checks if a are not approximately equal to b.
-	 * 
-	 * @param a Float
-	 * @param b Float
-	 * @param margin Float (Default: EPSILON)
-	 * 
-	 * @return Bool
 	**/
 	public static function notEqual(a:Float, b:Float, margin:Float = 0.0000001):Bool
 	{

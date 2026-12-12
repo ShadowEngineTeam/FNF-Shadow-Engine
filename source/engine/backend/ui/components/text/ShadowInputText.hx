@@ -451,9 +451,11 @@ class ShadowInputText extends FlxText
 					Clipboard.text = text;
 
 			case V if (commandPressed):
-				var clipboardText:String = Clipboard.text;
-				if (clipboardText != null)
-					pasteClipboardText(clipboardText);
+				Clipboard.readText(clipboardText ->
+				{
+					if (clipboardText != null && hasFocus && active && visible)
+						pasteClipboardText(clipboardText);
+				}, true);
 
 			default:
 				if (e.charCode == 0)

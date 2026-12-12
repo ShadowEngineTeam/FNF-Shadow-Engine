@@ -288,13 +288,7 @@ class PlayState extends MusicBeatState
 	public var anas:Array<Ana> = [null, null, null, null];
 	public var anaArray:Array<Ana> = [];
 
-	/**
-	 * Stamps the input event sitting in `note`'s lane with the judgement it earned.
-	 *
-	 * The old inline version rebuilt `nearestNote` as a fresh `[strumTime, noteData, sustainLength]`
-	 * array - which, for held sustains and for botplay, meant one array allocation per held note per
-	 * frame. Reuse the array the Ana already owns.
-	 */
+	/** Update the lane's input event using its existing note-data array. */
 	function updateAna(note:Note):Void
 	{
 		final ana:Ana = anas[note.noteData];
@@ -914,12 +908,13 @@ class PlayState extends MusicBeatState
 
 	public var videoCutscene:VideoSprite = null;
 
-	public function startVideo(name:String, forMidSong:Bool = false, canSkip:Bool = true, loop:Bool = false, playOnLoad:Bool = true):VideoSprite
+	/**
+	 * With resumeOnUnsupported disabled, the caller can let its current hook proceed if video support is disabled.
+	 */
+	public function startVideo(name:String, forMidSong:Bool = false, canSkip:Bool = true, loop:Bool = false, playOnLoad:Bool = true,
+			resumeOnUnsupported:Bool = true):VideoSprite
 	{
 		#if FEATURE_VIDEOS
-		inCutscene = !forMidSong;
-		canPause = forMidSong;
-
 		var fileName:String = Paths.video(name);
 		if (!ClientPrefs.data.naughtyness)
 		{
@@ -930,7 +925,17 @@ class PlayState extends MusicBeatState
 
 		if (FileSystem.exists(fileName))
 		{
-			videoCutscene = new VideoSprite(fileName, forMidSong, canSkip, loop);
+			final video:VideoSprite = new VideoSprite(fileName, forMidSong, canSkip, loop);
+			if (!video.loaded)
+			{
+				video.destroy();
+				FlxG.log.warn('Video could not load: $fileName');
+				return null;
+			}
+
+			inCutscene = !forMidSong;
+			canPause = forMidSong;
+			videoCutscene = video;
 			if (forMidSong) videoCutscene.videoSprite.bitmap.rate = playbackRate;
 
 			// Finish callback
@@ -967,7 +972,8 @@ class PlayState extends MusicBeatState
 		#end
 		#else
 		FlxG.log.warn('Platform not supported!');
-		startAndEnd();
+		if (resumeOnUnsupported)
+			startAndEnd();
 		#end
 		return null;
 	}
@@ -1850,7 +1856,7 @@ class PlayState extends MusicBeatState
 
 		#if FEATURE_GAMEPAD_LED
 		final healthPercent:Float = FlxMath.bound(healthBar.percent / 100, 0, 1);
-		backend.GamepadLEDHandler.setColor(flixel.util.FlxColor.fromRGBFloat(characterPlayingAsDad ? healthPercent : 1 - healthPercent,
+		backend.GamepadLEDHandler.instance.setLEDColor(flixel.util.FlxColor.fromRGBFloat(characterPlayingAsDad ? healthPercent : 1 - healthPercent,
 			characterPlayingAsDad ? 1 - healthPercent : healthPercent, 0));
 		#end
 
@@ -2197,6 +2203,12 @@ class PlayState extends MusicBeatState
 		if (autoUpdateRPC)
 			DiscordClient.changePresence(detailsPausedText, discordSongText(), iconP2.getCharacter());
 		#end
+	}
+
+	public function pauseForBackground():Void
+	{
+		if (startedCountdown && canPause && !paused && !endingSong && !inCutscene && subState == null)
+			openPauseMenu();
 	}
 
 	#if FEATURE_DISCORD_RPC
@@ -3216,7 +3228,7 @@ class PlayState extends MusicBeatState
 		Conductor.songPosition = frameSongPosition;
 
 		var spr:StrumNote = playerStrums.members[key];
-		if (strumsBlocked[key] != true && spr != null && spr.animation.curAnim.name != 'confirm')
+		if (strumsBlocked[key] != true && spr != null && !spr.isConfirming())
 		{
 			spr.playAnim('pressed');
 			spr.resetAnim = 0;
@@ -3298,10 +3310,6 @@ class PlayState extends MusicBeatState
 	}
 
 	#if FEATURE_MOBILE_CONTROLS
-	// MobileInputID is an `enum abstract ... (Int)`, so these are plain integer comparisons. The old
-	// checks went through `IDs.filter(id -> id.toString().startsWith("EXTRA"))`, which allocated a
-	// closure and a result array and did a Map<MobileInputID, String> lookup plus a substring
-	// compare per id - on the touch path that runs on every note tap and release.
 	static inline function isExtraButtonID(id:MobileInputID):Bool
 		return id == MobileInputID.EXTRA_1 || id == MobileInputID.EXTRA_2;
 
@@ -3388,8 +3396,7 @@ class PlayState extends MusicBeatState
 	}
 	#end
 
-	// Reused per-frame input buffers. These used to be three fresh arrays (plus a push per key)
-	// allocated on every single frame of gameplay.
+	// Reuse input buffers between frames.
 	final holdArray:Array<Bool> = [];
 	final pressArray:Array<Bool> = [];
 	final releaseArray:Array<Bool> = [];
@@ -3435,9 +3442,7 @@ class PlayState extends MusicBeatState
 		{
 			if (notes.length > 0)
 			{
-				// `for (n in notes)` allocated a FlxTypedGroupIterator every frame. Walk `members`
-				// directly instead, backwards so goodNoteHit() -> invalidateNote() can splice the
-				// array without skipping entries.
+				// Reverse iteration tolerates removals made by goodNoteHit().
 				final noteMembers:Array<Note> = notes.members;
 				var i:Int = noteMembers.length - 1;
 				while (i >= 0)
@@ -3488,9 +3493,7 @@ class PlayState extends MusicBeatState
 
 	function noteMiss(daNote:Note):Void // You didn't hit the key and let it go offscreen, also used by Hurt Notes
 	{
-		// Dupe note remove.
-		// Indexed reverse loop rather than `forEachAlive(closure)`: the closure allocated on every
-		// miss, and invalidateNote() splices `notes.members` from underneath the iteration.
+		// Reverse iteration tolerates removals made by invalidateNote().
 		if (daNote.mustPress)
 		{
 			var i:Int = notes.members.length - 1;
@@ -3715,7 +3718,7 @@ class PlayState extends MusicBeatState
 		else
 			vocals.volume = 1;
 
-		strumPlayAnim(true, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate);
+		strumPlayAnim(true, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate, note.isSustainNote);
 		note.hitByOpponent = true;
 
 		final args2:Array<Dynamic> = [
@@ -3820,10 +3823,10 @@ class PlayState extends MusicBeatState
 		{
 			var spr = playerStrums.members[note.noteData];
 			if (spr != null)
-				spr.playAnim('confirm', true);
+				spr.confirmHit(note.isSustainNote);
 		}
 		else
-			strumPlayAnim(false, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate);
+			strumPlayAnim(false, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate, note.isSustainNote);
 
 		if (isDad && opponentVocals != null && opponentVocals.length > 0)
 			opponentVocals.volume = 1;
@@ -3847,9 +3850,7 @@ class PlayState extends MusicBeatState
 			if (gf != null && !note.gfNote && (note.rating == 'sick' || note.rating == 'good'))
 				gf.playComboAnimation(combo);
 
-			// This used to push *every* live ana on every tap hit, so `anaArray` grew by up to four
-			// entries per note and filled up with duplicates - unbounded growth over a song, and a
-			// wrong results graph. Hand over just this lane's input event.
+			// Record only this lane's input event.
 			flushAna(note.noteData);
 			songSaveNotes.push(array);
 			songJudges.push(note.rating);
@@ -4100,7 +4101,7 @@ class PlayState extends MusicBeatState
 		super.sectionHit();
 	}
 
-	function strumPlayAnim(isDad:Bool, id:Int, time:Float)
+	function strumPlayAnim(isDad:Bool, id:Int, time:Float, sustain:Bool = false)
 	{
 		var spr:StrumNote = null;
 		if (isDad)
@@ -4114,7 +4115,7 @@ class PlayState extends MusicBeatState
 
 		if (spr != null)
 		{
-			spr.playAnim('confirm', true);
+			spr.confirmHit(sustain);
 			spr.resetAnim = time;
 		}
 	}
