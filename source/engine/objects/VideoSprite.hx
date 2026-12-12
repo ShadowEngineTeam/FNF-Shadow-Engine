@@ -39,33 +39,22 @@ class VideoSprite extends FlxSpriteGroup
 			cover.scrollFactor.set();
 		}
 
-		// initialize sprites
 		add(videoSprite = new FlxVideoSprite());
 		videoSprite.antialiasing = ClientPrefs.data.antialiasing;
 
 		if (canSkip)
 			this.canSkip = true;
 
-		// callbacks
 		if (!shouldLoop)
 			videoSprite.bitmap.onEndReached.add(finishVideo);
 
 		videoSprite.bitmap.onVideoFormatSetup.add(() ->
 		{
-			/*
-				#if FEATURE_VIDEOS
-				var wd:Int = videoSprite.bitmap.formatWidth;
-				var hg:Int = videoSprite.bitmap.formatHeight;
-				trace('Video Resolution: ${wd}x${hg}');
-				videoSprite.scale.set(FlxG.width / wd, FlxG.height / hg);
-				#end
-			 */
 			videoSprite.setGraphicSize(FlxG.width);
 			videoSprite.updateHitbox();
 			videoSprite.screenCenter();
 		});
 
-		// start video and adjust resolution to screen size
 		final options:Array<String> = loadOptions();
 		if (shouldLoop)
 			options.push('input-repeat=65545');
@@ -77,9 +66,6 @@ class VideoSprite extends FlxSpriteGroup
 		});
 	}
 
-	/**
-	 * Options for loading a video, picking the subtitle track from the Subtitles option.
-	 */
 	public static function loadOptions():Array<String>
 	{
 		return [
@@ -93,7 +79,6 @@ class VideoSprite extends FlxSpriteGroup
 		if (alreadyDestroyed)
 			return;
 
-		// trace('Video destroyed');
 		if (cover != null)
 		{
 			remove(cover);
@@ -143,7 +128,6 @@ class VideoSprite extends FlxSpriteGroup
 				if (onSkip != null) onSkip();
 				finishCallback = null;
 				videoSprite.bitmap.onEndReached.dispatch();
-				// trace('Skipped video');
 				return;
 			}
 		}
