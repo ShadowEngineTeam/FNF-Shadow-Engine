@@ -21,6 +21,8 @@ import openfl.media.Sound;
 import backend.input.PreciseInput;
 import cutscenes.CutsceneHandler;
 import cutscenes.DialogueBoxPsych;
+import cutscenes.DialogueBox;
+import flixel.util.typeLimit.OneOfTwo;
 import states.editors.CharacterEditorState;
 import states.editors.ChartingState;
 import substates.PauseSubState;
@@ -332,6 +334,7 @@ class PlayState extends MusicBeatState
 	var dialogueCount:Int = 0;
 
 	public var psychDialogue:DialogueBoxPsych;
+	var pixelDialogue:DialogueBox;
 
 	public var subtitles:Subtitles;
 
@@ -981,16 +984,18 @@ class PlayState extends MusicBeatState
 	inline function startAndEnd():Void
 		endingSong ? endSong() : startCountdown();
 
-	public function startDialogue(dialogueFile:DialogueFile, ?song:String = null):Void
+	public function startDialogue(dialogueFile:OneOfTwo<DialogueFile, String>, ?song:String, fadeIn:Bool = false):Bool
 	{
-		// TO DO: Make this more flexible, maybe?
-		if (psychDialogue != null)
-			return;
+		if (psychDialogue != null || pixelDialogue != null)
+			return false;
+		if ((dialogueFile : Dynamic) is String)
+			return startPixelDialogue(dialogueFile, fadeIn);
 
-		if (dialogueFile.dialogue.length > 0)
+		final data:DialogueFile = dialogueFile;
+		if (data.dialogue.length > 0)
 		{
 			inCutscene = true;
-			add(psychDialogue = new DialogueBoxPsych(dialogueFile, song));
+			add(psychDialogue = new DialogueBoxPsych(data, song));
 			psychDialogue.scrollFactor.set();
 			psychDialogue.finishThing = () ->
 			{
@@ -1000,12 +1005,37 @@ class PlayState extends MusicBeatState
 			psychDialogue.nextDialogueThing = startNextDialogue;
 			psychDialogue.skipDialogueThing = skipDialogue;
 			psychDialogue.cameras = [camHUD];
+			return true;
 		}
 		else
 		{
 			FlxG.log.warn('Your dialogue file is badly formatted!');
 			startAndEnd();
 		}
+		return false;
+	}
+
+	function startPixelDialogue(name:String, fadeIn:Bool):Bool
+	{
+		final data:Null<Dynamic> = DialogueBox.readConversation(SONG.song, name, isErect);
+		if (data == null)
+			return false;
+
+		final dialogue:DialogueBox = new DialogueBox(this, data);
+		pixelDialogue = dialogue;
+		inCutscene = true;
+		camHUD.visible = false;
+		add(dialogue);
+		dialogue.finishThing = () ->
+		{
+			pixelDialogue = null;
+			remove(dialogue, true);
+			dialogue.destroy();
+			camHUD.visible = true;
+			startAndEnd();
+		};
+		dialogue.start(fadeIn);
+		return true;
 	}
 
 	function cacheCountdown():Void
@@ -1825,6 +1855,12 @@ class PlayState extends MusicBeatState
 		#if FEATURE_MOBILE_CONTROLS
 		syncGameplayTouchControls();
 		#end
+		final skipDialoguePressed:Bool = (pixelDialogue != null || psychDialogue != null) && textDialogueSkipPressed();
+		if (skipDialoguePressed)
+		{
+			pixelDialogue?.finishDialogue();
+			psychDialogue?.skipCutscene();
+		}
 		FlxG.camera.followLerp = !inCutscene && !paused && !freezeCamera ? 2.4 * cameraSpeed * playbackRate : 0;
 
 		super.update(elapsed);
@@ -1838,7 +1874,8 @@ class PlayState extends MusicBeatState
 			botplayTxt.alpha = 1 - Math.sin((Math.PI * botplaySine) / 180);
 		}
 
-		if ((Funkin.controls.PAUSE #if android || FlxG.android.justReleased.BACK #end #if FEATURE_MOBILE_CONTROLS || (touchPad.visible && touchPad.buttonP.justPressed) #end) && (startedCountdown && canPause))
+		if (!skipDialoguePressed && (Funkin.controls.PAUSE #if android || FlxG.android.justReleased.BACK #end
+			#if FEATURE_MOBILE_CONTROLS || (touchPad.visible && touchPad.buttonP.justPressed) #end) && startedCountdown && canPause)
 		{
 			var ret:Dynamic = callOnScripts('onPause', null, true);
 			if (ret != ScriptResult.Stop)
@@ -3315,18 +3352,39 @@ class PlayState extends MusicBeatState
 		return -1;
 	}
 
+	function textDialogueSkipPressed():Bool
+	{
+		if (FlxG.keys.justPressed.P #if android || FlxG.android.justReleased.BACK #end)
+			return true;
+		#if FEATURE_MOBILE_CONTROLS
+		if (touchPad?.visible == true)
+		{
+			final button:TouchButton = touchPad.buttonP;
+			#if mac
+			return FlxG.mouse.justPressed && button.overlapsPointer(FlxG.mouse);
+			#else
+			for (touch in FlxG.touches.list)
+				if (touch.justPressed && button.overlapsPointer(touch))
+					return true;
+			#end
+		}
+		#end
+		return false;
+	}
+
 	#if FEATURE_MOBILE_CONTROLS
 	var gameplayTouchControlsVisible:Null<Bool>;
 
 	function syncGameplayTouchControls():Void
 	{
 		final show:Bool = startedCountdown && !inCutscene && videoCutscene == null && !paused && !endingSong;
+		final showPauseButton:Bool = show || pixelDialogue != null || psychDialogue != null;
+		touchPad.visible = touchPad.active = showPauseButton;
 		if (gameplayTouchControlsVisible == show)
 			return;
 
 		gameplayTouchControlsVisible = show;
-		mobileControls.instance.visible = touchPad.visible = show;
-		mobileControls.instance.active = touchPad.active = show;
+		mobileControls.instance.visible = mobileControls.instance.active = show;
 	}
 
 	static inline function isExtraButtonID(id:MobileInputID):Bool

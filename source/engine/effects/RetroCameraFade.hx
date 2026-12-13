@@ -92,14 +92,14 @@ class RetroCameraFade
 		}, stepsTotal + 1);
 	}
 
-	public static function fadeBlack(camera:FlxCamera, camSteps:Int = 5, time:Float = 1, ?onComplete:Void->Void):Void
+	public static function fadeBlack(camera:FlxCamera, camSteps:Int = 5, time:Float = 1, ?onComplete:Void->Void):FlxTimer
 	{
 		var steps:Int = camSteps;
 		var stepsTotal:Int = camSteps;
 
 		applyFade(camera, blackMatrix(1.0));
 
-		new FlxTimer().start(time / (stepsTotal + 1), (_) ->
+		return new FlxTimer().start(time / (stepsTotal + 1), (_) ->
 		{
 			var V:Float = (1 / stepsTotal) * steps;
 			if (steps == stepsTotal)
@@ -111,4 +111,7 @@ class RetroCameraFade
 			steps--;
 		}, camSteps + 1);
 	}
+
+	public static function clearFade(camera:FlxCamera):Void
+		applyFade(camera);
 }

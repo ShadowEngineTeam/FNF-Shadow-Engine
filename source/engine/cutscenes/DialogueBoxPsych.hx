@@ -161,6 +161,42 @@ class DialogueBoxPsych extends FlxSpriteGroup
 	public var closeSound:String = 'dialogueClose';
 	public var closeVolume:Float = 1;
 
+	public function skipCutscene():Void
+	{
+		if (dialogueEnded)
+			return;
+		finishDialogue();
+		FlxG.sound.play(Paths.sound(closeSound), closeVolume);
+	}
+
+	function finishDialogue():Void
+	{
+		dialogueEnded = true;
+		for (i in 0...textBoxTypes.length)
+		{
+			final checkArray:Array<String> = ['', 'center-'];
+			final animName:String = box.animation.curAnim.name;
+			for (j in 0...checkArray.length)
+			{
+				if (animName == checkArray[j] + textBoxTypes[i] || animName == checkArray[j] + textBoxTypes[i] + 'Open')
+				{
+					box.animation.play(checkArray[j] + textBoxTypes[i] + 'Open', true);
+				}
+			}
+		}
+
+		box.animation.curAnim.curFrame = box.animation.curAnim.frames.length - 1;
+		box.animation.curAnim.reverse();
+		if (daText != null)
+		{
+			remove(daText);
+			daText.kill();
+			daText.destroy();
+		}
+		updateBoxOffsets(box);
+		FlxG.sound.music?.fadeOut(1, 0);
+	}
+
 	override function update(elapsed:Float)
 	{
 		if (ignoreThisFrame)
@@ -192,32 +228,7 @@ class DialogueBoxPsych extends FlxSpriteGroup
 					}
 				}
 				else if (currentText >= dialogueList.dialogue.length)
-				{
-					dialogueEnded = true;
-					for (i in 0...textBoxTypes.length)
-					{
-						var checkArray:Array<String> = ['', 'center-'];
-						var animName:String = box.animation.curAnim.name;
-						for (j in 0...checkArray.length)
-						{
-							if (animName == checkArray[j] + textBoxTypes[i] || animName == checkArray[j] + textBoxTypes[i] + 'Open')
-							{
-								box.animation.play(checkArray[j] + textBoxTypes[i] + 'Open', true);
-							}
-						}
-					}
-
-					box.animation.curAnim.curFrame = box.animation.curAnim.frames.length - 1;
-					box.animation.curAnim.reverse();
-					if (daText != null)
-					{
-						remove(daText);
-						daText.kill();
-						daText.destroy();
-					}
-					updateBoxOffsets(box);
-					FlxG.sound.music.fadeOut(1, 0);
-				}
+					finishDialogue();
 				else
 				{
 					startNextDialog();

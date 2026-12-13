@@ -11,7 +11,7 @@ import flixel.addons.transition.FlxTransitionableState;
 import flixel.graphics.FlxGraphic;
 import backend.Song;
 import backend.StageData;
-import backend.PixelDialogue;
+import cutscenes.DialogueBox;
 #if ON_DEMAND_ASSETS
 import backend.WebAssets;
 #end
@@ -378,7 +378,7 @@ class LoadingState extends MusicBeatState
 			dialogueNames.push('${song.variant}/dialogue');
 		for (name in dialogueNames)
 		{
-			final dialogue:Null<Dynamic> = PixelDialogue.readConversation(folder, name, erect);
+			final dialogue:Null<Dynamic> = DialogueBox.readConversation(folder, name, erect);
 			if (dialogue != null)
 				dialoguesToPrepare.push(dialogue);
 		}
@@ -424,13 +424,13 @@ class LoadingState extends MusicBeatState
 			if (line.speaker is String && !speakers.contains(line.speaker))
 			{
 				speakers.push(line.speaker);
-				prepareDialogueGraphic(PixelDialogue.readGraphic(line.speaker));
+				prepareDialogueGraphic(DialogueBox.readGraphic(line.speaker));
 			}
 			if (!(line.box is String))
 				continue;
 			if (!boxes.exists(line.box))
 			{
-				final box:Null<Dynamic> = PixelDialogue.readGraphic(line.box, true);
+				final box:Null<Dynamic> = DialogueBox.readGraphic(line.box, true);
 				boxes.set(line.box, box);
 				prepareDialogueGraphic(box);
 				soundsToPrepare.push(box?.clickSound ?? 'weeb/textboxClick');

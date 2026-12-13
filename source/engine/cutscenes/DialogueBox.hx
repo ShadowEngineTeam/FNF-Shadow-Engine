@@ -1,249 +1,351 @@
 package cutscenes;
 
+import backend.EaseUtil;
+import effects.RetroCameraFade;
+import flixel.addons.display.FlxBackdrop;
 import flixel.addons.text.FlxTypeText;
+import flixel.text.FlxTextBorderStyle;
+import objects.Character;
+
+private typedef PixelDialogueLine =
+{
+	var speaker:String;
+	var speakerAnimation:String;
+	var box:String;
+	var boxAnimation:String;
+	var text:Array<String>;
+	@:optional var speed:Null<Float>;
+	@:optional var sounds:Array<String>;
+}
+
+private typedef PixelDialogueGraphic =
+{
+	var sprite:Character;
+	var data:Dynamic;
+}
 
 class DialogueBox extends FlxSpriteGroup
 {
-	var box:FlxSprite;
+	public static function readConversation(song:String, name:String, erect:Bool):Null<Dynamic>
+	{
+		final folder:String = Paths.formatToSongPath(song);
+		final names:Array<String> = erect ? [name + '-erect', name] : [name];
+		for (file in names)
+		{
+			final base:String = 'data/$folder/$file';
+			var path:String = Paths.getPath(base + '.json', TEXT, null, true);
+			if (!ClientPrefs.data.naughtyness)
+			{
+				final censored:String = Paths.getPath(base + '-censored.json', TEXT, null, true);
+				if (FileSystem.exists(censored))
+					path = censored;
+			}
+			final data:Null<Dynamic> = readJson(path);
+			if (data != null && data.dialogue is Array && data.dialogue.length > 0
+				&& data.dialogue[0]?.speaker is String && data.dialogue[0]?.box is String)
+				return data;
+		}
+		return null;
+	}
 
-	var curCharacter:String = '';
+	public static function readGraphic(name:String, box:Bool = false):Null<Dynamic>
+	{
+		final folder:String = box ? 'images/dialogueCharacter/box' : 'images/dialogueCharacter';
+		return readJson(Paths.getPath('$folder/$name.json', TEXT, null, true));
+	}
 
-	var dialogueList:Array<String> = [];
-
-	// SECOND DIALOGUE FOR THE PIXEL SHIT INSTEAD???
-	var swagDialogue:FlxTypeText;
-
-	var dropText:FlxText;
+	static function readJson(path:String):Null<Dynamic>
+	{
+		if (!FileSystem.exists(path))
+			return null;
+		try
+		{
+			final text:Null<String> = File.getContent(path);
+			return text == null ? null : Json.parse(text, path);
+		}
+		catch (error:haxe.Exception)
+		{
+			trace('Could not read dialogue data from $path: ${error.message}');
+			return null;
+		}
+	}
 
 	public var finishThing:Void->Void;
-	public var nextDialogueThing:Void->Void = null;
-	public var skipDialogueThing:Void->Void = null;
 
-	var portraitLeft:FlxSprite;
-	var portraitRight:FlxSprite;
+	final game:PlayState;
+	final lines:Array<PixelDialogueLine>;
+	final portraits:Map<String, PixelDialogueGraphic> = [];
+	final boxes:Map<String, PixelDialogueGraphic> = [];
+	final textSounds:Map<String, FlxSound> = [];
+	final backdrop:FlxBackdrop;
+	final dialogueText:FlxTypeText;
+	final backdropAlpha:Float;
+	final backdropFade:Float;
+	final musicFade:Float;
+	final outroFade:Float;
+	var dialogueMusic:FlxSound;
+	var backdropTween:FlxTween;
+	var startCover:FlxSprite;
+	var timer:FlxTimer;
+	var currentBox:PixelDialogueGraphic;
+	var nextLineIndex:Int = 0;
+	var acceptingInput:Bool = false;
+	var introCameraFading:Bool = false;
+	var ending:Bool = false;
+	var textStarted:Bool = false;
+	var lineComplete:Bool = false;
+	var lineSpeed:Float = 1;
 
-	var handSelect:FlxSprite;
-	var bgFade:FlxSprite;
-
-	public function new(talkingRight:Bool = true, ?dialogueList:Array<String>)
+	public function new(game:PlayState, data:Dynamic)
 	{
 		super();
+		this.game = game;
+		lines = data.dialogue;
+		cameras = [game.camOther];
 
-		bgFade = new FlxSprite(-200, -200).makeGraphic(Std.int(FlxG.width * 1.3), Std.int(FlxG.height * 1.3), 0xFFB3DFd8);
-		bgFade.scrollFactor.set();
-		bgFade.alpha = 0;
-		add(bgFade);
+		backdropFade = data.backdrop?.fadeTime ?? 1;
+		musicFade = data.music?.fadeTime ?? 1;
+		outroFade = data.outro?.fadeTime ?? 1;
+		final color:FlxColor = FlxColor.fromString(data.backdrop?.color ?? '#BFB3DFD8') ?? FlxColor.WHITE;
+		backdropAlpha = color.alphaFloat;
+		backdrop = new FlxBackdrop();
+		final backdropAsset:String = data.backdrop?.asset;
+		if (data.backdrop?.type != 'solid' && backdropAsset != null && backdropAsset != '')
+			backdrop.loadGraphic(Paths.image(backdropAsset));
+		else
+			backdrop.makeGraphic(FlxG.width, FlxG.height);
+		backdrop.color = color;
+		backdrop.alpha = 0;
+		add(backdrop);
 
-		new FlxTimer().start(0.83, function(tmr:FlxTimer)
+		for (line in lines)
+			loadGraphicForDialogue(portraits, line.speaker, false);
+		for (line in lines)
+			loadGraphicForDialogue(boxes, line.box, true);
+
+		dialogueText = new FlxTypeText();
+		add(dialogueText);
+		final musicAsset:String = data.music?.asset;
+		if (musicAsset != null && musicAsset != '')
 		{
-			bgFade.alpha += (1 / 5) * 0.7;
-			if (bgFade.alpha > 0.7)
-				bgFade.alpha = 0.7;
-		}, 5);
-
-		box = new FlxSprite(-20, 45);
-
-		var hasDialog = true;
-		switch (PlayState.SONG.song.toLowerCase())
-		{
-			default:
-				hasDialog = false;
+			FlxG.sound.playMusic(Paths.music(musicAsset), 0, data.music.looped == true);
+			dialogueMusic = FlxG.sound.music;
+			dialogueMusic.pause();
 		}
-
-		this.dialogueList = dialogueList;
-
-		if (!hasDialog)
-			return;
-
-		portraitLeft = new FlxSprite(-20, 40);
-		portraitLeft.frames = Paths.getSparrowAtlas('weeb/senpaiPortrait');
-		portraitLeft.animation.addByPrefix('enter', 'Senpai Portrait Enter', 24, false);
-		portraitLeft.setGraphicSize(Std.int(portraitLeft.width * PlayState.daPixelZoom * 0.9));
-		portraitLeft.updateHitbox();
-		portraitLeft.scrollFactor.set();
-		add(portraitLeft);
-		portraitLeft.visible = false;
-
-		portraitRight = new FlxSprite(0, 40);
-		portraitRight.frames = Paths.getSparrowAtlas('weeb/bfPortrait');
-		portraitRight.animation.addByPrefix('enter', 'Boyfriend portrait enter', 24, false);
-		portraitRight.setGraphicSize(Std.int(portraitRight.width * PlayState.daPixelZoom * 0.9));
-		portraitRight.updateHitbox();
-		portraitRight.scrollFactor.set();
-		add(portraitRight);
-		portraitRight.visible = false;
-
-		box.animation.play('normalOpen');
-		box.setGraphicSize(Std.int(box.width * PlayState.daPixelZoom * 0.9));
-		box.updateHitbox();
-		add(box);
-
-		box.screenCenter(X);
-		portraitLeft.screenCenter(X);
-
-		handSelect = new FlxSprite(1042, 590).loadGraphic(Paths.image('weeb/pixelUI/hand_textbox'));
-		handSelect.setGraphicSize(Std.int(handSelect.width * PlayState.daPixelZoom * 0.9));
-		handSelect.updateHitbox();
-		handSelect.visible = false;
-		add(handSelect);
-
-		if (!talkingRight)
-		{
-			// box.flipX = true;
-		}
-
-		dropText = new FlxText(242, 502, Std.int(FlxG.width * 0.6), "", 32);
-		dropText.font = 'Pixel Arial 11 Bold';
-		dropText.color = 0xFFD89494;
-		add(dropText);
-
-		swagDialogue = new FlxTypeText(240, 500, Std.int(FlxG.width * 0.6), "", 32);
-		swagDialogue.font = 'Pixel Arial 11 Bold';
-		swagDialogue.color = 0xFF3F2021;
-		swagDialogue.sounds = [FlxG.sound.load(Paths.sound('pixelText'), 0.6)];
-		add(swagDialogue);
 	}
 
-	var dialogueOpened:Bool = false;
-	var dialogueStarted:Bool = false;
-	var dialogueEnded:Bool = false;
-
-	override function update(elapsed:Float)
+	function loadGraphicForDialogue(graphics:Map<String, PixelDialogueGraphic>, name:String, box:Bool):Void
 	{
-		// HARD CODING CUZ IM STUPDI
-		if (PlayState.SONG.song.toLowerCase() == 'roses')
-			portraitLeft.visible = false;
-		if (PlayState.SONG.song.toLowerCase() == 'thorns')
-		{
-			portraitLeft.visible = false;
-			swagDialogue.color = FlxColor.WHITE;
-			dropText.color = FlxColor.BLACK;
-		}
-
-		dropText.text = swagDialogue.text;
-
-		if (box.animation.curAnim != null)
-		{
-			if (box.animation.curAnim.name == 'normalOpen' && box.animation.curAnim.finished)
-			{
-				box.animation.play('normal');
-				dialogueOpened = true;
-			}
-		}
-
-		if (dialogueOpened && !dialogueStarted)
-		{
-			startDialogue();
-			dialogueStarted = true;
-		}
-
-		var justTouched:Bool = false;
-		for (touch in FlxG.touches.list)
-			if (touch.justPressed)
-				justTouched = true;
-
-		if (Controls.instance.ACCEPT || justTouched)
-		{
-			if (dialogueEnded)
-			{
-				if (dialogueList[1] == null && dialogueList[0] != null)
-				{
-					if (!isEnding)
-					{
-						isEnding = true;
-						FlxG.sound.play(Paths.sound('clickText'), 0.8);
-
-						if (PlayState.SONG.song.toLowerCase() == 'senpai' || PlayState.SONG.song.toLowerCase() == 'thorns')
-							FlxG.sound.music.fadeOut(1.5, 0);
-
-						new FlxTimer().start(0.2, function(tmr:FlxTimer)
-						{
-							box.alpha -= 1 / 5;
-							bgFade.alpha -= 1 / 5 * 0.7;
-							portraitLeft.visible = false;
-							portraitRight.visible = false;
-							swagDialogue.alpha -= 1 / 5;
-							handSelect.alpha -= 1 / 5;
-							dropText.alpha = swagDialogue.alpha;
-						}, 5);
-
-						new FlxTimer().start(1.5, function(tmr:FlxTimer)
-						{
-							finishThing();
-							kill();
-						});
-					}
-				}
-				else
-				{
-					dialogueList.remove(dialogueList[0]);
-					startDialogue();
-					FlxG.sound.play(Paths.sound('clickText'), 0.8);
-				}
-			}
-			else if (dialogueStarted)
-			{
-				FlxG.sound.play(Paths.sound('clickText'), 0.8);
-				swagDialogue.skip();
-
-				if (skipDialogueThing != null)
-				{
-					skipDialogueThing();
-				}
-			}
-		}
-
-		super.update(elapsed);
+		if (name == null || graphics.exists(name))
+			return;
+		final data:Dynamic = readGraphic(name, box);
+		if (data == null)
+			return;
+		final sprite:Character = new Character(0, 0, 'blank');
+		sprite.loadCharacterFile(data);
+		sprite.alpha = 0;
+		add(sprite);
+		graphics.set(name, {sprite: sprite, data: data});
 	}
 
-	var isEnding:Bool = false;
+	public function start(fadeIn:Bool):Void
+	{
+		if (!fadeIn)
+		{
+			timer = new FlxTimer().start(1, (_) -> startDialogue());
+			return;
+		}
+		startCover = new FlxSprite(-20, -20).makeGraphic(Std.int(FlxG.width * 1.5), Std.int(FlxG.height * 1.5), FlxColor.BLACK);
+		add(startCover);
+		timer = new FlxTimer().start(0.25, (_) ->
+		{
+			remove(startCover, true);
+			startCover = FlxDestroyUtil.destroy(startCover);
+			introCameraFading = true;
+			timer = RetroCameraFade.fadeBlack(game.camGame, 12, 2, startDialogue);
+		});
+	}
 
 	function startDialogue():Void
 	{
-		cleanDialog();
-		// var theDialog:Alphabet = new Alphabet(0, 70, dialogueList[0], false, true);
-		// dialogue = theDialog;
-		// add(theDialog);
+		introCameraFading = false;
+		acceptingInput = true;
+		backdropTween = FlxTween.tween(backdrop, {alpha: backdropAlpha}, backdropFade, {ease: EaseUtil.stepped(10)});
+		if (dialogueMusic != null)
+			dialogueMusic.fadeIn(musicFade, 0, 1);
+		showNextLine();
+		game.callOnScripts('onDialogueStart');
+	}
 
-		// swagDialogue.text = ;
-		swagDialogue.resetText(dialogueList[0]);
-		swagDialogue.start(0.04, true);
-		swagDialogue.completeCallback = function()
-		{
-			handSelect.visible = true;
-			dialogueEnded = true;
-		};
+	override public function update(elapsed:Float):Void
+	{
+		super.update(elapsed);
+		if (!acceptingInput)
+			return;
 
-		handSelect.visible = false;
-		dialogueEnded = false;
-		switch (curCharacter)
+		var advance:Bool = FlxG.keys.justPressed.ENTER || game.controls.ACCEPT;
+		#if FEATURE_MOBILE_CONTROLS
+		for (touch in FlxG.touches.list)
+			if (touch.justPressed)
+				advance = true;
+		#end
+		if (!advance)
+			return;
+		final clickSound:String = currentBox?.data.clickSound;
+		FlxG.sound.play(Paths.sound(clickSound ?? 'weeb/textboxClick'), clickSound != null ? 0.6 : 0.8);
+		if (!lineComplete)
 		{
-			case 'dad':
-				portraitRight.visible = false;
-				if (!portraitLeft.visible)
-				{
-					if (PlayState.SONG.song.toLowerCase() == 'senpai')
-						portraitLeft.visible = true;
-					portraitLeft.animation.play('enter');
-				}
-			case 'bf':
-				portraitLeft.visible = false;
-				if (!portraitRight.visible)
-				{
-					portraitRight.visible = true;
-					portraitRight.animation.play('enter');
-				}
+			beginLineText();
+			dialogueText.skip();
 		}
-		if (nextDialogueThing != null)
+		else if (nextLineIndex == lines.length)
+			finishDialogue();
+		else
 		{
-			nextDialogueThing();
+			showNextLine();
+			currentBox?.sprite.playAnim('click');
 		}
 	}
 
-	function cleanDialog():Void
+	function showNextLine():Void
 	{
-		var splitName:Array<String> = dialogueList[0].split(":");
-		curCharacter = splitName[1];
-		dialogueList[0] = dialogueList[0].substr(splitName[1].length + 2).trim();
+		final line:PixelDialogueLine = lines[nextLineIndex];
+		lineComplete = textStarted = false;
+		lineSpeed = line.speed ?? 1;
+		dialogueText.resetText(line.text?.join('\n') ?? '');
+		dialogueText.completeCallback = completeLine;
+
+		final portrait:Null<PixelDialogueGraphic> = portraits.get(line.speaker);
+		for (entry in portraits)
+			entry.sprite.alpha = entry == portrait ? 1 : 0;
+		if (portrait != null)
+		{
+			portrait.sprite.anim.play(line.speakerAnimation);
+			positionGraphic(portrait.sprite);
+		}
+
+		currentBox = boxes.get(line.box);
+		for (entry in boxes)
+		{
+			entry.sprite.alpha = entry == currentBox ? 1 : 0;
+			entry.sprite.anim.onFinish.removeAll();
+		}
+		formatText(currentBox?.data.text, line.sounds);
+		if (currentBox != null)
+		{
+			final sprite:Character = currentBox.sprite;
+			sprite.anim.play(line.boxAnimation, true);
+			positionGraphic(sprite);
+			if (sprite.isAnimationNull() || sprite.isAnimationFinished())
+				beginLineText();
+			else
+				sprite.anim.onFinish.addOnce((_) -> beginLineText());
+			sprite.anim.onFinish.add((animation:String) ->
+			{
+				if ((animation == 'click' || animation == 'angrySenpai') && sprite.animOffsets.exists('next'))
+					sprite.playAnim('next');
+				else if (animation == 'sentenceEnd')
+					sprite.playAnim('wait');
+			});
+		}
+		else
+			beginLineText();
+
+		game.callOnScripts('onNextDialogue', [nextLineIndex++]);
+	}
+
+	function beginLineText():Void
+	{
+		if (textStarted)
+			return;
+		textStarted = true;
+		dialogueText.start(lineSpeed > 0 ? 0.04 / lineSpeed : 0, true);
+	}
+
+	function completeLine():Void
+	{
+		lineComplete = true;
+		if (currentBox != null)
+		{
+			final sprite:Character = currentBox.sprite;
+			sprite.playAnim(sprite.animOffsets.exists('sentenceEnd') ? 'sentenceEnd' : 'wait');
+		}
+	}
+
+	function formatText(data:Dynamic, lineSounds:Null<Array<String>>):Void
+	{
+		final offsets:Array<Float> = data?.offsets ?? [0, 0];
+		dialogueText.setPosition(offsets[0], offsets[1]);
+		dialogueText.fieldWidth = data?.width ?? 0;
+		final font:String = data?.fontFamily ?? (data?.font != null ? Paths.font(data.font) : 'Arial');
+		final color:FlxColor = FlxColor.fromString(data?.color ?? '#ffffff') ?? FlxColor.WHITE;
+		final shadow:FlxColor = FlxColor.fromString(data?.shadowColor ?? '#000000') ?? FlxColor.BLACK;
+		dialogueText.setFormat(font, 32, color, LEFT, FlxTextBorderStyle.SHADOW, shadow);
+		dialogueText.borderSize = data?.shadowWidth ?? 1;
+		final sounds:Array<String> = lineSounds ?? data?.sounds ?? [];
+		dialogueText.sounds = [];
+		for (name in sounds)
+		{
+			var sound:FlxSound = textSounds.get(name);
+			if (sound == null)
+			{
+				sound = FlxG.sound.load(Paths.sound(name));
+				if (sound == null)
+					continue;
+				textSounds.set(name, sound);
+			}
+			dialogueText.sounds.push(sound);
+		}
+	}
+
+	function positionGraphic(sprite:Character):Void
+	{
+		final offset:Array<Dynamic> = sprite.animOffsets.get(sprite.getAnimationName()) ?? [0, 0];
+		sprite.setPosition(640 + sprite.positionArray[0] - offset[0], 360 + sprite.positionArray[1] - offset[1]);
+	}
+
+	public function finishDialogue():Void
+	{
+		if (ending)
+			return;
+		ending = true;
+		acceptingInput = false;
+		timer?.cancel();
+		if (startCover != null)
+			startCover.visible = false;
+		if (introCameraFading)
+		{
+			introCameraFading = false;
+			RetroCameraFade.clearFade(game.camGame);
+		}
+		if (dialogueMusic != null)
+			dialogueMusic.fadeOut(outroFade, 0);
+		if (currentBox != null)
+		{
+			currentBox.sprite.anim.onFinish.removeAll();
+			currentBox.sprite.playAnim('exit');
+		}
+		dialogueText.visible = dialogueText.active = false;
+		backdropTween?.cancel();
+		backdropTween = FlxTween.tween(backdrop, {alpha: 0}, outroFade, {ease: EaseUtil.stepped(8), onComplete: (_) -> visible = false});
+		timer = new FlxTimer().start(outroFade + 0.2, (_) ->
+		{
+			if (finishThing != null)
+				finishThing();
+		});
+		game.callOnScripts('onDialogueEnd');
+	}
+
+	override public function destroy():Void
+	{
+		finishThing = null;
+		timer?.cancel();
+		backdropTween?.cancel();
+		for (sound in textSounds)
+		{
+			FlxG.sound.list.remove(sound, true);
+			sound.destroy();
+		}
+		super.destroy();
 	}
 }
