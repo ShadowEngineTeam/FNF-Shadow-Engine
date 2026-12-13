@@ -3415,7 +3415,11 @@ class PlayState extends MusicBeatState
 
 		callOnScripts('onButtonPressPre', [buttonCode]);
 		if (button.justPressed)
-			keyPressed(buttonCode);
+		{
+			final timestamp:Null<haxe.Int64> = button.pressTimestamp;
+			final time:Null<Float> = timestamp != null && timestamp != 0 ? PreciseInput.eventTime(timestamp) : null;
+			keyPressed(buttonCode, time);
+		}
 		callOnScripts('onButtonPress', [buttonCode]);
 	}
 

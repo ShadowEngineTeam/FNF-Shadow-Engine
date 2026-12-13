@@ -4,6 +4,10 @@ package mobile.objects;
 import flixel.input.FlxInput;
 import flixel.input.FlxPointer;
 import flixel.input.IFlxInput;
+import haxe.Int64;
+#if FLX_TOUCH
+import flixel.input.touch.FlxTouch;
+#end
 import flixel.util.FlxDestroyUtil.IFlxDestroyable;
 #if mac
 import flixel.input.mouse.FlxMouseButton;
@@ -156,6 +160,9 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	public var released(get, never):Bool;
 	public var pressed(get, never):Bool;
 	public var justPressed(get, never):Bool;
+
+	/** Native timestamp of the button press, when available. */
+	public var pressTimestamp(default, null):Null<Int64>;
 
 	/**
 	 * An array of objects that blocks your input.
@@ -369,6 +376,13 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 		if (input.justPressed)
 		{
 			currentInput = input;
+			#if FLX_TOUCH
+			if (input is FlxTouch)
+			{
+				onDownHandler(cast(input, FlxTouch).timestamp);
+				return;
+			}
+			#end
 			onDownHandler();
 		}
 		else if (status == TouchButton.NORMAL)
@@ -422,8 +436,9 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	/**
 	 * Internal function that handles the onDown event.
 	 */
-	function onDownHandler():Void
+	function onDownHandler(?timestamp:Int64):Void
 	{
+		pressTimestamp = timestamp;
 		status = TouchButton.PRESSED;
 		input.press();
 		onDown.fire(); // Order matters here, because onDown.fire() could cause a state change and destroy this object.

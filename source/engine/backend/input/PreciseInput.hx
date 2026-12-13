@@ -111,7 +111,7 @@ class PreciseInput
 	}
 
 	// A timestamp of 0 means the platform has none
-	static inline function eventTime(nanos:Int64):Float
+	public static inline function eventTime(nanos:Int64):Float
 		return nanos == 0 ? now() : nanosToMillis(nanos);
 
 	static function onLimeKeyDown(keyCode:KeyCode, modifier:KeyModifier, timestamp:Int64):Void
