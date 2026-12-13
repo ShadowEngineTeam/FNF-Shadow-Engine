@@ -637,10 +637,10 @@ class PlayState extends MusicBeatState
 
 		FlxG.camera.follow(camFollow, LOCKON, 0);
 		FlxG.camera.zoom = defaultCamZoom;
-		FlxG.camera.snapToTarget();
 
 		FlxG.worldBounds.set(0, 0, FlxG.width, FlxG.height);
 		moveCameraSection();
+		FlxG.camera.snapToTarget();
 
 		uiGroup.add(healthBar = new Bar(0, FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11), 'healthBar', () -> return health, 0, 2));
 		healthBar.screenCenter(X);
@@ -3360,7 +3360,7 @@ class PlayState extends MusicBeatState
 
 	function textDialogueSkipPressed():Bool
 	{
-		if (FlxG.keys.justPressed.P #if android || FlxG.android.justReleased.BACK #end)
+		if (FlxG.keys.justPressed.ESCAPE || FlxG.keys.justPressed.P #if android || FlxG.android.justReleased.BACK #end)
 			return true;
 		#if FEATURE_MOBILE_CONTROLS
 		if (touchPad?.visible == true)
