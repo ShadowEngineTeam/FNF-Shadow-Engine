@@ -56,8 +56,19 @@ class ApplicationMain
 		#end
 
 		#if (lime_cffi && !macro)
-	    NativeCFFI.lime_haxe_resource_init(Resource.listNames, Resource.getBytes);
-	    #end
+		NativeCFFI.lime_haxe_resource_init(Resource.listNames, Resource.getBytes);
+		#end
+
+		#if (desktop && sys)
+		// A shortcut or shell can launch the game from a directory outside the installation.
+		final applicationDirectory:Null<String> = lime.system.System.applicationDirectory;
+		if (applicationDirectory != null && applicationDirectory.length > 0)
+			Sys.setCwd(applicationDirectory);
+		#end
+
+		#if lime_bgfx_verbose_logging
+		lime.system.System.setHint("LIME_BGFX_VERBOSE_LOGGING", "1");
+		#end
 
 		lime.system.System.__registerEntryPoint("::APP_FILE::", create);
 
