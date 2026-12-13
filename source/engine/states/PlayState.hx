@@ -334,7 +334,7 @@ class PlayState extends MusicBeatState
 	var dialogueCount:Int = 0;
 
 	public var psychDialogue:DialogueBoxPsych;
-	var pixelDialogue:DialogueBox;
+	var dialogueBox:DialogueBox;
 
 	public var subtitles:Subtitles;
 
@@ -986,10 +986,31 @@ class PlayState extends MusicBeatState
 
 	public function startDialogue(dialogueFile:OneOfTwo<DialogueFile, String>, ?song:String, fadeIn:Bool = false):Bool
 	{
-		if (psychDialogue != null || pixelDialogue != null)
+		if (psychDialogue != null || dialogueBox != null)
 			return false;
 		if ((dialogueFile : Dynamic) is String)
-			return startPixelDialogue(dialogueFile, fadeIn);
+		{
+			final name:String = dialogueFile;
+			final conversation:Null<Dynamic> = DialogueBox.readConversation(SONG.song, name, isErect);
+			if (conversation == null)
+				return false;
+
+			final dialogue:DialogueBox = new DialogueBox(this, conversation);
+			dialogueBox = dialogue;
+			inCutscene = true;
+			camHUD.visible = false;
+			add(dialogue);
+			dialogue.finishThing = () ->
+			{
+				dialogueBox = null;
+				remove(dialogue, true);
+				dialogue.destroy();
+				camHUD.visible = true;
+				startAndEnd();
+			};
+			dialogue.start(fadeIn);
+			return true;
+		}
 
 		final data:DialogueFile = dialogueFile;
 		if (data.dialogue.length > 0)
@@ -1013,29 +1034,6 @@ class PlayState extends MusicBeatState
 			startAndEnd();
 		}
 		return false;
-	}
-
-	function startPixelDialogue(name:String, fadeIn:Bool):Bool
-	{
-		final data:Null<Dynamic> = DialogueBox.readConversation(SONG.song, name, isErect);
-		if (data == null)
-			return false;
-
-		final dialogue:DialogueBox = new DialogueBox(this, data);
-		pixelDialogue = dialogue;
-		inCutscene = true;
-		camHUD.visible = false;
-		add(dialogue);
-		dialogue.finishThing = () ->
-		{
-			pixelDialogue = null;
-			remove(dialogue, true);
-			dialogue.destroy();
-			camHUD.visible = true;
-			startAndEnd();
-		};
-		dialogue.start(fadeIn);
-		return true;
 	}
 
 	function cacheCountdown():Void
@@ -1855,10 +1853,10 @@ class PlayState extends MusicBeatState
 		#if FEATURE_MOBILE_CONTROLS
 		syncGameplayTouchControls();
 		#end
-		final skipDialoguePressed:Bool = (pixelDialogue != null || psychDialogue != null) && textDialogueSkipPressed();
+		final skipDialoguePressed:Bool = (dialogueBox != null || psychDialogue != null) && textDialogueSkipPressed();
 		if (skipDialoguePressed)
 		{
-			pixelDialogue?.finishDialogue();
+			dialogueBox?.finishDialogue();
 			psychDialogue?.skipCutscene();
 		}
 		FlxG.camera.followLerp = !inCutscene && !paused && !freezeCamera ? 2.4 * cameraSpeed * playbackRate : 0;
@@ -3378,7 +3376,7 @@ class PlayState extends MusicBeatState
 	function syncGameplayTouchControls():Void
 	{
 		final show:Bool = startedCountdown && !inCutscene && videoCutscene == null && !paused && !endingSong;
-		final showPauseButton:Bool = show || pixelDialogue != null || psychDialogue != null;
+		final showPauseButton:Bool = show || dialogueBox != null || psychDialogue != null;
 		touchPad.visible = touchPad.active = showPauseButton;
 		if (gameplayTouchControlsVisible == show)
 			return;
@@ -3984,21 +3982,8 @@ class PlayState extends MusicBeatState
 
 	public function spawnHoldSplashOnNote(note:Note)
 	{
-		if (note == null)
-			return;
-
-		if (note.tail.length > 0 && !note.isSustainNote)
-		{
-			var lastSustain:Note = note.tail[note.tail.length - 1];
-			var strumNote:StrumNote = note.mustPress ? playerStrums.members[note.noteData] : opponentStrums.members[note.noteData];
-			SustainSplash.generateSustainSplash(strumNote, lastSustain.strumTime, note.mustPress);
-		}
-		else if(note.isSustainNote && note.parent != null && note.parent.tail.length > 0 && !SustainSplash.hasSplashAtData(note.noteData, note.mustPress))
-		{
-			var lastSustain:Note = note.parent.tail[note.parent.tail.length - 1];
-			var strumNote:StrumNote = note.mustPress ? playerStrums.members[note.noteData] : opponentStrums.members[note.noteData];
-			SustainSplash.generateSustainSplash(strumNote, lastSustain.strumTime, note.mustPress);
-		}
+		if (note != null)
+			SustainSplash.spawnForNote(note, note.mustPress ? playerStrums : opponentStrums);
 	}
 
 	public function spawnNoteSplashOnNote(note:Note)

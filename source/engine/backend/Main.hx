@@ -26,14 +26,14 @@ class Main extends Sprite
 		backend.CrashHandler.init();
 		backend.TaskHandler.initialize();
 
+		#if android
+		StorageUtil.requestPermissions();
+		#end
 		#if (mobile || webassembly)
 		FileSystem.setCwd(StorageUtil.getStorageDirectory());
 		#end
 
 		#if mobile
-		#if android
-		StorageUtil.requestPermissions();
-		#end
 		mobile.backend.io.Assets.init();
 		#end
 
@@ -46,15 +46,6 @@ class Main extends Sprite
 	{
 		if (hasEventListener(Event.ADDED_TO_STAGE))
 			removeEventListener(Event.ADDED_TO_STAGE, init);
-
-		#if android
-		final file:String = haxe.io.Path.addTrailingSlash(lime.system.System.applicationStorageDirectory) + "useExternal.txt";
-		if (!FileSystem.exists(file))
-		{
-			File.saveContent(file, 'false');
-			FileSystem.setCwd(StorageUtil.getStorageDirectory());
-		}
-		#end
 
 		setupGame();
 	}
@@ -139,29 +130,6 @@ class Main extends Sprite
 		});
 		#end
 
-		// shader coords fix
-		FlxG.signals.gameResized.add((w:Int, h:Int) ->
-		{
-			if (FlxG.cameras != null)
-			{
-				for (cam in FlxG.cameras.list)
-				{
-					if (cam != null && cam.filters != null)
-						resetSpriteCache(cam.flashSprite);
-				}
-			}
-
-			if (FlxG.game != null)
-				resetSpriteCache(FlxG.game);
-		});
-	}
-
-	static inline function resetSpriteCache(sprite:Sprite):Void
-	{
-		@:privateAccess
-		{
-			sprite.__cacheBitmap = null;
-			sprite.__cacheBitmapData = null;
-		}
+		FlxG.signals.gameResized.add(backend.rendering.ShadowCameraFrontEnd.onGameResize);
 	}
 }

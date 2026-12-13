@@ -1,76 +1,44 @@
 package mobile.objects;
 
 #if FEATURE_MOBILE_CONTROLS
-// I wanted to delete this but I have no idea how I coded MobileControlSelectSubState so idk how to implement IMobileControls into it... yet... - Karim Akra
+import mobile.backend.MobileData.ExtraActions;
 
-/**
- * ...
- * @author: Karim Akra
- */
+/** Preview group and shared layout selection for gameplay and the controls editor. */
 class MobileControls extends FlxTypedSpriteGroup<MobileInputManager>
 {
-	public var touchPad:TouchPad = new TouchPad('NONE', 'NONE', NONE);
-	public var hitbox:Hitbox = new Hitbox(NONE);
+	public var touchPad:TouchPad;
+	public var hitbox:Hitbox;
+
+	public static function createLayout(extra:Bool = true):IMobileControls
+	{
+		final actions:ExtraActions = extra ? (MobileData.extraActions.get(ClientPrefs.data.extraButtons) ?? NONE) : NONE;
+		final layout:IMobileControls = switch (MobileData.mode)
+		{
+			case 0: new TouchPad('RIGHT_FULL', 'NONE', actions);
+			case 1: new TouchPad('LEFT_FULL', 'NONE', actions);
+			case 2: MobileData.getTouchPadCustom(new TouchPad('RIGHT_FULL', 'NONE', actions));
+			default: new Hitbox(actions);
+		};
+		MobileData.setButtonsColors(layout.instance);
+		return layout;
+	}
 
 	public function new(?forceType:Int, ?extra:Bool = true)
 	{
 		super();
 		MobileData.forcedMode = forceType;
-		switch (MobileData.mode)
-		{
-			case 0: // RIGHT_FULL
-				initControler(0, extra);
-			case 1: // LEFT_FULL
-				initControler(1, extra);
-			case 2: // CUSTOM
-				initControler(2, extra);
-			case 3: // HITBOX
-				initControler(3, extra);
-		}
+		final layout:IMobileControls = createLayout(extra);
+		touchPad = Std.downcast(layout.instance, TouchPad);
+		hitbox = Std.downcast(layout.instance, Hitbox);
+		add(layout.instance);
 		alpha = ClientPrefs.data.controlsAlpha;
-	}
-
-	private function initControler(controlMode:Int = 0, ?extra:Bool = true):Void
-	{
-		var extraAction = MobileData.extraActions.get(ClientPrefs.data.extraButtons);
-		if (!extra)
-			extraAction = NONE;
-		switch (controlMode)
-		{
-			case 0:
-				touchPad = new TouchPad('RIGHT_FULL', 'NONE', extraAction);
-				touchPad = MobileData.setButtonsColors(touchPad);
-				add(touchPad);
-			case 1:
-				touchPad = new TouchPad('LEFT_FULL', 'NONE', extraAction);
-				touchPad = MobileData.setButtonsColors(touchPad);
-				add(touchPad);
-			case 2:
-				touchPad = MobileData.getTouchPadCustom(new TouchPad('RIGHT_FULL', 'NONE', extraAction));
-				touchPad = MobileData.setButtonsColors(touchPad);
-				add(touchPad);
-			case 3:
-				hitbox = new Hitbox(extraAction);
-				hitbox = MobileData.setButtonsColors(hitbox);
-				add(hitbox);
-		}
 	}
 
 	override public function destroy():Void
 	{
 		super.destroy();
-
-		if (touchPad != null)
-		{
-			touchPad = FlxDestroyUtil.destroy(touchPad);
-			touchPad = null;
-		}
-
-		if (hitbox != null)
-		{
-			hitbox = FlxDestroyUtil.destroy(hitbox);
-			hitbox = null;
-		}
+		touchPad = null;
+		hitbox = null;
 		MobileData.forcedMode = null;
 	}
 }

@@ -34,7 +34,6 @@ class InitState extends FlxState
 		Mods.loadTopMod();
 
 		#if FEATURE_HSCRIPT
-		backend.scripting.ScriptSignalCalls.init();
 		backend.scripting.GlobalScript.init();
 		#end
 

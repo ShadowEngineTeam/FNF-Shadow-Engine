@@ -55,7 +55,10 @@ class PreciseInput
 	static var songStamp:Float = 0;
 	static var songStampPosition:Float = Math.NaN;
 
+	#if !FLX_TOUCH
 	static final touchPointer:FlxPointer = new FlxPointer();
+	static final touchPoint:openfl.geom.Point = new openfl.geom.Point();
+	#end
 
 	public static function init():Void
 	{
@@ -70,7 +73,7 @@ class PreciseInput
 			addGamepad(gamepad);
 		Gamepad.onConnect.add(addGamepad);
 
-		// openfl sends these from inside lime's touch callbacks, already in stage coordinates
+		// OpenFL sends these from inside Lime's touch callbacks.
 		FlxG.stage.addEventListener(TouchEvent.TOUCH_BEGIN, onTouchBegin);
 		FlxG.stage.addEventListener(TouchEvent.TOUCH_END, onTouchEnd);
 	}
@@ -208,8 +211,17 @@ class PreciseInput
 
 	static function onTouchBegin(event:TouchEvent):Void
 	{
-		touchPointer.setRawPositionUnsafe(event.stageX, event.stageY);
+		#if FLX_TOUCH
+		// FlxTouchManager registers before InitState and has already converted stage coordinates.
+		final touch:Null<flixel.input.touch.FlxTouch> = FlxG.touches.getByID(event.touchPointID);
+		if (touch != null)
+			onTouchDown.dispatch(event.touchPointID, touch, eventTime(event.timestamp));
+		#else
+		touchPoint.setTo(Std.int(event.stageX), Std.int(event.stageY));
+		final local:openfl.geom.Point = FlxG.game.globalToLocal(touchPoint);
+		touchPointer.setRawPositionUnsafe(local.x, local.y);
 		onTouchDown.dispatch(event.touchPointID, touchPointer, eventTime(event.timestamp));
+		#end
 	}
 
 	static function onTouchEnd(event:TouchEvent):Void

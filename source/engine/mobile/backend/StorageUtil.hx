@@ -10,21 +10,41 @@ class StorageUtil
 		return #if mobile haxe.io.Path.addTrailingSlash(#if android getAndroidStorageDirectory() #elseif ios lime.system.System.documentsDirectory #else lime.system.System.applicationStorageDirectory #end) #elseif webassembly "/home/web_user/" #else Sys.getCwd() #end;
 
 	#if android
-	private static function getAndroidStorageDirectory():String
-	{
-		final useExternal:Bool = switch (File.getContent(haxe.io.Path.addTrailingSlash(lime.system.System.applicationStorageDirectory) + "useExternal.txt").trim().toLowerCase())
-		{
-			case "true": true;
-			default: false;
-		}
-		if (useExternal)
-			return "/sdcard/.ShadowEngine"; // yes we hardcode woo
-		else
-			return AndroidContext.getExternalFilesDir();
-	}
-	#end
+	static function storagePreferencePath():String
+		return haxe.io.Path.addTrailingSlash(lime.system.System.applicationStorageDirectory) + "useExternal.txt";
 
-	#if android
+	static function androidDirectory(external:Bool):String
+		return external ? "/sdcard/.ShadowEngine" : AndroidContext.getExternalFilesDir();
+
+	static function usesExternalStorage():Bool
+	{
+		final path:String = storagePreferencePath();
+		return sys.FileSystem.exists(path) && sys.io.File.getContent(path).trim().toLowerCase() == "true";
+	}
+
+	static function getAndroidStorageDirectory():String
+		return androidDirectory(usesExternalStorage());
+
+	public static function setExternalStorage(enabled:Bool):Void
+	{
+		final previous:String = Sys.getCwd();
+		final previousSetting:Bool = usesExternalStorage();
+		final directory:String = haxe.io.Path.addTrailingSlash(androidDirectory(enabled));
+		try
+		{
+			if (!sys.FileSystem.exists(directory))
+				sys.FileSystem.createDirectory(directory);
+			FileSystem.setCwd(directory);
+			sys.io.File.saveContent(storagePreferencePath(), Std.string(enabled));
+		}
+		catch (error:haxe.Exception)
+		{
+			FileSystem.setCwd(previous);
+			ClientPrefs.data.useExternalStorage = previousSetting;
+			CoolUtil.showPopUp('Could not switch storage to $directory\n${error.message}', 'Storage error');
+		}
+	}
+
 	public static function requestPermissions():Void
 	{
 		if (AndroidVersion.SDK_INT >= AndroidVersionCode.TIRAMISU)
@@ -47,14 +67,15 @@ class StorageUtil
 			CoolUtil.showPopUp('If you accepted the permissions you are all good!' + '\nIf you didn\'t then expect issues' + '\nPress OK to see what happens',
 				'Notice!');
 
+		final directory:String = getStorageDirectory();
 		try
 		{
-			if (!FileSystem.exists(StorageUtil.getStorageDirectory()))
-				FileSystem.createDirectory(StorageUtil.getStorageDirectory());
+			if (!sys.FileSystem.exists(directory))
+				sys.FileSystem.createDirectory(directory);
 		}
 		catch (e:Dynamic)
 		{
-			CoolUtil.showPopUp('Please create directory to\n' + StorageUtil.getStorageDirectory() + '\nPress OK to close the game', 'Error!');
+			CoolUtil.showPopUp('Please create directory to\n' + directory + '\nPress OK to close the game', 'Error!');
 			lime.system.System.exit(1);
 		}
 	}

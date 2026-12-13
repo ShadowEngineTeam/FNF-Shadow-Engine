@@ -49,6 +49,16 @@ class AssetIndex
 		return resolved;
 	}
 
+	public static function resolveLibrary(path:String):String
+	{
+		final id:String = resolve(path);
+		if (libraryPrefix(id) == 0)
+			for (library in LimeAssets.libraries.keys())
+				if (OpenFLAssets.exists('$library:$id'))
+					return '$library:$id';
+		return id;
+	}
+
 	/**
 	 * Whether `path` is a folder with assets in it, whatever its case, with or without a slash at the end.
 	 */

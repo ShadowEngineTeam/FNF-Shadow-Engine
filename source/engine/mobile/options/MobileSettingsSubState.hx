@@ -46,7 +46,7 @@ class MobileSettingsSubState extends BaseOptionsMenu
 
 		#if android
 		option = new Option('Use EXTERNAL Folder', 'If checked, the game will use the .ShadowEngine folder for the mods folder.', 'useExternalStorage', 'bool');
-		option.onChange = onChangeStorageDir;
+		option.onChange = () -> StorageUtil.setExternalStorage(ClientPrefs.data.useExternalStorage);
 		addOption(option);
 		#end
 
@@ -69,12 +69,4 @@ class MobileSettingsSubState extends BaseOptionsMenu
 
 		super();
 	}
-
-	#if android
-	private function onChangeStorageDir():Void
-	{
-		File.saveContent(haxe.io.Path.addTrailingSlash(lime.system.System.applicationStorageDirectory) + "useExternal.txt", '${ClientPrefs.data.useExternalStorage}');
-		FileSystem.setCwd(StorageUtil.getStorageDirectory());
-	}
-	#end
 }

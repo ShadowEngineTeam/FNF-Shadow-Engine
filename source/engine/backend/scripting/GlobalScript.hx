@@ -5,7 +5,6 @@ import backend.Mods;
 import backend.Paths;
 import backend.io.FileSystem;
 import flixel.FlxG;
-import flixel.FlxState;
 
 class GlobalScript
 {
@@ -23,7 +22,7 @@ class GlobalScript
 
 		initialized = true;
 		loadAll();
-		hookSignals();
+		ScriptSignalCalls.init();
 	}
 
 	static function loadAll()
@@ -95,53 +94,7 @@ class GlobalScript
 		loadAll();
 	}
 
-	static function hookSignals()
-	{
-		FlxG.signals.focusGained.add(function()
-		{
-			call("onFocusGained");
-		});
-
-		FlxG.signals.focusLost.add(function()
-		{
-			call("onFocusLost");
-		});
-
-		FlxG.signals.gameResized.add(function(w:Int, h:Int)
-		{
-			call("onGameResized", [w, h]);
-		});
-
-		FlxG.signals.postDraw.add(function()
-		{
-			call("onDrawPost");
-		});
-
-		FlxG.signals.preDraw.add(function()
-		{
-			call("onDrawPre");
-		});
-
-		FlxG.signals.preStateSwitch.add(function()
-		{
-			call("onStateSwitchPre");
-		});
-
-		FlxG.signals.postStateSwitch.add(function()
-		{
-			call("onStateSwitchPost");
-		});
-
-		FlxG.signals.preStateCreate.add(function(state:FlxState)
-		{
-			if (Std.isOfType(state, IMusicState))
-			{
-				var musicState:IMusicState = cast state;
-				musicState.callOnScripts("onStateCreatePre", [state]);
-			}
-		});
-	}
-
+	@:allow(backend.scripting.ScriptSignalCalls)
 	static function call(func:String, ?args:Array<Dynamic>)
 	{
 		if (args == null)

@@ -1,7 +1,6 @@
 package backend.io;
 
 #if USE_OPENFL_FILESYSTEM
-import lime.utils.Assets as LimeAssets;
 import openfl.Assets as OpenFLAssets;
 #end
 #if mobile
@@ -32,21 +31,6 @@ class FileSystem
 		return path;
 	}
 
-	#if USE_OPENFL_FILESYSTEM
-	static function openflcwd(path:String):String
-	{
-		// The id as it is spelled, when the path is spelled otherwise
-		final id:String = AssetIndex.resolve(path);
-
-		@:privateAccess
-		for (library in LimeAssets.libraries.keys())
-			if (OpenFLAssets.exists('$library:$id') && !id.startsWith('$library:'))
-				return '$library:$id';
-
-		return id;
-	}
-	#end
-
 	public static function exists(path:String):Bool
 	{
 		#if FEATURE_MODS
@@ -60,7 +44,7 @@ class FileSystem
 		#end
 
 		#if USE_OPENFL_FILESYSTEM
-		if (OpenFLAssets.exists(openflcwd(path)) || AssetIndex.isFolder(path))
+		if (OpenFLAssets.exists(AssetIndex.resolveLibrary(path)) || AssetIndex.isFolder(path))
 			return true;
 		#end
 
@@ -88,7 +72,7 @@ class FileSystem
 		#end
 
 		#if USE_OPENFL_FILESYSTEM
-		if (OpenFLAssets.exists(openflcwd(path)))
+		if (OpenFLAssets.exists(AssetIndex.resolveLibrary(path)))
 			return true;
 		#end
 

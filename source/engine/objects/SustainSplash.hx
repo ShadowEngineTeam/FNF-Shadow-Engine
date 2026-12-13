@@ -59,6 +59,16 @@ class SustainSplash extends FlxSprite
 			Paths.getSparrowAtlas(img);
 	}
 
+	public static function spawnForNote(note:Note, strums:FlxTypedGroup<StrumNote>):Void
+	{
+		final head:Null<Note> = note.isSustainNote ? note.parent : note;
+		if (head == null || head.tail.length == 0 || (note.isSustainNote && hasSplashAtData(note.noteData, note.mustPress)))
+			return;
+
+		final last:Note = head.tail[head.tail.length - 1];
+		generateSustainSplash(strums.members[note.noteData], last.strumTime, note.mustPress);
+	}
+
 	public static function generateSustainSplash(strumNote:StrumNote, targetStrumTime:Float, mustPress:Bool = true):SustainSplash
 	{
 		var splash:SustainSplash = SustainSplash.mainGroup.recycle(null, () -> new SustainSplash(), false, true);

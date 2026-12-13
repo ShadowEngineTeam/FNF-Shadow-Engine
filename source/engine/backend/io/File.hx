@@ -1,7 +1,6 @@
 package backend.io;
 
 #if USE_OPENFL_FILESYSTEM
-import lime.utils.Assets as LimeAssets;
 import openfl.Assets as OpenFLAssets;
 import openfl.utils.ByteArray as OpenFLByteArray;
 #end
@@ -31,23 +30,6 @@ class File
 		return path;
 	}
 
-	#if USE_OPENFL_FILESYSTEM
-	static function openflcwd(path:String):String
-	{
-		// The id as it is spelled, when the path is spelled otherwise
-		final id:String = AssetIndex.resolve(path);
-
-		#if !FEATURE_EMBED_ASSETS
-		@:privateAccess
-		for (library in LimeAssets.libraries.keys())
-			if (OpenFLAssets.exists('$library:$id') && !id.startsWith('$library:'))
-				return '$library:$id';
-		#end
-
-		return id;
-	}
-	#end
-
 	public static function getContent(path:String):Null<String>
 	{
 		#if FEATURE_MODS
@@ -68,8 +50,9 @@ class File
 		#end
 
 		#if USE_OPENFL_FILESYSTEM
-		if (OpenFLAssets.exists(openflcwd(path)))
-			return OpenFLAssets.getText(openflcwd(path));
+		final id:String = #if FEATURE_EMBED_ASSETS AssetIndex.resolve(path) #else AssetIndex.resolveLibrary(path) #end;
+		if (OpenFLAssets.exists(id))
+			return OpenFLAssets.getText(id);
 		#end
 
 		#if mobile
@@ -100,13 +83,14 @@ class File
 		#end
 
 		#if USE_OPENFL_FILESYSTEM
-		if (OpenFLAssets.exists(openflcwd(path)))
+		final id:String = #if FEATURE_EMBED_ASSETS AssetIndex.resolve(path) #else AssetIndex.resolveLibrary(path) #end;
+		if (OpenFLAssets.exists(id))
 			switch (haxe.io.Path.extension(path).toLowerCase())
 			{
 				case 'otf' | 'ttf':
-					return OpenFLByteArray.fromFile(openflcwd(path));
+					return OpenFLByteArray.fromFile(id);
 				default:
-					return OpenFLAssets.getBytes(openflcwd(path));
+					return OpenFLAssets.getBytes(id);
 			}
 		#end
 

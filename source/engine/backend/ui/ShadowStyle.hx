@@ -193,6 +193,36 @@ class ShadowStyle
 			+ (to.alphaFloat - from.alphaFloat) * t);
 	}
 
+	public static function drawMinimizeButton(minimizeBtn:FlxSprite, collapsed:Bool, hover:Bool):Void
+	{
+		final size:Int = SIZE_HEADER_BTN;
+		final bgColor:FlxColor = hover ? brighten(BG_LIGHT, 0.1) : BG_LIGHT;
+		minimizeBtn.makeGraphic(size, size, bgColor, true);
+
+		final lineColor:FlxColor = TEXT_PRIMARY;
+		final padding:Int = 4;
+
+		if (collapsed)
+		{
+			for (i in padding...(size - padding))
+			{
+				minimizeBtn.pixels.setPixel32(i, padding, lineColor);
+				minimizeBtn.pixels.setPixel32(i, size - padding - 1, lineColor);
+				minimizeBtn.pixels.setPixel32(padding, i, lineColor);
+				minimizeBtn.pixels.setPixel32(size - padding - 1, i, lineColor);
+			}
+		}
+		else
+		{
+			final lineY:Int = size - padding - 2;
+			for (i in padding...(size - padding))
+			{
+				minimizeBtn.pixels.setPixel32(i, lineY, lineColor);
+				minimizeBtn.pixels.setPixel32(i, lineY + 1, lineColor);
+			}
+		}
+	}
+
 	public static function brighten(color:FlxColor, amount:Float):FlxColor
 		return FlxColor.fromRGBFloat(Math.min(1, color.redFloat + amount), Math.min(1, color.greenFloat + amount), Math.min(1, color.blueFloat + amount), color.alphaFloat);
 }

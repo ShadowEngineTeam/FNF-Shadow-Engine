@@ -78,7 +78,7 @@ class ShadowTabMenu extends FlxSpriteGroup
 
 		minimizeBtn = new FlxSprite();
 		minimizeBtn.y = ((ShadowStyle.HEIGHT_TAB - ShadowStyle.SIZE_HEADER_BTN) / 2) - 1;
-		drawMinimizeButton(false);
+		ShadowStyle.drawMinimizeButton(minimizeBtn, collapsed, false);
 
 		updateButtonPositions();
 		calculateTabWidth();
@@ -201,36 +201,6 @@ class ShadowTabMenu extends FlxSpriteGroup
 		}
 	}
 
-	function drawMinimizeButton(hover:Bool)
-	{
-		var size:Int = ShadowStyle.SIZE_HEADER_BTN;
-		var bgColor = hover ? ShadowStyle.brighten(ShadowStyle.BG_LIGHT, 0.1) : ShadowStyle.BG_LIGHT;
-		minimizeBtn.makeGraphic(size, size, bgColor, true);
-
-		var lineColor = ShadowStyle.TEXT_PRIMARY;
-		var padding:Int = 4;
-
-		if (collapsed)
-		{
-			for (i in padding...(size - padding))
-			{
-				minimizeBtn.pixels.setPixel32(i, padding, lineColor);
-				minimizeBtn.pixels.setPixel32(i, size - padding - 1, lineColor);
-				minimizeBtn.pixels.setPixel32(padding, i, lineColor);
-				minimizeBtn.pixels.setPixel32(size - padding - 1, i, lineColor);
-			}
-		}
-		else
-		{
-			var lineY:Int = size - padding - 2;
-			for (i in padding...(size - padding))
-			{
-				minimizeBtn.pixels.setPixel32(i, lineY, lineColor);
-				minimizeBtn.pixels.setPixel32(i, lineY + 1, lineColor);
-			}
-		}
-	}
-
 	function drawPanel()
 	{
 		var panelHeight:Int = _height - ShadowStyle.HEIGHT_TAB;
@@ -322,7 +292,7 @@ class ShadowTabMenu extends FlxSpriteGroup
 			}
 		}
 
-		drawMinimizeButton(_minimizeBtnHover);
+		ShadowStyle.drawMinimizeButton(minimizeBtn, collapsed, _minimizeBtnHover);
 		return value;
 	}
 
@@ -384,7 +354,7 @@ class ShadowTabMenu extends FlxSpriteGroup
 		if (overMinimizeBtn != _minimizeBtnHover)
 		{
 			_minimizeBtnHover = overMinimizeBtn;
-			drawMinimizeButton(_minimizeBtnHover);
+			ShadowStyle.drawMinimizeButton(minimizeBtn, collapsed, _minimizeBtnHover);
 		}
 
 		var inTabBar:Bool = FlxG.mouse.overlaps(tabBar, camera) && !overMinimizeBtn;

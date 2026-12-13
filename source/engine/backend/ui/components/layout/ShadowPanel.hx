@@ -58,7 +58,7 @@ class ShadowPanel extends FlxSpriteGroup
 		add(titleText);
 
 		minimizeBtn = new FlxSprite();
-		drawMinimizeButton(false);
+		ShadowStyle.drawMinimizeButton(minimizeBtn, collapsed, false);
 		minimizeBtn.y = (ShadowStyle.HEIGHT_HEADER - ShadowStyle.SIZE_HEADER_BTN) / 2;
 		add(minimizeBtn);
 
@@ -114,36 +114,6 @@ class ShadowPanel extends FlxSpriteGroup
 		}
 	}
 
-	function drawMinimizeButton(hover:Bool)
-	{
-		var size:Int = ShadowStyle.SIZE_HEADER_BTN;
-		var bgColor = hover ? ShadowStyle.brighten(ShadowStyle.BG_LIGHT, 0.1) : ShadowStyle.BG_LIGHT;
-		minimizeBtn.makeGraphic(size, size, bgColor, true);
-
-		var lineColor = ShadowStyle.TEXT_PRIMARY;
-		var padding:Int = 4;
-
-		if (collapsed)
-		{
-			for (i in padding...(size - padding))
-			{
-				minimizeBtn.pixels.setPixel32(i, padding, lineColor);
-				minimizeBtn.pixels.setPixel32(i, size - padding - 1, lineColor);
-				minimizeBtn.pixels.setPixel32(padding, i, lineColor);
-				minimizeBtn.pixels.setPixel32(size - padding - 1, i, lineColor);
-			}
-		}
-		else
-		{
-			var lineY:Int = size - padding - 2;
-			for (i in padding...(size - padding))
-			{
-				minimizeBtn.pixels.setPixel32(i, lineY, lineColor);
-				minimizeBtn.pixels.setPixel32(i, lineY + 1, lineColor);
-			}
-		}
-	}
-
 	function drawBackground(fillColor:FlxColor, borderColor:FlxColor)
 	{
 		bg.makeGraphic(_width, _contentHeight, fillColor, true);
@@ -182,7 +152,7 @@ class ShadowPanel extends FlxSpriteGroup
 			}
 		}
 
-		drawMinimizeButton(_minimizeBtnHover);
+		ShadowStyle.drawMinimizeButton(minimizeBtn, collapsed, _minimizeBtnHover);
 		return value;
 	}
 
@@ -221,7 +191,7 @@ class ShadowPanel extends FlxSpriteGroup
 		if (overMinimizeBtn != _minimizeBtnHover)
 		{
 			_minimizeBtnHover = overMinimizeBtn;
-			drawMinimizeButton(_minimizeBtnHover);
+			ShadowStyle.drawMinimizeButton(minimizeBtn, collapsed, _minimizeBtnHover);
 		}
 
 		var headerLeft:Float = this.x;

@@ -91,6 +91,13 @@ class Conductor
 		return lastChange.stepTime + (time - lastChange.songTime) / lastChange.stepCrochet;
 	}
 
+	// Select the tempo at playback time before applying the player's timing offset.
+	public static function getPlaybackStep():Float
+	{
+		final change:BPMChangeEvent = getBPMFromSeconds(songPosition);
+		return change.stepTime + (songPosition - ClientPrefs.data.noteOffset - change.songTime) / change.stepCrochet;
+	}
+
 	public static function getStepRounded(time:Float)
 	{
 		var lastChange = getBPMFromSeconds(time);

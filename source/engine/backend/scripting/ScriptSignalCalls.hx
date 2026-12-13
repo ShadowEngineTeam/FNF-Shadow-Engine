@@ -15,61 +15,63 @@ class ScriptSignalCalls
 
 		FlxG.signals.focusGained.add(function()
 		{
-			callOnState("onFocusGained");
+			dispatch("onFocusGained");
 		});
 		FlxG.signals.focusLost.add(function()
 		{
-			callOnState("onFocusLost");
+			dispatch("onFocusLost");
 		});
 		FlxG.signals.gameResized.add(function(w:Int, h:Int)
 		{
-			callOnState("onGameResized", [w, h]);
+			dispatch("onGameResized", [w, h]);
 		});
 		FlxG.signals.postDraw.add(function()
 		{
-			callOnState("onDrawPost");
+			dispatch("onDrawPost");
 		});
 		FlxG.signals.postStateSwitch.add(function()
 		{
-			callOnState("onStateSwitchPost");
+			dispatch("onStateSwitchPost");
 		});
 		FlxG.signals.preDraw.add(function()
 		{
-			callOnState("onDrawPre");
+			dispatch("onDrawPre");
 		});
 		FlxG.signals.preStateCreate.add(function(state:flixel.FlxState)
 		{
 			if (Std.isOfType(state, IMusicState))
 			{
-				var musicState:IMusicState = cast state;
+				final musicState:IMusicState = cast state;
 				musicState.callOnScripts("onStateCreatePre", [state]);
+				GlobalScript.call("onStateCreatePre", [state]);
 			}
 		});
 		FlxG.signals.preStateSwitch.add(function()
 		{
-			callOnState("onStateSwitchPre");
+			dispatch("onStateSwitchPre");
 		});
 	}
 
-	static function callOnState(funcToCall:String, args:Array<Dynamic> = null)
+	static function dispatch(funcToCall:String, args:Array<Dynamic> = null)
 	{
 		if (args == null)
 			args = [];
 
-		var curState = FlxG.state;
+		final curState:FlxState = FlxG.state;
 		if (curState != null && (Std.isOfType(curState, MusicBeatState) || Std.isOfType(curState, MusicBeatSubstate)))
 		{
-			var musicState:IMusicState = cast(curState, IMusicState);
+			final musicState:IMusicState = cast(curState, IMusicState);
 			if (musicState != null)
 				musicState.callOnScripts(funcToCall, args);
 
-			var subState = curState.subState;
+			final subState:FlxSubState = curState.subState;
 			if (subState != null && Std.isOfType(subState, MusicBeatSubstate))
 			{
-				var musicSubState:IMusicState = cast(subState, IMusicState);
+				final musicSubState:IMusicState = cast(subState, IMusicState);
 				if (musicSubState != null)
 					musicSubState.callOnScripts(funcToCall, args);
 			}
 		}
+		GlobalScript.call(funcToCall, args);
 	}
 }

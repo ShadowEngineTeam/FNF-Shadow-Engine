@@ -223,9 +223,10 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (type == null)
 			type = curOption;
 		if (control != null)
-			control.destroy();
-		if (members.contains(control))
+		{
 			remove(control);
+			control.destroy();
+		}
 		control = new MobileControls(type, extraMode);
 		add(control);
 		control.cameras = [ui];
@@ -242,15 +243,15 @@ class MobileControlSelectSubState extends MusicBeatSubstate
 		if (curOption >= options.length)
 			curOption = 0;
 
-		switch (curOption)
+		switch (options[curOption])
 		{
-			case 0 | 1 | 3:
+			case 'Pad-Right' | 'Pad-Left' | 'Hitbox':
 				reset.visible = false;
 				changeControls();
-			case 2:
+			case 'Pad-Custom':
 				reset.visible = true;
 				changeControls();
-			case 5:
+			case 'Pad-Extra':
 				reset.visible = true;
 				changeControls(0, true);
 				control.touchPad.forEachAlive((button:TouchButton) ->

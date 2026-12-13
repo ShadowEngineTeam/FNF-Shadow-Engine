@@ -1149,21 +1149,8 @@ class EditorPlayState extends MusicBeatSubstate
 
 	public function spawnHoldSplashOnNote(note:Note)
 	{
-		if (note == null)
-			return;
-
-		if (note.tail.length > 0 && !note.isSustainNote)
-		{
-			var lastSustain:Note = note.tail[note.tail.length - 1];
-			var strumNote:StrumNote = note.mustPress ? playerStrums.members[note.noteData] : opponentStrums.members[note.noteData];
-			SustainSplash.generateSustainSplash(strumNote, lastSustain.strumTime, note.mustPress);
-		}
-		else if(note.isSustainNote && note.parent != null && note.parent.tail.length > 0 && !SustainSplash.hasSplashAtData(note.noteData, note.mustPress))
-		{
-			var lastSustain:Note = note.parent.tail[note.parent.tail.length - 1];
-			var strumNote:StrumNote = note.mustPress ? playerStrums.members[note.noteData] : opponentStrums.members[note.noteData];
-			SustainSplash.generateSustainSplash(strumNote, lastSustain.strumTime, note.mustPress);
-		}
+		if (note != null)
+			SustainSplash.spawnForNote(note, note.mustPress ? playerStrums : opponentStrums);
 	}
 
 	function spawnNoteSplashOnNote(note:Note)
