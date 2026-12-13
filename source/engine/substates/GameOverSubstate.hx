@@ -1,5 +1,6 @@
 package substates;
 
+import backend.EaseUtil;
 import objects.Character;
 import flixel.FlxObject;
 import states.StoryMenuState;
@@ -177,7 +178,7 @@ class GameOverSubstate extends MusicBeatSubstate
 		}
 
 		updateCamFollow();
-		FlxG.camera.zoom = smoothLerpPrecision(FlxG.camera.zoom, targetZoom, elapsed, 0.5);
+		FlxG.camera.zoom = EaseUtil.smoothLerpPrecision(FlxG.camera.zoom, targetZoom, elapsed, 0.5);
 
 		if (!startedDeath && boyfriend.getAnimationName().startsWith('firstDeath') && boyfriend.isAnimationFinished())
 		{
@@ -254,9 +255,6 @@ class GameOverSubstate extends MusicBeatSubstate
 
 	inline function playDeathAnim(anim:String):Void
 		boyfriend.playAnim(anim + (boyfriend.animOffsets.exists(anim + suffix) ? suffix : ''), true);
-
-	inline function smoothLerpPrecision(base:Float, target:Float, deltaTime:Float, duration:Float, precision:Float = 1 / 100):Float
-		return deltaTime == 0 || base == target ? 0 : FlxMath.lerp(target, base, Math.pow(precision, deltaTime / duration));
 
 	function releaseBoyfriend():Void
 	{

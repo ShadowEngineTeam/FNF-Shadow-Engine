@@ -63,20 +63,7 @@ class PauseSubState extends MusicBeatSubstate
 
 		difficultyChoices.push('BACK');
 
-		pauseMusic = new FlxSound();
-		try
-		{
-			final pauseSong:Null<String> = getPauseSong();
-			if (pauseSong != null)
-				pauseMusic.loadAudio(Paths.music(pauseSong), false, true, true);
-		}
-		catch (e:Dynamic)
-		{
-			trace('Failed to load Pause Song: $e');
-		}
-		pauseMusic.volume = 0;
-		pauseMusic.play(false, FlxG.random.int(0, Std.int(pauseMusic.length / 2)));
-
+		pauseMusic = createPauseMusic();
 		FlxG.sound.list.add(pauseMusic);
 
 		var bg:FlxSprite = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
@@ -215,11 +202,31 @@ class PauseSubState extends MusicBeatSubstate
 		}));
 	}
 
+	public static function createPauseMusic():FlxSound
+	{
+		final sound:FlxSound = new FlxSound();
+		try
+		{
+			final pauseSong:Null<String> = getPauseSong();
+			if (pauseSong != null)
+			{
+				sound.loadAudio(Paths.music(pauseSong), false, true);
+				sound.volume = 0;
+				sound.play(false, FlxG.random.int(0, Std.int(sound.length / 2)));
+			}
+		}
+		catch (e:Dynamic)
+		{
+			trace('Failed to load Pause Song: $e');
+		}
+		return sound;
+	}
+
 	static function getPauseSong():Null<String>
 	{
 		var formattedSongName:String = (songName != null ? Paths.formatToSongPath(songName) : '');
 		var formattedPauseMusic:String = Paths.formatToSongPath(ClientPrefs.data.pauseMusic);
-		if (formattedSongName == 'none' || (formattedSongName != 'none' && formattedPauseMusic == 'none'))
+		if (formattedSongName == 'none' || formattedPauseMusic == 'none')
 			return null;
 
 		var pauseSong:String = (formattedSongName != '') ? formattedSongName : formattedPauseMusic;

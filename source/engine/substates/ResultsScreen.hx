@@ -47,17 +47,8 @@ class ResultsScreen extends MusicBeatSubstate
 		background.scrollFactor.set();
 		add(background);
 
-		music = new FlxSound();
-		if (PauseSubState.songName != null)
-		{
-			music.loadAudio(Paths.music(PauseSubState.songName), false, true, true);
-		}
-		else if (PauseSubState.songName != 'None')
-		{
-			music.loadAudio(Paths.music(Paths.formatToSongPath(ClientPrefs.data.pauseMusic)), false, true, true);
-		}
-		music.volume = 0;
-		music.play(false, FlxG.random.int(0, Std.int(music.length / 2)));
+		music = PauseSubState.createPauseMusic();
+		FlxG.sound.list.add(music);
 
 		background.alpha = 0;
 
@@ -113,32 +104,19 @@ class ResultsScreen extends MusicBeatSubstate
 
 		add(graphSprite);
 
-		var sicks = truncateFloat(PlayState.instance.totalSick / PlayState.instance.totalGood, 1);
-		var goods = truncateFloat(PlayState.instance.totalGood / PlayState.instance.totalBad, 1);
-
-		if (sicks == Math.POSITIVE_INFINITY || sicks == Math.NaN)
-			sicks = 0;
-		if (goods == Math.POSITIVE_INFINITY || goods == Math.NaN)
-			goods = 0;
-
-		var mean:Float = 0;
-
+		final playbackRate:Float = PlayState.instance.playbackRate;
 		for (i in 0...PlayState.instance.songSaveNotes.length)
 		{
-			var obj = PlayState.instance.songSaveNotes[i];
-			var obj2 = PlayState.instance.songJudges[i];
-			var obj3 = obj[0];
-			var diff = obj[3];
-			var judge = obj2;
-			if (diff != (166 * Math.floor((ClientPrefs.data.safeFrames / 60) * 1000) / 166))
-				mean += diff;
-			if (obj[1] != -1)
-				graph.addToHistory(diff / PlayState.instance.playbackRate, judge, obj3 / PlayState.instance.playbackRate);
+			final entry:Dynamic = PlayState.instance.songSaveNotes[i];
+			if (entry[1] != -1)
+			{
+				final offset:Float = entry.length > 4 ? entry[4] : entry[3];
+				graph.addToHistory(offset / playbackRate, PlayState.instance.songJudges[i], entry[0]);
+			}
 		}
 
 		graph.update();
-
-		mean = truncateFloat(mean / PlayState.instance.totalNotesHit, 2);
+		final mean:Float = truncateFloat(graph.average(), 2);
 
 		settingsText = new FlxText(20, FlxG.height + 50, 0,
 			'Mean: ${mean}ms (SICK:${ClientPrefs.data.sickWindow}ms,GOOD:${ClientPrefs.data.goodWindow}ms,BAD:${ClientPrefs.data.badWindow}ms)');
@@ -175,7 +153,15 @@ class ResultsScreen extends MusicBeatSubstate
 		super.create();
 	}
 
-	var frames = 0;
+	override function destroy():Void
+	{
+		if (music != null)
+		{
+			FlxG.sound.list.remove(music);
+			music.destroy();
+		}
+		super.destroy();
+	}
 
 	override function update(elapsed:Float)
 	{
@@ -204,10 +190,10 @@ class ResultsScreen extends MusicBeatSubstate
 
 	public static function truncateFloat(number:Float, precision:Int):Float
 	{
-		var num = number;
-		num = num * Math.pow(10, precision);
-		num = Math.round(num) / Math.pow(10, precision);
-		return num;
+		if (precision >= 0)
+			return FlxMath.roundDecimal(number, precision);
+		final factor:Float = Math.pow(10, precision);
+		return Math.round(number * factor) / factor;
 	}
 }
 
@@ -478,9 +464,16 @@ class HitGraph extends Sprite
 	public function average():Float
 	{
 		var sum:Float = 0;
-		for (value in history)
-			sum += value;
-		return sum / history.length;
+		var hits:Int = 0;
+		for (entry in history)
+		{
+			// Misses use a placeholder offset for plotting.
+			if (entry[1] == "miss")
+				continue;
+			sum += Math.abs(entry[0]);
+			hits++;
+		}
+		return hits == 0 ? 0.0 : sum / hits;
 	}
 
 	public function destroy():Void

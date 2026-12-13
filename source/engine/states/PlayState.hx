@@ -157,6 +157,7 @@ class PlayState extends MusicBeatState
 	public var eventNotes:Array<EventNote> = [];
 
 	public var camFollow:FlxObject;
+	final cameraMidpoint:FlxPoint = new FlxPoint();
 
 	private static var prevCamFollow:FlxObject;
 
@@ -545,8 +546,9 @@ class PlayState extends MusicBeatState
 		final camPos:FlxPoint = FlxPoint.get(girlfriendCameraOffset[0], girlfriendCameraOffset[1]);
 		if (gf != null)
 		{
-			camPos.x += gf.getGraphicMidpoint().x + gf.cameraPosition[0];
-			camPos.y += gf.getGraphicMidpoint().y + gf.cameraPosition[1];
+			gf.getGraphicMidpoint(cameraMidpoint);
+			camPos.x += cameraMidpoint.x + gf.cameraPosition[0];
+			camPos.y += cameraMidpoint.y + gf.cameraPosition[1];
 		}
 
 		if (dad.curCharacter.startsWith('gf'))
@@ -1310,20 +1312,26 @@ class PlayState extends MusicBeatState
 		scoreTxtTween = FlxTween.tween(scoreTxt.scale, {x: 1, y: 1}, 0.2);
 	}
 
+	function pauseSongAudio():Void
+	{
+		FlxG.sound.music?.pause();
+		vocals?.pause();
+		opponentVocals?.pause();
+	}
+
 	public function setSongTime(time:Float):Void
 	{
 		final musicTime:Float = Math.max(0, time - Conductor.offset);
 
-		FlxG.sound.music.pause();
-		vocals.pause();
-		opponentVocals?.pause();
-
+		pauseSongAudio();
 		FlxG.sound.music.time = musicTime;
 		FlxG.sound.music.pitch = playbackRate;
-		FlxG.sound.music.play();
-
-		playVocals(vocals, musicTime - vocalsOffset, playbackRate);
-		playVocals(opponentVocals, musicTime - opponentVocalsOffset, playbackRate);
+		if (!paused)
+		{
+			FlxG.sound.music.play();
+			playVocals(vocals, musicTime - vocalsOffset, playbackRate);
+			playVocals(opponentVocals, musicTime - opponentVocalsOffset, playbackRate);
+		}
 
 		Conductor.songPosition = musicTime + Conductor.offset;
 		PreciseInput.stampSong();
@@ -1388,14 +1396,6 @@ class PlayState extends MusicBeatState
 
 		setSongTime(startOnTime > 0 ? startOnTime - 500 : Conductor.offset);
 		startOnTime = 0;
-
-		if (paused)
-		{
-			FlxG.sound.music.pause();
-
-			vocals.pause();
-			opponentVocals?.pause();
-		}
 
 		// Song duration in a float, useful for the time left feature
 		songLength = FlxG.sound.music.length + Conductor.offset;
@@ -1746,12 +1746,7 @@ class PlayState extends MusicBeatState
 
 		if (paused)
 		{
-			if (FlxG.sound.music != null)
-			{
-				FlxG.sound.music.pause();
-				vocals.pause();
-				opponentVocals?.pause();
-			}
+			pauseSongAudio();
 
 			FlxTimer.globalManager.forEach((tmr:FlxTimer) -> if (!tmr.finished) tmr.active = false);
 			FlxTween.globalManager.forEach((twn:FlxTween) -> if (!twn.finished) twn.active = false);
@@ -1806,14 +1801,19 @@ class PlayState extends MusicBeatState
 
 	override public function onFocusLost():Void
 	{
+		#if FEATURE_MULTITHREADING
+		shutdownThread = true;
+		#end
+
+		// Flixel records playing sounds for automatic resume after this callback.
+		if (FlxG.autoPause)
+			pauseForBackground();
+
 		#if FEATURE_DISCORD_RPC
 		if (health > 0 && !paused && FlxG.autoPause && autoUpdateRPC)
 			DiscordClient.changePresence(detailsPausedText, discordSongText(), iconP2.getCharacter());
 		#end
 
-		#if FEATURE_MULTITHREADING
-		shutdownThread = true;
-		#end
 		super.onFocusLost();
 	}
 
@@ -1917,7 +1917,7 @@ class PlayState extends MusicBeatState
 
 		if (startingSong)
 		{
-			if (startedCountdown && Conductor.songPosition >= Conductor.offset)
+			if (!paused && startedCountdown && Conductor.songPosition >= Conductor.offset)
 				startSong();
 			else if (!startedCountdown)
 				Conductor.songPosition = -Conductor.crochet * 5;
@@ -1958,8 +1958,9 @@ class PlayState extends MusicBeatState
 
 		if (!inCutscene && !paused && !freezeCamera)
 		{
-			FlxG.camera.zoom = zoomTween != null ? defaultCamZoom : FlxMath.lerp(defaultCamZoom, FlxG.camera.zoom, Math.exp(-elapsed * 3.125 * camZoomingDecay * playbackRate));
-			camHUD.zoom = FlxMath.lerp(1, camHUD.zoom, Math.exp(-elapsed * 3.125 * camZoomingDecay * playbackRate));
+			final zoomDecay:Float = Math.exp(-elapsed * 3.125 * camZoomingDecay * playbackRate);
+			FlxG.camera.zoom = zoomTween != null ? defaultCamZoom : FlxMath.lerp(defaultCamZoom, FlxG.camera.zoom, zoomDecay);
+			camHUD.zoom = FlxMath.lerp(1, camHUD.zoom, zoomDecay);
 		}
 
 		if (!ClientPrefs.data.noReset && Funkin.controls.RESET && canReset && !inCutscene && startedCountdown && !endingSong)
@@ -2130,12 +2131,13 @@ class PlayState extends MusicBeatState
 	// Health icon updaters
 	public dynamic function updateIconsScale(elapsed:Float)
 	{
-		var mult:Float = FlxMath.lerp(1, iconP1.scale.x, Math.exp(-elapsed * 9 * playbackRate));
-		iconP1.scale.set(mult, mult);
+		final iconDecay:Float = Math.exp(-elapsed * 9 * playbackRate);
+		final p1Scale:Float = FlxMath.lerp(1, iconP1.scale.x, iconDecay);
+		iconP1.scale.set(p1Scale, p1Scale);
 		iconP1.updateHitbox();
 
-		var mult:Float = FlxMath.lerp(1, iconP2.scale.x, Math.exp(-elapsed * 9 * playbackRate));
-		iconP2.scale.set(mult, mult);
+		final p2Scale:Float = FlxMath.lerp(1, iconP2.scale.x, iconDecay);
+		iconP2.scale.set(p2Scale, p2Scale);
 		iconP2.updateHitbox();
 	}
 
@@ -2221,13 +2223,6 @@ class PlayState extends MusicBeatState
 		persistentUpdate = false;
 		persistentDraw = true;
 		paused = true;
-
-		if (FlxG.sound.music != null)
-		{
-			FlxG.sound.music.pause();
-			vocals.pause();
-			opponentVocals?.pause();
-		}
 
 		if (!cpuControlled)
 		{
@@ -2670,27 +2665,31 @@ class PlayState extends MusicBeatState
 					trace("INVALID FLOATIES");
 					return;
 				}
-				isCameraOnForcedPos = true;
-
 				var targetX:Float = floaties[0];
 				var targetY:Float = floaties[1];
 				var duration:Float = floaties[2] * (Conductor.stepCrochet / 1000);
 				switch (value1.toString().toLowerCase())
 				{
 					case "bf" | "0": {
-						targetX += boyfriend.getMidpoint().x - 100 - boyfriend.cameraPosition[0] + boyfriendCameraOffset[0];
-						targetY += boyfriend.getMidpoint().y - 100 + boyfriend.cameraPosition[1] + boyfriendCameraOffset[1];
+						boyfriend.getMidpoint(cameraMidpoint);
+						targetX += cameraMidpoint.x - 100 - boyfriend.cameraPosition[0] + boyfriendCameraOffset[0];
+						targetY += cameraMidpoint.y - 100 + boyfriend.cameraPosition[1] + boyfriendCameraOffset[1];
 					}
 					case "dad" | "1": {
-						targetX += dad.getMidpoint().x + 150 + dad.cameraPosition[0] + opponentCameraOffset[0];
-						targetY += dad.getMidpoint().y - 100 + dad.cameraPosition[1] + opponentCameraOffset[1];
+						dad.getMidpoint(cameraMidpoint);
+						targetX += cameraMidpoint.x + 150 + dad.cameraPosition[0] + opponentCameraOffset[0];
+						targetY += cameraMidpoint.y - 100 + dad.cameraPosition[1] + opponentCameraOffset[1];
 					}
 					case "gf" | "2": {
-						targetX += gf.getMidpoint().x + gf.cameraPosition[0] - girlfriendCameraOffset[0];
-						targetY += gf.getMidpoint().y + gf.cameraPosition[1] - girlfriendCameraOffset[1];
+						if (gf == null)
+							return;
+						gf.getMidpoint(cameraMidpoint);
+						targetX += cameraMidpoint.x + gf.cameraPosition[0] - girlfriendCameraOffset[0];
+						targetY += cameraMidpoint.y + gf.cameraPosition[1] - girlfriendCameraOffset[1];
 					}
 				}
 
+				isCameraOnForcedPos = true;
 				camTween?.cancel();
 				camTween = null;
 
@@ -2797,7 +2796,8 @@ class PlayState extends MusicBeatState
 
 		if (gf != null && SONG.notes[sec].gfSection)
 		{
-			camFollow.setPosition(gf.getMidpoint().x, gf.getMidpoint().y);
+			gf.getMidpoint(cameraMidpoint);
+			camFollow.setPosition(cameraMidpoint.x, cameraMidpoint.y);
 			camFollow.x += gf.cameraPosition[0] + girlfriendCameraOffset[0];
 			camFollow.y += gf.cameraPosition[1] + girlfriendCameraOffset[1];
 			callOnScripts('onMoveCamera', ['gf']);
@@ -2815,13 +2815,15 @@ class PlayState extends MusicBeatState
 	{
 		if (isDad)
 		{
-			camFollow.setPosition(dad.getMidpoint().x + 150, dad.getMidpoint().y - 100);
+			dad.getMidpoint(cameraMidpoint);
+			camFollow.setPosition(cameraMidpoint.x + 150, cameraMidpoint.y - 100);
 			camFollow.x += dad.cameraPosition[0] + opponentCameraOffset[0];
 			camFollow.y += dad.cameraPosition[1] + opponentCameraOffset[1];
 		}
 		else
 		{
-			camFollow.setPosition(boyfriend.getMidpoint().x - 100, boyfriend.getMidpoint().y - 100);
+			boyfriend.getMidpoint(cameraMidpoint);
+			camFollow.setPosition(cameraMidpoint.x - 100, cameraMidpoint.y - 100);
 			camFollow.x -= boyfriend.cameraPosition[0] - boyfriendCameraOffset[0];
 			camFollow.y += boyfriend.cameraPosition[1] + boyfriendCameraOffset[1];
 		}
@@ -3911,13 +3913,11 @@ class PlayState extends MusicBeatState
 		else
 			vocals.volume = 1;
 
-		var noteDiff:Float = Math.abs(note.strumTime - Conductor.songPosition + ClientPrefs.data.ratingOffset);
-		var array = [note.strumTime, note.sustainLength, note.noteData, noteDiff];
-		if (note.isSustainNote)
-			array[1] = -1;
-
 		if (!note.isSustainNote)
 		{
+			final offset:Float = note.strumTime - Conductor.songPosition + ClientPrefs.data.ratingOffset;
+			// Keep the absolute error at index 3 for scripts. The graph also needs the direction.
+			final entry:Array<Float> = [note.strumTime, note.sustainLength, note.noteData, Math.abs(offset), offset];
 			++combo;
 			if (maxCombo < combo)
 				++maxCombo;
@@ -3930,7 +3930,7 @@ class PlayState extends MusicBeatState
 
 			// Record only this lane's input event.
 			flushAna(note.noteData);
-			songSaveNotes.push(array);
+			songSaveNotes.push(entry);
 			songJudges.push(note.rating);
 		}
 		var gainHealth:Bool = true; // prevent health gain, *if* sustains are treated as a singular note
@@ -4055,7 +4055,7 @@ class PlayState extends MusicBeatState
 		if (!cpuControlled)
 			tryNoteVibration(true);
 
-		if (SONG.needsVoices && FlxG.sound.music.time >= -ClientPrefs.data.noteOffset)
+		if (!paused && !startingSong && SONG.needsVoices && FlxG.sound.music.time >= -ClientPrefs.data.noteOffset)
 		{
 			final timeSub:Float = Conductor.songPosition - Conductor.offset;
 			#if mobile
@@ -4418,11 +4418,17 @@ class PlayState extends MusicBeatState
 
 	public function runSongSyncThread()
 	{
+		if (paused || startingSong || endingSong || shutdownThread)
+			return;
+
 		if (syncMutex == null)
 			syncMutex = new Mutex();
 
 		// a thread that hasn't noticed the shutdown yet just keeps going, so only one ever runs
 		syncMutex.acquire();
+		// A focus change or a pause is not a frozen gameplay frame.
+		gameFroze = false;
+		requiresSyncing = false;
 		final alreadyRunning:Bool = syncThreadRunning;
 		syncThreadRunning = true;
 		syncMutex.release();
@@ -4458,7 +4464,7 @@ class PlayState extends MusicBeatState
 						Sys.sleep(0.25);
 
 						syncMutex.acquire();
-						if (gameFroze && !shutdownThread)
+						if (gameFroze && !paused && !endingSong && !shutdownThread)
 						{
 							lastCorrectSongPos = Conductor.songPosition;
 							requiresSyncing = true;

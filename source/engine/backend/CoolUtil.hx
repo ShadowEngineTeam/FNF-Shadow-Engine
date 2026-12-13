@@ -209,37 +209,23 @@ class CoolUtil
 
 	private static var sizeLabels:Array<String> = ["B", "KB", "MB", "GB", "TB"];
 
-	public static inline function addZeros(str:String, num:Int)
-	{
-		while (str.length < num)
-			str = '0${str}';
-		return str;
-	}
+	public static inline function addZeros(str:String, num:Int):String
+		return StringTools.lpad(str, '0', num);
 
 	public static inline function getFPSRatio(ratio:Float, ?delta:Float):Float
-		return 1.0 - Math.pow(1.0 - ratio, (delta == null ? FlxG.elapsed : delta) * 60);
+		return FlxMath.getElapsedLerp(ratio, delta ?? FlxG.elapsed);
 
 	public static inline function fpsLerp(v1:Float, v2:Float, ratio:Float):Float
 		return FlxMath.lerp(v1, v2, getFPSRatio(ratio));
 
 	public static function getSizeString(size:Float):String
-	{
-		var rSize:Float = size;
-		var label:Int = 0;
-		var len = sizeLabels.length;
-		while (rSize >= 1024 && label < len - 1)
-		{
-			label++;
-			rSize /= 1024;
-		}
-		return Std.int(rSize) + ((label <= 1) ? "" : "." + addZeros(Std.string(Std.int((rSize % 1) * 100)), 2)) + sizeLabels[label];
-	}
+		return getSizeString64(size);
 
 	public static function getSizeString64(size:cpp.Float64):String
 	{
 		var rSize:cpp.Float64 = size;
 		var label:Int = 0;
-		var len = sizeLabels.length;
+		final len:Int = sizeLabels.length;
 		while (rSize >= 1024 && label < len - 1)
 		{
 			label++;
@@ -249,14 +235,7 @@ class CoolUtil
 	}
 
 	public static function easeInOutCirc(x:Float):Float
-	{
-		if (x <= 0.0)
-			return 0.0;
-		if (x >= 1.0)
-			return 1.0;
-		var result:Float = (x < 0.5) ? (1 - Math.sqrt(1 - 4 * x * x)) / 2 : (Math.sqrt(1 - 4 * (1 - x) * (1 - x)) + 1) / 2;
-		return (result == Math.NaN) ? 1.0 : result;
-	}
+		return Math.isNaN(x) ? 1.0 : FlxEase.circInOut(FlxMath.bound(x, 0, 1));
 
 	public static function easeInBack(x:Float, ?c:Float = 1.70158):Float
 	{
@@ -264,6 +243,8 @@ class CoolUtil
 			return 0.0;
 		if (x >= 1.0)
 			return 1.0;
+		if (c == 1.70158)
+			return FlxEase.backIn(x);
 		return (1 + c) * x * x * x - c * x * x;
 	}
 
@@ -273,6 +254,8 @@ class CoolUtil
 			return 0.0;
 		if (x >= 1.0)
 			return 1.0;
+		if (c == 1.70158)
+			return FlxEase.backOut(x);
 		return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2);
 	}
 

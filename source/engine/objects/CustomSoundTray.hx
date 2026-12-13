@@ -1,5 +1,6 @@
 package objects;
 
+import backend.EaseUtil;
 import flixel.system.ui.FlxSoundTray;
 import flixel.system.FlxAssets.FlxSoundAsset;
 import openfl.display.Bitmap;
@@ -135,8 +136,8 @@ class CustomSoundTray extends FlxSoundTray
 			_wasMuted = isMuted;
 		}
 
-		y = smoothLerpPrecision(y, lerpYPos, elapsed, 0.768);
-		alpha = smoothLerpPrecision(alpha, alphaTarget, elapsed, 0.307);
+		y = EaseUtil.smoothLerpPrecision(y, lerpYPos, elapsed, 0.768);
+		alpha = EaseUtil.smoothLerpPrecision(alpha, alphaTarget, elapsed, 0.307);
 		screenCenter();
 	}
 
@@ -207,23 +208,5 @@ class CustomSoundTray extends FlxSoundTray
 			FlxG.save.flush();
 		}
 		#end
-	}
-
-	static function smoothLerpPrecision(base:Float, target:Float, deltaTime:Float, duration:Float, precision:Float = 1 / 100):Float
-	{
-		function lerp(base:Float, target:Float, alpha:Float):Float
-		{
-			if (alpha == 0)
-				return base;
-			if (alpha == 1)
-				return target;
-			return base + alpha * (target - base);
-		}
-
-		if (deltaTime == 0)
-			return base;
-		if (base == target)
-			return target;
-		return lerp(target, base, Math.pow(precision, deltaTime / duration));
 	}
 }

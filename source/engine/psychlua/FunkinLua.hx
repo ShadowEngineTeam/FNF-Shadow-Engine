@@ -939,94 +939,52 @@ class FunkinLua
 		{
 			LuaUtils.cameraFromString(camera).fade(CoolUtil.colorFromString(color), duration, false, null, forced);
 		});
+		final positionPoint:FlxPoint = new FlxPoint();
+		function getPositionSprite(variable:String):Null<FlxSprite>
+		{
+			return LuaUtils.getPropertyLoop(variable.split('.'), true, false);
+		}
+
 		set("getMouseX", function(camera:String)
 		{
-			var cam:FlxCamera = LuaUtils.cameraFromString(camera);
-			return FlxG.mouse.getViewPosition(cam).x;
+			return FlxG.mouse.getViewPosition(camera == null ? null : LuaUtils.cameraFromString(camera), positionPoint).x;
 		});
 		set("getMouseY", function(camera:String)
 		{
-			var cam:FlxCamera = LuaUtils.cameraFromString(camera);
-			return FlxG.mouse.getViewPosition(cam).y;
+			return FlxG.mouse.getViewPosition(camera == null ? null : LuaUtils.cameraFromString(camera), positionPoint).y;
 		});
 
 		set("getMidpointX", function(variable:String)
 		{
-			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
-			if (split.length > 1)
-			{
-				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
-			}
-			if (obj != null)
-				return obj.getMidpoint().x;
-
-			return 0;
+			final obj:Null<FlxSprite> = getPositionSprite(variable);
+			return obj == null ? 0.0 : obj.getMidpoint(positionPoint).x;
 		});
 		set("getMidpointY", function(variable:String)
 		{
-			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
-			if (split.length > 1)
-			{
-				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
-			}
-			if (obj != null)
-				return obj.getMidpoint().y;
-
-			return 0;
+			final obj:Null<FlxSprite> = getPositionSprite(variable);
+			return obj == null ? 0.0 : obj.getMidpoint(positionPoint).y;
 		});
+
 		set("getGraphicMidpointX", function(variable:String)
 		{
-			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
-			if (split.length > 1)
-			{
-				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
-			}
-			if (obj != null)
-				return obj.getGraphicMidpoint().x;
-
-			return 0;
+			final obj:Null<FlxSprite> = getPositionSprite(variable);
+			return obj == null ? 0.0 : obj.getGraphicMidpoint(positionPoint).x;
 		});
 		set("getGraphicMidpointY", function(variable:String)
 		{
-			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
-			if (split.length > 1)
-			{
-				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
-			}
-			if (obj != null)
-				return obj.getGraphicMidpoint().y;
-
-			return 0;
+			final obj:Null<FlxSprite> = getPositionSprite(variable);
+			return obj == null ? 0.0 : obj.getGraphicMidpoint(positionPoint).y;
 		});
+
 		set("getScreenPositionX", function(variable:String, ?camera:String)
 		{
-			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
-			if (split.length > 1)
-			{
-				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
-			}
-			if (obj != null)
-				return obj.getScreenPosition().x;
-
-			return 0;
+			final obj:Null<FlxSprite> = getPositionSprite(variable);
+			return obj == null ? 0.0 : obj.getScreenPosition(positionPoint, camera == null ? null : LuaUtils.cameraFromString(camera)).x;
 		});
 		set("getScreenPositionY", function(variable:String, ?camera:String)
 		{
-			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
-			if (split.length > 1)
-			{
-				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
-			}
-			if (obj != null)
-				return obj.getScreenPosition().y;
-
-			return 0;
+			final obj:Null<FlxSprite> = getPositionSprite(variable);
+			return obj == null ? 0.0 : obj.getScreenPosition(positionPoint, camera == null ? null : LuaUtils.cameraFromString(camera)).y;
 		});
 
 		// mod settings

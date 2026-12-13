@@ -686,15 +686,17 @@ class LuaUtils
 	{
 		if (FunkinLua.getCurrentMusicState().modchartCameras.exists(cam))
 			return FunkinLua.getCurrentMusicState().modchartCameras.get(cam);
-		else
-			return switch (cam.toLowerCase())
-			{
-				case 'camhud' | 'hud':
-					PlayState.instance.camHUD;
-				case 'camother' | 'other':
-					PlayState.instance.camOther;
-				default:
-					PlayState.instance.camGame;
-			}
+		if (PlayState.instance == null)
+			return FlxG.camera;
+
+		return switch (cam.toLowerCase())
+		{
+			case 'camhud' | 'hud':
+				PlayState.instance.camHUD;
+			case 'camother' | 'other':
+				PlayState.instance.camOther;
+			default:
+				PlayState.instance.camGame;
+		}
 	}
 }

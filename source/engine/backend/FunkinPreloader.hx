@@ -524,10 +524,11 @@ class FunkinPreloader extends FlxBasePreloader
 
 	function renderLogoFadeOut(elapsed:Float):Float
 	{
-		var elapsedFinished = elapsed - completeTime;
-		logo.alpha = 1.0 - CoolUtil.easeInOutCirc(elapsedFinished / LOGO_FADE_TIME);
-		logo.scaleX = (1.0 - CoolUtil.easeInBack(elapsedFinished / LOGO_FADE_TIME)) * ratio;
-		logo.scaleY = (1.0 - CoolUtil.easeInBack(elapsedFinished / LOGO_FADE_TIME)) * ratio;
+		final elapsedFinished:Float = elapsed - completeTime;
+		final progress:Float = elapsedFinished / LOGO_FADE_TIME;
+		logo.alpha = 1.0 - CoolUtil.easeInOutCirc(progress);
+		logo.scaleX = (1.0 - CoolUtil.easeInBack(progress)) * ratio;
+		logo.scaleY = logo.scaleX;
 		logo.x = (this._width - logo.width) / 2;
 		logo.y = (this._height - logo.height) / 2;
 
@@ -548,9 +549,10 @@ class FunkinPreloader extends FlxBasePreloader
 
 	function renderLogoFadeIn(elapsed:Float):Void
 	{
-		logo.alpha = CoolUtil.easeInOutCirc(elapsed / LOGO_FADE_TIME);
-		logo.scaleX = CoolUtil.easeOutBack(elapsed / LOGO_FADE_TIME) * ratio;
-		logo.scaleY = CoolUtil.easeOutBack(elapsed / LOGO_FADE_TIME) * ratio;
+		final progress:Float = elapsed / LOGO_FADE_TIME;
+		logo.alpha = CoolUtil.easeInOutCirc(progress);
+		logo.scaleX = CoolUtil.easeOutBack(progress) * ratio;
+		logo.scaleY = logo.scaleX;
 		logo.x = (this._width - logo.width) / 2;
 		logo.y = (this._height - logo.height) / 2;
 	}

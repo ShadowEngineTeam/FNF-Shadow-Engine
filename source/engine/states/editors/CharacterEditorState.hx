@@ -1419,25 +1419,16 @@ class CharacterEditorState extends MusicBeatState
 
 	inline function updatePointerPos(?snap:Bool = true)
 	{
-		var offX:Float = 0;
-		var offY:Float = 0;
-		if (!character.isPlayer)
-		{
-			offX = character.getMidpoint().x + 150 + character.cameraPosition[0];
-			offY = character.getMidpoint().y - 100 + character.cameraPosition[1];
-		}
-		else
-		{
-			offX = character.getMidpoint().x - 100 - character.cameraPosition[0];
-			offY = character.getMidpoint().y - 100 + character.cameraPosition[1];
-		}
-		cameraFollowPointer.setPosition(offX, offY);
+		final midpoint:FlxPoint = character.getMidpoint();
+		final offsetX:Float = character.isPlayer ? -100 - character.cameraPosition[0] : 150 + character.cameraPosition[0];
+		cameraFollowPointer.setPosition(midpoint.x + offsetX, midpoint.y - 100 + character.cameraPosition[1]);
 
 		if (snap)
 		{
-			FlxG.camera.scroll.x = cameraFollowPointer.getMidpoint().x - FlxG.width / 2;
-			FlxG.camera.scroll.y = cameraFollowPointer.getMidpoint().y - FlxG.height / 2;
+			cameraFollowPointer.getMidpoint(midpoint);
+			FlxG.camera.scroll.set(midpoint.x - FlxG.width / 2, midpoint.y - FlxG.height / 2);
 		}
+		midpoint.put();
 	}
 
 	inline function updateHealthBar()
