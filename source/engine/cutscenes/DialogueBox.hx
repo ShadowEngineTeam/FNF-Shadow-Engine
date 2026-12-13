@@ -4,7 +4,6 @@ import backend.EaseUtil;
 import effects.RetroCameraFade;
 import flixel.addons.display.FlxBackdrop;
 import flixel.addons.text.FlxTypeText;
-import flixel.text.FlxTextBorderStyle;
 import objects.Character;
 
 private typedef PixelDialogueLine =
