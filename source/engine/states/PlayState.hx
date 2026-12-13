@@ -3146,7 +3146,7 @@ class PlayState extends MusicBeatState
 
 	public var strumsBlocked:Array<Bool> = [];
 
-	// Note vibrations: 1 = hit, 2 = holding a sustain.
+	// A pending hit (1) lasts one pulse. A sustain (2) lasts until release or its final segment.
 	var noteVibrationStatus:Array<Int> = [];
 
 	private function onKeyPress(eventKey:FlxKey, time:Float):Void
@@ -3302,7 +3302,7 @@ class PlayState extends MusicBeatState
 
 	private function keyReleased(key:Int)
 	{
-		if (key >= 0 && key < noteVibrationStatus.length)
+		if (key >= 0 && key < noteVibrationStatus.length && noteVibrationStatus[key] == 2)
 			noteVibrationStatus[key] = 0;
 
 		if (cpuControlled || !startedCountdown || paused || key < 0 || key >= playerStrums.length)
@@ -3323,15 +3323,21 @@ class PlayState extends MusicBeatState
 	}
 
 	/**
-	 * Vibrates while hit notes are held, stronger the more lanes are hit at once.
+	 * Combine simultaneous hits into one pulse, with stronger feedback for chords.
 	 * @param holds Checks lanes holding a sustain instead, once per step.
 	 */
 	function tryNoteVibration(holds:Bool = false):Void
 	{
 		var amplitude:Float = 0;
-		for (status in noteVibrationStatus)
-			if (status == (holds ? 2 : 1))
-				amplitude += holds ? 0.1 : 0.25;
+		for (lane in 0...noteVibrationStatus.length)
+		{
+			if (noteVibrationStatus[lane] != (holds ? 2 : 1))
+				continue;
+
+			amplitude += holds ? 0.1 : 0.25;
+			if (!holds)
+				noteVibrationStatus[lane] = 0;
+		}
 
 		if (amplitude > 0)
 			HapticUtil.vibrate(0, 0.01, Math.min(amplitude, 1) * 2.5, 1, NOTES);
@@ -4052,7 +4058,7 @@ class PlayState extends MusicBeatState
 
 	override function stepHit()
 	{
-		if (!cpuControlled)
+		if (!cpuControlled && !paused && curStep != lastStepHit)
 			tryNoteVibration(true);
 
 		if (!paused && !startingSong && SONG.needsVoices && FlxG.sound.music.time >= -ClientPrefs.data.noteOffset)
