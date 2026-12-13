@@ -1853,15 +1853,16 @@ class PlayState extends MusicBeatState
 		#if FEATURE_MOBILE_CONTROLS
 		syncGameplayTouchControls();
 		#end
+		FlxG.camera.followLerp = !inCutscene && !paused && !freezeCamera ? 2.4 * cameraSpeed * playbackRate : 0;
+
+		super.update(elapsed);
+
 		final skipDialoguePressed:Bool = (dialogueBox != null || psychDialogue != null) && textDialogueSkipPressed();
 		if (skipDialoguePressed)
 		{
 			dialogueBox?.finishDialogue();
 			psychDialogue?.skipCutscene();
 		}
-		FlxG.camera.followLerp = !inCutscene && !paused && !freezeCamera ? 2.4 * cameraSpeed * playbackRate : 0;
-
-		super.update(elapsed);
 
 		if (!inCutscene && !paused && !freezeCamera && camTween != null)
 			FlxG.camera.focusOn(FlxPoint.weak(camFollow.x, camFollow.y));
@@ -3360,22 +3361,9 @@ class PlayState extends MusicBeatState
 
 	function textDialogueSkipPressed():Bool
 	{
-		if (FlxG.keys.justPressed.ESCAPE || FlxG.keys.justPressed.P #if android || FlxG.android.justReleased.BACK #end)
-			return true;
-		#if FEATURE_MOBILE_CONTROLS
-		if (touchPad?.visible == true)
-		{
-			final button:TouchButton = touchPad.buttonP;
-			#if mac
-			return FlxG.mouse.justPressed && button.overlapsPointer(FlxG.mouse);
-			#else
-			for (touch in FlxG.touches.list)
-				if (touch.justPressed && button.overlapsPointer(touch))
-					return true;
-			#end
-		}
-		#end
-		return false;
+		return FlxG.keys.justPressed.ESCAPE
+			#if android || FlxG.android.justReleased.BACK #end
+			#if FEATURE_MOBILE_CONTROLS || (touchPad.visible && touchPad.buttonP.justPressed) #end;
 	}
 
 	#if FEATURE_MOBILE_CONTROLS
