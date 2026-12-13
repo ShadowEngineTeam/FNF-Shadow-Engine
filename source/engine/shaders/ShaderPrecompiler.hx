@@ -10,7 +10,7 @@ import shaders.ShaderSourceFiles.ShaderFiles;
 import openfl.display3D._internal.ShaderCache;
 
 /**
- * Compiles the engine's shaders and the GLSL shader files in assets and mods ahead of time, on
+ * Compiles the engine's shaders and the GLSL and HLSL shader files in assets and mods ahead of time, on
  * worker threads, into openfl's shader cache. A shader is then loaded from the cache when it is
  * first used, instead of being compiled on the spot.
  */
@@ -134,7 +134,7 @@ class ShaderPrecompiler
 
 	/**
 	 * The shaders that are not in the cache yet, ready for `compile()`. Call it from the main thread.
-	 * @param filter Picks the GLSL shaders to include by name, as `initLuaShader` takes it. The engine's own shaders are always included.
+	 * @param filter Picks the shaders to include by name, as `initLuaShader` takes it. The engine's own shaders are always included.
 	 */
 	public static function getJobs(?filter:String->Bool):Array<ShaderCompileJob>
 	{
@@ -145,22 +145,21 @@ class ShaderPrecompiler
 		final sources:Map<String, ShaderSources> = [];
 		final errors:Map<String, String> = [];
 
-		for (name => entry in listShaderFiles())
+		for (path => entry in listShaderFiles())
 		{
 			if (filter != null && !filter(entry.name))
 				continue;
 
-			final files:ShaderFiles = entry.sources;
-
 			try
 			{
+				final files:ShaderFiles = ShaderSourceFiles.read(entry.basePath, entry.name);
 				final shader:FlxRuntimeShader = isPostEffect(files.fragment) ? new RuntimePostEffectShader(files.fragment) : new FlxRuntimeShader(files.fragment,
 					files.vertex);
-				sources.set(name, process(shader));
+				sources.set(path, process(shader));
 			}
 			catch (e:haxe.Exception)
 			{
-				errors.set(name, e.details());
+				errors.set(path, e.details());
 			}
 		}
 
@@ -183,12 +182,19 @@ class ShaderPrecompiler
 
 		showErrors(errors);
 
-		return [
-			for (name => source in sources)
-				if (!ShaderCache.exists(ShaderCache.getKey(bgfx, source.vertex, source.fragment, true))
-					|| !ShaderCache.exists(ShaderCache.getKey(bgfx, source.vertex, source.fragment, false)))
-					{name: name, vertex: source.vertex, fragment: source.fragment, bgfx: bgfx}
-		];
+		final jobs:Array<ShaderCompileJob> = [];
+		final queued:Map<String, Bool> = [];
+		for (name => source in sources)
+		{
+			final vertexKey:String = ShaderCache.getKey(bgfx, source.vertex, source.fragment, true);
+			final fragmentKey:String = ShaderCache.getKey(bgfx, source.vertex, source.fragment, false);
+			if (!queued.exists(vertexKey) && (!ShaderCache.exists(vertexKey) || !ShaderCache.exists(fragmentKey)))
+			{
+				queued.set(vertexKey, true);
+				jobs.push({name: name, vertex: source.vertex, fragment: source.fragment, bgfx: bgfx});
+			}
+		}
+		return jobs;
 	}
 
 	/**
@@ -220,7 +226,7 @@ class ShaderPrecompiler
 			{
 				quoted.map(File.getContent(script), match ->
 				{
-					names.set(ShaderSourceFiles.normalizeName(match.matched(1) ?? match.matched(2)), true);
+					names.set(ShaderSourceFiles.normalizePath(match.matched(1) ?? match.matched(2)), true);
 					return match.matched(0);
 				});
 			}
@@ -318,16 +324,8 @@ class ShaderPrecompiler
 				continue;
 
 			final name:String = folder + shaderName;
-			if (files.exists(name))
-				continue;
-
-			try
-			{
-				final sources:ShaderFiles = ShaderSourceFiles.read(name);
-				if (sources.fragment != null || sources.vertex != null)
-					files.set(name, {name: relative + shaderName, sources: sources});
-			}
-			catch (e:haxe.Exception) {}
+			files.set(name, {name: relative + shaderName, basePath: name});
+			files.set(folder + file, {name: relative + file, basePath: name});
 		}
 		ancestors.remove(absolute);
 	}
@@ -378,7 +376,7 @@ class ShaderPrecompiler
 private typedef ShaderFileEntry =
 {
 	var name:String;
-	var sources:ShaderFiles;
+	var basePath:String;
 }
 
 typedef ShaderSources =

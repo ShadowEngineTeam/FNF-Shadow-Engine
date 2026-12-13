@@ -1324,15 +1324,23 @@ class FunkinLua
 			if (!FileSystem.exists(folder))
 				continue;
 
-			final sources:ShaderFiles = ShaderSourceFiles.read(folder + shaderName);
-			if (sources.fragment != null || sources.vertex != null)
+			try
 			{
-				runtimeShaders.set(name, [sources.fragment, sources.vertex]);
-				return true;
+				final sources:ShaderFiles = ShaderSourceFiles.read(folder + shaderName, name);
+				if (sources.fragment != null || sources.vertex != null)
+				{
+					runtimeShaders.set(name, [sources.fragment, sources.vertex]);
+					return true;
+				}
+			}
+			catch (e:haxe.Exception)
+			{
+				luaTrace(e.message, false, false, FlxColor.RED);
+				return false;
 			}
 		}
 
-		luaTrace('Missing GLSL fragment or vertex source for shader $name!', false, false, FlxColor.RED);
+		luaTrace('Missing fragment or vertex source for shader $name!', false, false, FlxColor.RED);
 		return false;
 	}
 

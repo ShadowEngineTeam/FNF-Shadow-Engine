@@ -33,6 +33,6 @@ class RuntimeCustomBlendShader extends RuntimePostEffectShader
 
 	public function new()
 	{
-		super(File.getContent(Paths.shaderFragment('customBlend')));
+		super(ShaderSourceFiles.readSource(Paths.shaderFragment('customBlend'), false));
 	}
 }

@@ -12,7 +12,7 @@ class AdjustColorShader extends FlxRuntimeShader
 
 	public function new()
 	{
-		super(File.getContent(Paths.shaderFragment('adjustColor')));
+		super(ShaderSourceFiles.readSource(Paths.shaderFragment('adjustColor'), false));
 		hue = 0;
 		saturation = 0;
 		brightness = 0;

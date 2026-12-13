@@ -524,7 +524,8 @@ class Project extends HXProject
 
 	function addAsset(path:String, ?rename:String, embed:Bool = false, library:String = "preload"):Void
 	{
-		var asset:Asset = new Asset(path, rename, null, embed, true);
+		final shaderSource:Bool = Path.extension(path).toLowerCase() == 'hlsl';
+		var asset:Asset = new Asset(path, rename, shaderSource ? TEXT : null, embed, true);
 		asset.library = "default";
 
 		if (isWeb() && !embed)
