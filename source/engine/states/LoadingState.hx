@@ -11,6 +11,7 @@ import flixel.addons.transition.FlxTransitionableState;
 import flixel.graphics.FlxGraphic;
 import backend.Song;
 import backend.StageData;
+import backend.PixelDialogue;
 #if ON_DEMAND_ASSETS
 import backend.WebAssets;
 #end
@@ -195,7 +196,6 @@ class LoadingState extends MusicBeatState
 		librariesToLoad = directory == 'shared' ? ['shared'] : ['shared', directory];
 		WebAssets.unloadLibrariesExcept(librariesToLoad);
 
-		clearInvalids();
 		if (hasDownloads())
 			return {state: LoadingState, args: [target, args, stopMusic]};
 		#end
@@ -203,6 +203,9 @@ class LoadingState extends MusicBeatState
 		var doPrecache:Bool = false;
 		if (usesLoadingScreen)
 		{
+			#if !ON_DEMAND_ASSETS
+			prepareQueuedDialogue();
+			#end
 			clearInvalids();
 			#if ON_DEMAND_ASSETS
 			// Workers can proxy work to the main thread, so keep the loading screen updating.
@@ -257,6 +260,7 @@ class LoadingState extends MusicBeatState
 	static var jsonsToPrepare:Array<String> = [];
 	static var scriptsToScan:Array<String> = [];
 	static var chartsToPrepare:Array<String> = [];
+	static var dialoguesToPrepare:Array<Dynamic> = [];
 
 	public static function prepare(images:Array<String> = null, sounds:Array<String> = null, music:Array<String> = null)
 	{
@@ -272,6 +276,7 @@ class LoadingState extends MusicBeatState
 
 	public static function prepareToSong()
 	{
+		dialoguesToPrepare = [];
 		if (!usesLoadingScreen)
 			return;
 
@@ -294,7 +299,7 @@ class LoadingState extends MusicBeatState
 			#end
 
 			if (json != null)
-				prepare((!ClientPrefs.data.lowQuality || json.images_low) ? json.images : json.images_low, json.sounds, json.music);
+				prepare(ClientPrefs.data.lowQuality ? (json.images_low ?? json.images) : json.images, json.sounds, json.music);
 		}
 		catch (e:Dynamic) {}
 
@@ -305,7 +310,7 @@ class LoadingState extends MusicBeatState
 		// PlayState reads it again, so give it this one.
 		Paths.storeParsed(StageData.getStagePath(song.stage), stageData);
 		if (stageData != null && stageData.preload != null)
-			prepare((!ClientPrefs.data.lowQuality || stageData.preload.images_low) ? stageData.preload.images : stageData.preload.images_low,
+			prepare(ClientPrefs.data.lowQuality ? (stageData.preload.images_low ?? stageData.preload.images) : stageData.preload.images,
 				stageData.preload.sounds, stageData.preload.music);
 
 		var player1:String = song.player1;
@@ -368,6 +373,15 @@ class LoadingState extends MusicBeatState
 		}
 
 		final erect:Bool = Difficulty.list[PlayState.storyDifficulty] == ERECT || Difficulty.list[PlayState.storyDifficulty] == NIGHTMARE;
+		final dialogueNames:Array<String> = ['dialogue'];
+		if (song.variant?.length > 0)
+			dialogueNames.push('${song.variant}/dialogue');
+		for (name in dialogueNames)
+		{
+			final dialogue:Null<Dynamic> = PixelDialogue.readConversation(folder, name, erect);
+			if (dialogue != null)
+				dialoguesToPrepare.push(dialogue);
+		}
 		final events:Null<{file:String, folder:String}> = Song.findEvents(song, erect);
 		if (events != null)
 			chartsToPrepare.push(Song.jsonPath(events.file, events.folder));
@@ -386,6 +400,58 @@ class LoadingState extends MusicBeatState
 			addScripts('custom_events/');
 			addScripts('custom_notetypes/');
 		}
+	}
+
+	static function prepareQueuedDialogue():Void
+	{
+		for (dialogue in dialoguesToPrepare)
+			prepareDialogueAssets(dialogue);
+		dialoguesToPrepare = [];
+	}
+
+	static function prepareDialogueAssets(dialogue:Dynamic):Void
+	{
+		prepareCharacterImage('characters/blank');
+		if (dialogue.music?.asset is String && dialogue.music.asset != '')
+			musicToPrepare.push(dialogue.music.asset);
+		if (dialogue.backdrop?.type != 'solid' && dialogue.backdrop?.asset is String && dialogue.backdrop.asset != '')
+			prepareCharacterImage(dialogue.backdrop.asset);
+
+		final speakers:Array<String> = [];
+		final boxes:Map<String, Dynamic> = [];
+		for (line in (dialogue.dialogue : Array<Dynamic>))
+		{
+			if (line.speaker is String && !speakers.contains(line.speaker))
+			{
+				speakers.push(line.speaker);
+				prepareDialogueGraphic(PixelDialogue.readGraphic(line.speaker));
+			}
+			if (!(line.box is String))
+				continue;
+			if (!boxes.exists(line.box))
+			{
+				final box:Null<Dynamic> = PixelDialogue.readGraphic(line.box, true);
+				boxes.set(line.box, box);
+				prepareDialogueGraphic(box);
+				soundsToPrepare.push(box?.clickSound ?? 'weeb/textboxClick');
+			}
+			final sounds:Dynamic = line.sounds ?? boxes.get(line.box)?.text?.sounds;
+			if (sounds is Array)
+				for (sound in (sounds : Array<Dynamic>))
+					if (sound is String && sound != '')
+						soundsToPrepare.push(sound);
+		}
+	}
+
+	static function prepareDialogueGraphic(data:Null<Dynamic>):Void
+	{
+		final images:Dynamic = data?.image;
+		if (images is String)
+			prepareCharacterImage(images);
+		else if (images is Array)
+			for (image in (images : Array<Dynamic>))
+				if (image is String)
+					prepareCharacterImage(image);
 	}
 
 	static function addScripts(path:String, ?name:String):Void
@@ -560,6 +626,8 @@ class LoadingState extends MusicBeatState
 
 	static function hasDownloads():Bool
 	{
+		if (dialoguesToPrepare.length > 0)
+			return true;
 		for (library in librariesToLoad)
 			if (!WebAssets.isLibraryLoaded(library))
 				return true;
@@ -574,12 +642,15 @@ class LoadingState extends MusicBeatState
 		downloaded = 0;
 		downloadMax = libraries.length;
 		loaded = 0;
-		loadMax = unique(imagesToPrepare).length + unique(soundsToPrepare).length + unique(musicToPrepare).length + unique(songsToPrepare).length
-			+ unique(jsonsToPrepare).length + unique(chartsToPrepare).length;
+		loadMax = 0;
 
 		function downloadFiles():Void
 		{
 			// Register library manifests before scanning their on-demand files.
+			prepareQueuedDialogue();
+			clearInvalids();
+			loadMax = unique(imagesToPrepare).length + unique(soundsToPrepare).length + unique(musicToPrepare).length
+				+ unique(songsToPrepare).length + unique(jsonsToPrepare).length + unique(chartsToPrepare).length;
 			final files:Array<String> = filesToDownload();
 			downloadMax += files.length;
 

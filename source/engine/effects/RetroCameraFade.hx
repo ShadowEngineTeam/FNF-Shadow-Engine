@@ -92,7 +92,7 @@ class RetroCameraFade
 		}, stepsTotal + 1);
 	}
 
-	public static function fadeBlack(camera:FlxCamera, camSteps:Int = 5, time:Float = 1):Void
+	public static function fadeBlack(camera:FlxCamera, camSteps:Int = 5, time:Float = 1, ?onComplete:Void->Void):Void
 	{
 		var steps:Int = camSteps;
 		var stepsTotal:Int = camSteps;
@@ -106,6 +106,8 @@ class RetroCameraFade
 				V = 1;
 
 			applyFade(camera, V <= 0 ? null : blackMatrix(V));
+			if (steps == 0 && onComplete != null)
+				onComplete();
 			steps--;
 		}, camSteps + 1);
 	}

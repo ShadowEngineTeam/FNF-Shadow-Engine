@@ -506,7 +506,9 @@ class LuaUtils
 
 	public static function getBuildTarget():String
 	{
-		#if windows
+		#if emscripten
+		return 'emscripten';
+		#elseif windows
 		return 'windows';
 		#elseif linux
 		return 'linux';

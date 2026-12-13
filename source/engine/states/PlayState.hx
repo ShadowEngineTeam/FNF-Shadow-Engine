@@ -762,11 +762,11 @@ class PlayState extends MusicBeatState
 
 		#if FEATURE_MOBILE_CONTROLS
 		addMobileControls(false);
-		mobileControls.instance.visible = true;
 		mobileControls.onButtonDown.add(onButtonPress);
 		mobileControls.onButtonUp.add(onButtonRelease);
 		addTouchPad("NONE", "P");
 		addTouchPadCamera(false);
+		syncGameplayTouchControls();
 		mobileControls.instance.forEachAlive((button) ->
 		{
 			if (touchPad.buttonP != null)
@@ -1070,6 +1070,9 @@ class PlayState extends MusicBeatState
 			}
 
 			startedCountdown = true;
+			#if FEATURE_MOBILE_CONTROLS
+			syncGameplayTouchControls();
+			#end
 			Conductor.songPosition = -Conductor.crochet * 5;
 			setOnScripts('startedCountdown', true);
 			callOnScripts('onCountdownStarted', null);
@@ -1726,7 +1729,7 @@ class PlayState extends MusicBeatState
 			FlxTween.globalManager.forEach((twn:FlxTween) -> if (!twn.finished) twn.active = false);
 
 			#if FEATURE_MOBILE_CONTROLS
-			mobileControls.instance.visible = touchPad.visible = false;
+			syncGameplayTouchControls();
 			#end
 		}
 
@@ -1748,7 +1751,7 @@ class PlayState extends MusicBeatState
 			paused = closedFromPause =  false;
 
 			#if FEATURE_MOBILE_CONTROLS
-			mobileControls.instance.visible = touchPad.visible = true;
+			syncGameplayTouchControls();
 			#end
 
 			resetRPC(startTimer != null && startTimer.finished);
@@ -1819,6 +1822,9 @@ class PlayState extends MusicBeatState
 
 	override public function update(elapsed:Float):Void
 	{
+		#if FEATURE_MOBILE_CONTROLS
+		syncGameplayTouchControls();
+		#end
 		FlxG.camera.followLerp = !inCutscene && !paused && !freezeCamera ? 2.4 * cameraSpeed * playbackRate : 0;
 
 		super.update(elapsed);
@@ -1832,7 +1838,7 @@ class PlayState extends MusicBeatState
 			botplayTxt.alpha = 1 - Math.sin((Math.PI * botplaySine) / 180);
 		}
 
-		if ((Funkin.controls.PAUSE #if android || FlxG.android.justReleased.BACK #end #if FEATURE_MOBILE_CONTROLS || touchPad.buttonP.justPressed #end) && (startedCountdown && canPause))
+		if ((Funkin.controls.PAUSE #if android || FlxG.android.justReleased.BACK #end #if FEATURE_MOBILE_CONTROLS || (touchPad.visible && touchPad.buttonP.justPressed) #end) && (startedCountdown && canPause))
 		{
 			var ret:Dynamic = callOnScripts('onPause', null, true);
 			if (ret != ScriptResult.Stop)
@@ -3310,6 +3316,19 @@ class PlayState extends MusicBeatState
 	}
 
 	#if FEATURE_MOBILE_CONTROLS
+	var gameplayTouchControlsVisible:Null<Bool>;
+
+	function syncGameplayTouchControls():Void
+	{
+		final show:Bool = startedCountdown && !inCutscene && videoCutscene == null && !paused && !endingSong;
+		if (gameplayTouchControlsVisible == show)
+			return;
+
+		gameplayTouchControlsVisible = show;
+		mobileControls.instance.visible = touchPad.visible = show;
+		mobileControls.instance.active = touchPad.active = show;
+	}
+
 	static inline function isExtraButtonID(id:MobileInputID):Bool
 		return id == MobileInputID.EXTRA_1 || id == MobileInputID.EXTRA_2;
 
@@ -3331,6 +3350,9 @@ class PlayState extends MusicBeatState
 
 	private function onButtonPress(button:TouchButton):Void
 	{
+		if (!mobileControls.instance.visible)
+			return;
+
 		final buttonCode:Int = resolveButtonCode(button);
 		if (buttonCode < 0)
 			return;
