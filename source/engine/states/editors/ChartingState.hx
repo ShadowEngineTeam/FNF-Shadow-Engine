@@ -1782,36 +1782,14 @@ class ChartingState extends MusicBeatState
 
 	function generateSong()
 	{
-		FlxG.sound.playMusic(Song.findInst(currentSongName, _song.variant), 0.6 /*, false*/);
+		FlxG.sound.playMusic(Song.findInst(currentSongName, _song.variant), 0.6, false);
 		FlxG.sound.music.autoDestroy = false;
 		if (instVolume != null)
 			FlxG.sound.music.volume = instVolume.value;
 		if (check_mute_inst != null && check_mute_inst.checked)
 			FlxG.sound.music.volume = 0;
 
-		FlxG.sound.music.onComplete = function()
-		{
-			FlxG.sound.music.pause();
-			Conductor.songPosition = 0;
-			if (vocals != null)
-			{
-				vocals.pause();
-				vocals.time = 0;
-			}
-			if (opponentVocals != null)
-			{
-				opponentVocals.pause();
-				opponentVocals.time = 0;
-			}
-			changeSection();
-			curSec = 0;
-			updateGrid();
-			updateSectionUI();
-			if (vocals != null)
-				vocals.play();
-			if (opponentVocals != null)
-				opponentVocals.play();
-		};
+		FlxG.sound.music.onComplete = () -> changeSection(0);
 	}
 
 	function generateUI():Void
