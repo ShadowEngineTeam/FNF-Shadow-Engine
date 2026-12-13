@@ -5,6 +5,8 @@ import backend.scripting.ScriptResult;
 import backend.WeekData;
 import backend.Highscore;
 import backend.Song;
+import shaders.ShaderSourceFiles;
+import shaders.ShaderSourceFiles.ShaderFiles;
 import openfl.Lib;
 import openfl.utils.Assets;
 import flixel.FlxBasic;
@@ -1313,40 +1315,24 @@ class FunkinLua
 		for (mod in Mods.getGlobalMods())
 			foldersToCheck.push(Paths.mods(mod + '/shaders/'));
 		#end
-		foldersToCheck.push(Paths.getPreloadPath('shaders/'));
+		for (base in Paths.getBaseFolders())
+			foldersToCheck.push(base + 'shaders/');
 
+		final shaderName:String = ShaderSourceFiles.normalizeName(name);
 		for (folder in foldersToCheck)
 		{
 			if (!FileSystem.exists(folder))
 				continue;
 
-			var fragPath:String = folder + name + '.frag';
-			var vertPath:String = folder + name + '.vert';
-			var frag:String = null;
-			var vert:String = null;
-			var found:Bool = false;
-
-			if (FileSystem.exists(fragPath))
+			final sources:ShaderFiles = ShaderSourceFiles.read(folder + shaderName);
+			if (sources.fragment != null || sources.vertex != null)
 			{
-				frag = File.getContent(fragPath);
-				found = true;
-			}
-
-			if (FileSystem.exists(vertPath))
-			{
-				vert = File.getContent(vertPath);
-				found = true;
-			}
-
-			if (found)
-			{
-				runtimeShaders.set(name, [frag, vert]);
-				// trace('Found shader $name!');
+				runtimeShaders.set(name, [sources.fragment, sources.vertex]);
 				return true;
 			}
 		}
 
-		luaTrace('Missing shader $name .frag AND .vert files!', false, false, FlxColor.RED);
+		luaTrace('Missing GLSL fragment or vertex source for shader $name!', false, false, FlxColor.RED);
 		return false;
 	}
 

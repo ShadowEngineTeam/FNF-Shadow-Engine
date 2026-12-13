@@ -258,12 +258,12 @@ class Paths
 
 	inline public static function shaderFragment(key:String, ?library:String):String
 	{
-		return getPath('shaders/$key.frag', TEXT, library);
+		return shaders.ShaderSourceFiles.findAssetPath(key, false, library);
 	}
 
 	inline public static function shaderVertex(key:String, ?library:String):String
 	{
-		return getPath('shaders/$key.vert', TEXT, library);
+		return shaders.ShaderSourceFiles.findAssetPath(key, true, library);
 	}
 
 	inline public static function lua(key:String, ?library:String):String

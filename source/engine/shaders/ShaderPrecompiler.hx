@@ -6,10 +6,11 @@ import lime.system.ThreadPool;
 import lime.system.WorkOutput;
 import openfl.Lib;
 import openfl.display.Shader;
+import shaders.ShaderSourceFiles.ShaderFiles;
 import openfl.display3D._internal.ShaderCache;
 
 /**
- * Compiles the engine's shaders and the `.frag`/`.vert` files in assets and mods ahead of time, on
+ * Compiles the engine's shaders and the GLSL shader files in assets and mods ahead of time, on
  * worker threads, into openfl's shader cache. A shader is then loaded from the cache when it is
  * first used, instead of being compiled on the spot.
  */
@@ -133,7 +134,7 @@ class ShaderPrecompiler
 
 	/**
 	 * The shaders that are not in the cache yet, ready for `compile()`. Call it from the main thread.
-	 * @param filter Picks the `.frag`/`.vert` shaders to include by name, as `initLuaShader` takes it. The engine's own shaders are always included.
+	 * @param filter Picks the GLSL shaders to include by name, as `initLuaShader` takes it. The engine's own shaders are always included.
 	 */
 	public static function getJobs(?filter:String->Bool):Array<ShaderCompileJob>
 	{
@@ -144,10 +145,12 @@ class ShaderPrecompiler
 		final sources:Map<String, ShaderSources> = [];
 		final errors:Map<String, String> = [];
 
-		for (name => files in listShaderFiles())
+		for (name => entry in listShaderFiles())
 		{
-			if (filter != null && !filter(haxe.io.Path.withoutDirectory(name)))
+			if (filter != null && !filter(entry.name))
 				continue;
+
+			final files:ShaderFiles = entry.sources;
 
 			try
 			{
@@ -209,25 +212,22 @@ class ShaderPrecompiler
 	 */
 	public static function usedByScripts(scripts:Array<String>):String->Bool
 	{
-		final contents:Array<String> = [];
-
+		final names:Map<String, Bool> = [];
+		final quoted:EReg = ~/"([^"\r\n]+)"|'([^'\r\n]+)'/g;
 		for (script in scripts)
 		{
 			try
 			{
-				contents.push(File.getContent(script));
+				quoted.map(File.getContent(script), match ->
+				{
+					names.set(ShaderSourceFiles.normalizeName(match.matched(1) ?? match.matched(2)), true);
+					return match.matched(0);
+				});
 			}
 			catch (e:haxe.Exception) {}
 		}
 
-		return function(name:String):Bool
-		{
-			for (content in contents)
-				if (content.contains("'" + name + "'") || content.contains('"' + name + '"'))
-					return true;
-
-			return false;
-		};
+		return name -> names.exists(name);
 	}
 
 	/**
@@ -278,9 +278,9 @@ class ShaderPrecompiler
 	/**
 	 * The shaders in `shaders/` folders, by name, as FunkinLua's `initLuaShader` finds them
 	 */
-	static function listShaderFiles():Map<String, ShaderFiles>
+	static function listShaderFiles():Map<String, ShaderFileEntry>
 	{
-		final folders:Array<String> = [Paths.getPreloadPath('shaders/')];
+		final folders:Array<String> = [for (base in Paths.getBaseFolders()) base + 'shaders/'];
 
 		#if FEATURE_MODS
 		folders.push(Paths.mods('shaders/'));
@@ -288,37 +288,48 @@ class ShaderPrecompiler
 			folders.push(Paths.mods(mod + '/shaders/'));
 		#end
 
-		final files:Map<String, ShaderFiles> = [];
-
+		final files:Map<String, ShaderFileEntry> = [];
 		for (folder in folders)
+			collectShaderFiles(folder, '', files, []);
+		return files;
+	}
+
+	static function collectShaderFiles(root:String, relative:String, files:Map<String, ShaderFileEntry>, ancestors:Map<String, Bool>):Void
+	{
+		final folder:String = root + relative;
+		if (!FileSystem.exists(folder) || !FileSystem.isDirectory(folder))
+			return;
+
+		final absolute:String = try FileSystem.fullPath(folder) catch (e:haxe.Exception) folder;
+		if (ancestors.exists(absolute))
+			return;
+		ancestors.set(absolute, true);
+
+		for (file in FileSystem.readDirectory(folder))
 		{
-			if (!FileSystem.exists(folder) || !FileSystem.isDirectory(folder))
+			if (FileSystem.isDirectory(folder + file))
+			{
+				collectShaderFiles(root, relative + file + '/', files, ancestors);
+				continue;
+			}
+
+			final shaderName:Null<String> = ShaderSourceFiles.getName(file);
+			if (shaderName == null)
 				continue;
 
-			for (file in FileSystem.readDirectory(folder))
+			final name:String = folder + shaderName;
+			if (files.exists(name))
+				continue;
+
+			try
 			{
-				final ext:String = haxe.io.Path.extension(file).toLowerCase();
-				if (ext != 'frag' && ext != 'vert')
-					continue;
-
-				final name:String = folder + haxe.io.Path.withoutExtension(file);
-				if (!files.exists(name))
-					files.set(name, {fragment: null, vertex: null});
-
-				try
-				{
-					final content:Null<String> = File.getContent(folder + file);
-
-					if (ext == 'frag')
-						files.get(name).fragment = content;
-					else
-						files.get(name).vertex = content;
-				}
-				catch (e:haxe.Exception) {}
+				final sources:ShaderFiles = ShaderSourceFiles.read(name);
+				if (sources.fragment != null || sources.vertex != null)
+					files.set(name, {name: relative + shaderName, sources: sources});
 			}
+			catch (e:haxe.Exception) {}
 		}
-
-		return files;
+		ancestors.remove(absolute);
 	}
 
 	/**
@@ -364,10 +375,10 @@ class ShaderPrecompiler
 	#end
 }
 
-typedef ShaderFiles =
+private typedef ShaderFileEntry =
 {
-	var fragment:Null<String>;
-	var vertex:Null<String>;
+	var name:String;
+	var sources:ShaderFiles;
 }
 
 typedef ShaderSources =
