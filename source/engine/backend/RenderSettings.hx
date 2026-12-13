@@ -55,7 +55,7 @@ import lime.graphics.bgfx.BGFXRendererType;
  * The Renderer and Low Latency options.
  *
  * The renderer is picked before the window is made, so it is kept in `renderer.txt`, which
- * templates/haxe/ApplicationMain.hx reads into `SDL_LIME_BGFX_RENDERER`, and takes a restart.
+ * the Lime bootstrap reads into `SDL_LIME_BGFX_RENDERER`, and takes a restart.
  */
 class RenderSettings
 {

@@ -4,7 +4,7 @@ package mobile.backend;
 /**
  * Applies the Render Scale option. Each level renders at 1 / 1.2 of the resolution of the one before it.
  *
- * The scale is kept in `scaleSize.txt` too, which templates/haxe/ApplicationMain.hx reads before the
+ * The scale is kept in `scaleSize.txt` too, which the Lime bootstrap reads before the
  * window is made, so the game starts at the right size. SDL applies a change right away.
  */
 class RenderScale
