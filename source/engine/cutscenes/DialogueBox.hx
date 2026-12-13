@@ -273,15 +273,18 @@ class DialogueBox extends FlxSpriteGroup
 
 	function formatText(data:Dynamic, lineSounds:Null<Array<String>>):Void
 	{
-		final offsets:Array<Float> = data?.offsets ?? [0, 0];
-		dialogueText.setPosition(offsets[0], offsets[1]);
+		final offsets:Null<Array<Dynamic>> = data?.offsets;
+		final x:Float = offsets != null && offsets[0] != null ? offsets[0] : 0;
+		final y:Float = offsets != null && offsets[1] != null ? offsets[1] : 0;
+		dialogueText.setPosition(x, y);
 		dialogueText.fieldWidth = data?.width ?? 0;
 		final font:String = data?.fontFamily ?? (data?.font != null ? Paths.font(data.font) : 'Arial');
 		final color:FlxColor = FlxColor.fromString(data?.color ?? '#ffffff') ?? FlxColor.WHITE;
 		final shadow:FlxColor = FlxColor.fromString(data?.shadowColor ?? '#000000') ?? FlxColor.BLACK;
 		dialogueText.setFormat(font, 32, color, LEFT, FlxTextBorderStyle.SHADOW, shadow);
 		dialogueText.borderSize = data?.shadowWidth ?? 1;
-		final sounds:Array<String> = lineSounds ?? data?.sounds ?? [];
+		final boxSounds:Null<Array<String>> = data?.sounds;
+		final sounds:Array<String> = lineSounds ?? boxSounds ?? [];
 		dialogueText.sounds = [];
 		for (name in sounds)
 		{
