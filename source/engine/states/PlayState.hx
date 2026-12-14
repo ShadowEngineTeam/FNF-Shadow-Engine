@@ -3383,6 +3383,13 @@ class PlayState extends MusicBeatState
 
 	function syncGameplayTouchControls():Void
 	{
+		// The countdown may start from create() before the touch controls are added.
+		if (touchPad == null || mobileControls == null || mobileControls.instance == null)
+		{
+			gameplayTouchControlsVisible = null;
+			return;
+		}
+
 		final show:Bool = startedCountdown && !inCutscene && videoCutscene == null && !paused && !endingSong;
 		final showPauseButton:Bool = show || dialogueBox != null || psychDialogue != null;
 		touchPad.visible = touchPad.active = showPauseButton;
