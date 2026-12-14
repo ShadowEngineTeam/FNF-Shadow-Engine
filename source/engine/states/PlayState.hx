@@ -584,7 +584,8 @@ class PlayState extends MusicBeatState
 
 		final showTime:Bool = ClientPrefs.data.timeBarType != 'Disabled';
 
-		timeTxt = new FlxText(STRUM_X + (FlxG.width / 2) - 248, 19, 400, "", 32);
+		final timeY:Float = ClientPrefs.data.downScroll ? FlxG.height - 44 : 19;
+		timeTxt = new FlxText(STRUM_X + (FlxG.width / 2) - 248, timeY, 400, "", 32);
 		timeTxt.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER, OUTLINE, FlxColor.BLACK);
 		timeTxt.scrollFactor.set();
 		timeTxt.alpha = 0;
