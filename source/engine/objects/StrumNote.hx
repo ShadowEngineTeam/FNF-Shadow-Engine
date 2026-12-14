@@ -19,11 +19,30 @@ class StrumNote extends FlxAnimate
 	public var downScroll:Bool = false; // plan on doing scroll directions soon -bb
 	public var sustainReduce:Bool = true;
 
-	// Measure the idle receptor once so glow frames do not move the notes.
-	public var targetOffsetX(default, null):Float = Note.swagWidth / 2;
-	public var targetOffsetY(default, null):Float = Note.swagWidth / 2;
-	public var targetWidth(default, null):Float = Note.swagWidth;
-	var targetMeasured:Bool = false;
+	// x/y remain the lane origin used by scripts. Every skin draws around this hit point.
+	final laneCenter:Float = Note.swagWidth / 2;
+	public var hitX(get, never):Float;
+	public var hitY(get, never):Float;
+	var skinPivotX:Float = 0;
+	var skinPivotY:Float = 0;
+	var skinPivotMeasured:Bool = false;
+
+	inline function get_hitX():Float
+		return x + laneCenter;
+
+	inline function get_hitY():Float
+		return y + laneCenter;
+
+	public static function getLaneStartX(player:Int, middleScroll:Bool):Float
+	{
+		if (!middleScroll)
+			return PlayState.STRUM_X;
+		// The player's half-screen offset is applied in postAddedToGroup.
+		return player == 1 ? -50 - 2 * Note.swagWidth : PlayState.STRUM_X_MIDDLESCROLL;
+	}
+
+	public static function getLaneStartY(downScroll:Bool):Float
+		return downScroll ? FlxG.height - 50 - Note.swagWidth : 50;
 
 	private var player:Int;
 
@@ -108,7 +127,7 @@ class StrumNote extends FlxAnimate
 
 	public function reloadNote()
 	{
-		targetMeasured = false;
+		skinPivotMeasured = false;
 		var lastAnim:String = null;
 		if (animation.curAnim != null)
 			lastAnim = animation.curAnim.name;
@@ -255,10 +274,10 @@ class StrumNote extends FlxAnimate
 		animation.play(anim, force);
 		if (animation.curAnim != null)
 		{
-			centerOffsets();
-			centerOrigin();
-			if (anim == 'static' && !targetMeasured)
-				measureNoteTarget();
+			if (isAnimate && animation.curAnim.name == 'static' && !skinPivotMeasured)
+				measureSkinPivot();
+
+			applySkinPivot();
 		}
 		if (ClientPrefs.data.disableRGBNotes)
 		{
@@ -276,40 +295,43 @@ class StrumNote extends FlxAnimate
 					colorSwap.saturation = ClientPrefs.data.arrowHSV[noteData][1] / 100;
 					colorSwap.brightness = ClientPrefs.data.arrowHSV[noteData][2] / 100;
 				}
-
-				if (animation.curAnim != null)
-				{
-					if (animation.curAnim.name == 'confirm' && !PlayState.isPixelStage.priorityBool(usePixelTextures))
-						centerOrigin();
-				}
 			}
 		}
 		else if (useRGBShader)
 			rgbShader.enabled = (animation.curAnim != null && animation.curAnim.name != 'static');
 	}
 
-	function measureNoteTarget():Void
+	override public function updateHitbox():Void
 	{
-		if (isAnimate)
-		{
-			final camera:FlxCamera = FlxG.camera;
-			final bounds:FlxRect = getCurrentFrameBounds(null, camera);
-			final position:FlxPoint = getScreenPosition(null, camera);
-			targetOffsetX = bounds.x - position.x + bounds.width / 2;
-			targetOffsetY = bounds.y - position.y + bounds.height / 2;
-			targetWidth = bounds.width;
-			position.put();
-			bounds.put();
-		}
-		else
-		{
-			final bounds:FlxRect = getGraphicBounds();
-			targetOffsetX = bounds.x - x + bounds.width / 2;
-			targetOffsetY = bounds.y - y + bounds.height / 2;
-			targetWidth = bounds.width;
-			bounds.put();
-		}
-		targetMeasured = true;
+		super.updateHitbox();
+		if (origin != null && offset != null)
+			applySkinPivot();
+	}
+
+	function applySkinPivot():Void
+	{
+		origin.set(isAnimate && skinPivotMeasured ? skinPivotX : frameWidth / 2,
+			isAnimate && skinPivotMeasured ? skinPivotY : frameHeight / 2);
+		offset.set(origin.x - laneCenter, origin.y - laneCenter);
+	}
+
+	function measureSkinPivot():Void
+	{
+		if (scale.x == 0 || scale.y == 0)
+			return;
+
+		// Convert the idle frame bounds back to the unscaled registration space.
+		final camera:FlxCamera = FlxG.camera;
+		final previousAngle:Float = angle;
+		angle = 0;
+		final bounds:FlxRect = getCurrentFrameBounds(null, camera);
+		angle = previousAngle;
+		final position:FlxPoint = getScreenPosition(null, camera);
+		skinPivotX = origin.x + (bounds.x + bounds.width / 2 - position.x - origin.x + offset.x) / scale.x;
+		skinPivotY = origin.y + (bounds.y + bounds.height / 2 - position.y - origin.y + offset.y) / scale.y;
+		skinPivotMeasured = bounds.width > 0 && bounds.height > 0;
+		position.put();
+		bounds.put();
 	}
 
 	override function destroy():Void

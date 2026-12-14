@@ -524,7 +524,6 @@ class EditorPlayState extends MusicBeatSubstate
 						unspawnNotes.push(sustainNote);
 						swagNote.tail.push(sustainNote);
 
-						sustainNote.correctionOffset = swagNote.height / 2;
 						if (!PlayState.isPixelStage)
 						{
 							if (oldNote.isSustainNote)
@@ -533,9 +532,6 @@ class EditorPlayState extends MusicBeatSubstate
 								oldNote.scale.y /= playbackRate;
 								oldNote.updateHitbox();
 							}
-
-							if (ClientPrefs.data.downScroll)
-								sustainNote.correctionOffset = 0;
 						}
 						else if (oldNote.isSustainNote)
 						{
@@ -574,8 +570,8 @@ class EditorPlayState extends MusicBeatSubstate
 
 	private function generateStaticArrows(player:Int):Void
 	{
-		var strumLineX:Float = ClientPrefs.data.middleScroll ? PlayState.STRUM_X_MIDDLESCROLL : PlayState.STRUM_X;
-		var strumLineY:Float = ClientPrefs.data.downScroll ? (FlxG.height - 150) : 50;
+		final strumLineX:Float = StrumNote.getLaneStartX(player, ClientPrefs.data.middleScroll);
+		final strumLineY:Float = StrumNote.getLaneStartY(ClientPrefs.data.downScroll);
 		for (i in 0...4)
 		{
 			// FlxG.log.add(i);

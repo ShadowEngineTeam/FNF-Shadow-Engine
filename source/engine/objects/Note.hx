@@ -372,6 +372,11 @@ class Note extends FlxSkewedSprite
 		isSustainNote = sustainNote;
 		this.inEditor = inEditor;
 		this.moves = false;
+		offsetX = offsetY = correctionOffset = 0;
+		clipRect = null;
+		flipY = false;
+		angle = 0;
+		copyAngle = true;
 
 		x += (ClientPrefs.data.middleScroll ? PlayState.STRUM_X_MIDDLESCROLL : PlayState.STRUM_X) + 50;
 		// MAKE SURE ITS DEFINITELY OFF SCREEN?
@@ -421,17 +426,9 @@ class Note extends FlxSkewedSprite
 			if (ClientPrefs.data.downScroll)
 				flipY = true;
 
-			offsetX += width / 2;
 			copyAngle = false;
-
 			animation.play(colArray[noteData % colArray.length] + 'holdend');
-
 			updateHitbox();
-
-			offsetX -= width / 2;
-
-			if (PlayState.isPixelStage.priorityBool(usePixelTextures))
-				offsetX += 30;
 
 			if (prevNote.isSustainNote)
 			{
@@ -528,8 +525,6 @@ class Note extends FlxSkewedSprite
 		return globalRgbShaders[noteData];
 	}
 
-	var _lastNoteOffX:Float = 0;
-
 	public var originalHeight:Float = 6;
 	public var correctionOffset:Float = 0; // dont mess with this
 
@@ -585,13 +580,6 @@ class Note extends FlxSkewedSprite
 			setGraphicSize(Std.int(width * PlayState.daPixelZoom));
 			loadPixelNoteAnims();
 			antialiasing = false;
-
-			if (isSustainNote)
-			{
-				offsetX += _lastNoteOffX;
-				_lastNoteOffX = (width - 7) * (PlayState.daPixelZoom / 2);
-				offsetX -= _lastNoteOffX;
-			}
 		}
 		else
 		{
@@ -699,68 +687,61 @@ class Note extends FlxSkewedSprite
 
 	public function followStrumNote(myStrum:StrumNote, fakeCrochet:Float, songSpeed:Float = 1, ?songPosition:Float)
 	{
-		final centerX:Float = isSustainNote ? Note.swagWidth / 2 : origin.x - offset.x + (frameWidth / 2 - origin.x) * scale.x;
-		final centerY:Float = isSustainNote ? Note.swagWidth / 2 : origin.y - offset.y + (frameHeight / 2 - origin.y) * scale.y;
-		final strumX:Float = myStrum.x + myStrum.targetOffsetX - centerX;
-		final strumY:Float = myStrum.y + myStrum.targetOffsetY - centerY;
-		var strumAngle:Float = myStrum.angle;
-		var strumAlpha:Float = myStrum.alpha;
-		var strumDirection:Float = myStrum.direction;
-
 		distance = (0.45 * ((songPosition ?? Conductor.songPosition) - strumTime) * songSpeed * multSpeed);
 		if (!myStrum.downScroll)
 			distance *= -1;
 
-		var angleDir = strumDirection * Math.PI / 180;
+		final angleDir:Float = myStrum.direction * Math.PI / 180;
 		if (copyAngle)
-			angle = strumDirection - 90 + strumAngle + offsetAngle;
+			angle = myStrum.direction - 90 + myStrum.angle + offsetAngle;
 
 		if (copyAlpha)
-			alpha = strumAlpha * multAlpha;
+			alpha = myStrum.alpha * multAlpha;
+
+		// Tap notes meet the lane at their center. Hold segments meet it at the edge facing the receptor.
+		final anchorX:Float = (frameWidth / 2 - origin.x) * scale.x;
+		final localY:Float = isSustainNote ? (myStrum.downScroll == (scale.y >= 0) ? frameHeight : 0) : frameHeight / 2;
+		final anchorY:Float = (localY - origin.y) * scale.y;
+		final rotation:Float = angle * Math.PI / 180;
+		final cos:Float = angle == 0 ? 1 : Math.cos(rotation);
+		final sin:Float = angle == 0 ? 0 : Math.sin(rotation);
 
 		if (copyX)
-			x = strumX + offsetX + Math.cos(angleDir) * distance;
+			x = myStrum.hitX + offsetX + Math.cos(angleDir) * distance - (origin.x - offset.x + anchorX * cos - anchorY * sin);
 
 		if (copyY)
-		{
-			y = strumY + offsetY + correctionOffset + Math.sin(angleDir) * distance;
-			if (myStrum.downScroll && isSustainNote)
-			{
-				if (PlayState.isPixelStage.priorityBool(usePixelTextures))
-				{
-					y -= PlayState.daPixelZoom * 9.5;
-				}
-				y -= (frameHeight * scale.y) - (Note.swagWidth / 2);
-			}
-		}
+			y = myStrum.hitY + offsetY + correctionOffset + Math.sin(angleDir) * distance - (origin.y - offset.y + anchorX * sin + anchorY * cos);
 	}
 
-	public function clipToStrumNote(myStrum:StrumNote)
+	public function clipToStrumNote(myStrum:StrumNote):Void
 	{
-		final center:Float = myStrum.y + offsetY + myStrum.targetOffsetY;
-		if (isSustainNote && (mustPress || !ignoreNote) && (!mustPress || (wasGoodHit || (prevNote.wasGoodHit && !canBeHit))))
-		{
-			var swagRect:FlxRect = clipRect;
-			if (swagRect == null)
-				swagRect = new FlxRect(0, 0, frameWidth, frameHeight);
+		if (!isSustainNote || (!mustPress && ignoreNote) || (mustPress && !wasGoodHit && (prevNote == null || !prevNote.wasGoodHit || canBeHit)))
+			return;
 
-			if (myStrum.downScroll)
-			{
-				if (y - offset.y * scale.y + height >= center)
-				{
-					swagRect.width = frameWidth;
-					swagRect.height = (center - y) / scale.y;
-					swagRect.y = frameHeight - swagRect.height;
-				}
-			}
-			else if (y + offset.y * scale.y <= center)
-			{
-				swagRect.y = (center - y) / scale.y;
-				swagRect.width = width / scale.x;
-				swagRect.height = (height / scale.y) - swagRect.y;
-			}
-			clipRect = swagRect;
+		final scaleY:Float = Math.abs(scale.y);
+		if (scaleY == 0 || frameHeight <= 0)
+			return;
+
+		// Find where the lane's hit point crosses the drawn sustain frame.
+		final firstEdge:Float = -origin.y * scale.y;
+		final lastEdge:Float = (frameHeight - origin.y) * scale.y;
+		final top:Float = y + origin.y - offset.y + Math.min(firstEdge, lastEdge);
+		final cut:Float = FlxMath.bound((myStrum.hitY - top) / scaleY, 0, frameHeight);
+		final flipped:Bool = (flipY != (animation.curAnim?.flipY == true)) != (scale.y < 0);
+		final sourceCut:Float = flipped ? frameHeight - cut : cut;
+		final keepTop:Bool = myStrum.downScroll != flipped;
+		final cropY:Float = keepTop ? 0 : sourceCut;
+		final cropHeight:Float = keepTop ? sourceCut : frameHeight - sourceCut;
+		if (cropHeight == frameHeight)
+		{
+			if (clipRect != null)
+				clipRect = null;
+			return;
 		}
+
+		final rect:FlxRect = clipRect ?? new FlxRect();
+		if (clipRect == null || rect.y != cropY || rect.height != cropHeight || rect.width != frameWidth)
+			clipRect = rect.set(0, cropY, frameWidth, cropHeight);
 	}
 
 	override function destroy():Void

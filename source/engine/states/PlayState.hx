@@ -1092,22 +1092,6 @@ class PlayState extends MusicBeatState
 				}
 			}
 
-			if (ClientPrefs.data.middleScroll && playerStrums.length > 0)
-			{
-				var left:Float = Math.POSITIVE_INFINITY;
-				var right:Float = Math.NEGATIVE_INFINITY;
-				for (strum in playerStrums)
-				{
-					final center:Float = strum.x + strum.targetOffsetX;
-					left = Math.min(left, center - strum.targetWidth / 2);
-					right = Math.max(right, center + strum.targetWidth / 2);
-				}
-
-				final shift:Float = (FlxG.width - left - right) / 2;
-				for (strum in playerStrums)
-					strum.x += shift;
-			}
-
 			for (i in 0...playerStrums.length)
 			{
 				setOnScripts('defaultPlayerStrumX' + i, playerStrums.members[i].x);
@@ -1554,7 +1538,6 @@ class PlayState extends MusicBeatState
 						unspawnNotes.push(sustainNote);
 						swagNote.tail.push(sustainNote);
 
-						sustainNote.correctionOffset = swagNote.height / 2;
 						if (!PlayState.isPixelStage)
 						{
 							if (oldNote.isSustainNote)
@@ -1563,9 +1546,6 @@ class PlayState extends MusicBeatState
 								oldNote.scale.y /= playbackRate;
 								oldNote.updateHitbox();
 							}
-
-							if (ClientPrefs.data.downScroll)
-								sustainNote.correctionOffset = 0;
 						}
 						else if (oldNote.isSustainNote)
 						{
@@ -1715,8 +1695,8 @@ class PlayState extends MusicBeatState
 
 	private function generateStaticArrows(player:Int, skin:String):Void
 	{
-		var strumLineX:Float = ClientPrefs.data.middleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
-		var strumLineY:Float = ClientPrefs.data.downScroll ? (FlxG.height - 150) : 50;
+		final strumLineX:Float = StrumNote.getLaneStartX(player, ClientPrefs.data.middleScroll);
+		final strumLineY:Float = StrumNote.getLaneStartY(ClientPrefs.data.downScroll);
 		for (i in 0...4)
 		{
 			// FlxG.log.add(i);
