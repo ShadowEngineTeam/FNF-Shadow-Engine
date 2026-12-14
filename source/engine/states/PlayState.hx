@@ -675,18 +675,11 @@ class PlayState extends MusicBeatState
 		{
 			botplayTxt.y = healthBar.y + 70;
 
-			// Stack the timer and captions below the score, clear of the bottom receptors.
-			final hudText:FlxText = botplayTxt.visible ? botplayTxt : scoreTxt;
-			var hudBottom:Float = hudText.y + hudText.height;
-			if (showTime)
-			{
-				timeTxt.y = hudBottom + 12;
-				timeBar.y = timeTxt.y + timeTxt.height / 4;
-				hudBottom = Math.max(timeTxt.y + timeTxt.height, timeBar.y + timeBar.height);
-			}
-
 			if (subtitles != null)
-				subtitles.offsets = [0, hudBottom + 16];
+			{
+				final hudText:FlxText = botplayTxt.visible ? botplayTxt : scoreTxt;
+				subtitles.offsets = [0, hudText.y + hudText.height + 16];
+			}
 		}
 
 		noteGroup.cameras = [camHUD];
