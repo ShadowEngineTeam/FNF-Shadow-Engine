@@ -85,19 +85,19 @@ class Paths
 
 	public static function clearUnusedMemory():Void
 	{
-		// clears non local assets in the tracked assets list
 		for (key in currentTrackedAssets.keys())
 		{
-			// if it is not currently contained within the used local assets
-			if (!localTrackedSet.exists(key) && !dumpExclusions.contains(key))
+			final graphic:Null<FlxGraphic> = currentTrackedAssets.get(key);
+			if (graphic == null || graphic.isDestroyed || graphic.bitmap == null)
 			{
-				final obj:FlxGraphic = currentTrackedAssets.get(key);
-				if (obj == null)
-					continue;
-				obj.persist = false;
-				obj.destroyOnNoUse = true;
-				FlxG.bitmap.remove(obj);
 				currentTrackedAssets.remove(key);
+				continue;
+			}
+
+			if (!localTrackedSet.exists(key) && !dumpExclusions.contains(key) && graphic.useCount <= 0)
+			{
+				currentTrackedAssets.remove(key);
+				FlxG.bitmap.remove(graphic);
 			}
 		}
 
@@ -110,6 +110,10 @@ class Paths
 
 	public static function clearStoredMemory():Void
 	{
+		for (key => graphic in currentTrackedAssets)
+			if (graphic == null || graphic.isDestroyed || graphic.bitmap == null)
+				currentTrackedAssets.remove(key);
+
 		final keysToRemove:Array<String> = [];
 		// clears anything not in the tracked assets list
 		@:privateAccess
@@ -442,13 +446,22 @@ class Paths
 	 */
 	public static function noTexture():FlxGraphic
 	{
-		if (currentTrackedAssets.exists('__no_texture'))
+		final key:String = '__no_texture';
+		final graphic:Null<FlxGraphic> = currentTrackedAssets.get(key);
+		if (graphic != null)
 		{
-			trackLocalAsset('__no_texture');
-			return currentTrackedAssets.get('__no_texture');
+			if (!graphic.isDestroyed && graphic.bitmap != null)
+			{
+				trackLocalAsset(key);
+				return graphic;
+			}
+
+			currentTrackedAssets.remove(key);
+			if (FlxG.bitmap.get(key) == graphic)
+				FlxG.bitmap.remove(graphic);
 		}
 
-		return cacheBitmap('__no_texture', FlxAssets.getBitmapFromClass(NoTexture));
+		return cacheBitmap(key, FlxAssets.getBitmapFromClass(NoTexture));
 	}
 
 	public static function cacheBitmap(file:String, ?bitmap:BitmapData = null):FlxGraphic

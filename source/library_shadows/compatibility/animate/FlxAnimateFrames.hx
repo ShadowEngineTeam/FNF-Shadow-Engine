@@ -720,16 +720,41 @@ class FlxAnimateSpritemapCollection extends FlxGraphic
 			this.bitmap = graphic.bitmap;
 
 		if (spritemaps.indexOf(graphic) == -1)
+		{
 			spritemaps.push(graphic);
+			#if (flixel >= "5.4.0")
+			graphic.incrementUseCount();
+			#else
+			graphic._useCount++;
+			#end
+		}
+	}
+
+	function releaseSpritemaps():Void
+	{
+		final pages:Array<FlxGraphic> = spritemaps;
+		spritemaps = [];
+		bitmap = null;
+
+		for (spritemap in pages)
+		{
+			if (spritemap.bitmap == null)
+				continue;
+
+			#if (flixel >= "5.4.0")
+			spritemap.decrementUseCount();
+			#else
+			spritemap._useCount--;
+			#end
+		}
 	}
 
 	function destroySpritemaps():Void
 	{
-		for (spritemap in spritemaps)
-			FlxG.bitmap.remove(spritemap);
-
-		spritemaps.resize(0);
-		parentFrames = FlxDestroyUtil.destroy(parentFrames);
+		final frames:FlxAnimateFrames = parentFrames;
+		parentFrames = null;
+		releaseSpritemaps();
+		frames?.destroy();
 	}
 
 	#if (flixel >= "5.4.0")
@@ -749,17 +774,9 @@ class FlxAnimateSpritemapCollection extends FlxGraphic
 
 	override function destroy():Void
 	{
-		bitmap = null; // Turning null early to let the og spritemap graphic remove the bitmap
-		super.destroy();
 		parentFrames = null;
-
-		if (spritemaps != null)
-		{
-			for (spritemap in spritemaps)
-				FlxG.bitmap.remove(spritemap);
-		}
-
-		spritemaps = null;
+		releaseSpritemaps();
+		super.destroy();
 	}
 }
 
