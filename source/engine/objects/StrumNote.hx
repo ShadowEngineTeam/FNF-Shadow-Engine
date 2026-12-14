@@ -1,5 +1,6 @@
 package objects;
 
+import flixel.math.FlxRect;
 import shaders.ColorSwap;
 import shaders.RGBPalette;
 import shaders.RGBPalette.RGBShaderReference;
@@ -17,6 +18,12 @@ class StrumNote extends FlxAnimate
 	public var direction:Float = 90; // plan on doing scroll directions soon -bb
 	public var downScroll:Bool = false; // plan on doing scroll directions soon -bb
 	public var sustainReduce:Bool = true;
+
+	// Measure the idle receptor once so glow frames do not move the notes.
+	public var targetOffsetX(default, null):Float = Note.swagWidth / 2;
+	public var targetOffsetY(default, null):Float = Note.swagWidth / 2;
+	public var targetWidth(default, null):Float = Note.swagWidth;
+	var targetMeasured:Bool = false;
 
 	private var player:Int;
 
@@ -101,6 +108,7 @@ class StrumNote extends FlxAnimate
 
 	public function reloadNote()
 	{
+		targetMeasured = false;
 		var lastAnim:String = null;
 		if (animation.curAnim != null)
 			lastAnim = animation.curAnim.name;
@@ -187,6 +195,7 @@ class StrumNote extends FlxAnimate
 
 		if (lastAnim != null)
 		{
+			playAnim('static', true);
 			playAnim(lastAnim == 'confirm-hold' && animation.getByName(lastAnim) == null ? 'confirm' : lastAnim, true);
 		}
 	}
@@ -248,6 +257,8 @@ class StrumNote extends FlxAnimate
 		{
 			centerOffsets();
 			centerOrigin();
+			if (anim == 'static' && !targetMeasured)
+				measureNoteTarget();
 		}
 		if (ClientPrefs.data.disableRGBNotes)
 		{
@@ -275,6 +286,30 @@ class StrumNote extends FlxAnimate
 		}
 		else if (useRGBShader)
 			rgbShader.enabled = (animation.curAnim != null && animation.curAnim.name != 'static');
+	}
+
+	function measureNoteTarget():Void
+	{
+		if (isAnimate)
+		{
+			final camera:FlxCamera = FlxG.camera;
+			final bounds:FlxRect = getCurrentFrameBounds(null, camera);
+			final position:FlxPoint = getScreenPosition(null, camera);
+			targetOffsetX = bounds.x - position.x + bounds.width / 2;
+			targetOffsetY = bounds.y - position.y + bounds.height / 2;
+			targetWidth = bounds.width;
+			position.put();
+			bounds.put();
+		}
+		else
+		{
+			final bounds:FlxRect = getGraphicBounds();
+			targetOffsetX = bounds.x - x + bounds.width / 2;
+			targetOffsetY = bounds.y - y + bounds.height / 2;
+			targetWidth = bounds.width;
+			bounds.put();
+		}
+		targetMeasured = true;
 	}
 
 	override function destroy():Void

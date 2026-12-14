@@ -1092,6 +1092,22 @@ class PlayState extends MusicBeatState
 				}
 			}
 
+			if (ClientPrefs.data.middleScroll && playerStrums.length > 0)
+			{
+				var left:Float = Math.POSITIVE_INFINITY;
+				var right:Float = Math.NEGATIVE_INFINITY;
+				for (strum in playerStrums)
+				{
+					final center:Float = strum.x + strum.targetOffsetX;
+					left = Math.min(left, center - strum.targetWidth / 2);
+					right = Math.max(right, center + strum.targetWidth / 2);
+				}
+
+				final shift:Float = (FlxG.width - left - right) / 2;
+				for (strum in playerStrums)
+					strum.x += shift;
+			}
+
 			for (i in 0...playerStrums.length)
 			{
 				setOnScripts('defaultPlayerStrumX' + i, playerStrums.members[i].x);

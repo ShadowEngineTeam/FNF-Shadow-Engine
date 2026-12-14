@@ -699,8 +699,10 @@ class Note extends FlxSkewedSprite
 
 	public function followStrumNote(myStrum:StrumNote, fakeCrochet:Float, songSpeed:Float = 1, ?songPosition:Float)
 	{
-		var strumX:Float = myStrum.x;
-		var strumY:Float = myStrum.y;
+		final centerX:Float = isSustainNote ? Note.swagWidth / 2 : origin.x - offset.x + (frameWidth / 2 - origin.x) * scale.x;
+		final centerY:Float = isSustainNote ? Note.swagWidth / 2 : origin.y - offset.y + (frameHeight / 2 - origin.y) * scale.y;
+		final strumX:Float = myStrum.x + myStrum.targetOffsetX - centerX;
+		final strumY:Float = myStrum.y + myStrum.targetOffsetY - centerY;
 		var strumAngle:Float = myStrum.angle;
 		var strumAlpha:Float = myStrum.alpha;
 		var strumDirection:Float = myStrum.direction;
@@ -735,7 +737,7 @@ class Note extends FlxSkewedSprite
 
 	public function clipToStrumNote(myStrum:StrumNote)
 	{
-		var center:Float = myStrum.y + offsetY + Note.swagWidth / 2;
+		final center:Float = myStrum.y + offsetY + myStrum.targetOffsetY;
 		if (isSustainNote && (mustPress || !ignoreNote) && (!mustPress || (wasGoodHit || (prevNote.wasGoodHit && !canBeHit))))
 		{
 			var swagRect:FlxRect = clipRect;
