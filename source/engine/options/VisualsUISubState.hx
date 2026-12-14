@@ -24,8 +24,6 @@ class VisualsUISubState extends BaseOptionsMenu
 		for (i in 0...Note.colArray.length)
 		{
 			var note:StrumNote = new StrumNote(370 + (560 / Note.colArray.length) * i, -200, i, 0, null);
-			note.centerOffsets();
-			note.centerOrigin();
 			note.playAnim('static');
 			notes.add(note);
 		}
@@ -193,12 +191,7 @@ class VisualsUISubState extends BaseOptionsMenu
 
 	function onChangeNoteSkin()
 	{
-		notes.forEachAlive(function(note:StrumNote)
-		{
-			changeNoteSkin(note);
-			note.centerOffsets();
-			note.centerOrigin();
-		});
+		notes.forEachAlive(changeNoteSkin);
 	}
 
 	function onChangeUITheme()
@@ -213,8 +206,7 @@ class VisualsUISubState extends BaseOptionsMenu
 		if (Paths.fileExists('images/$customSkin.${Paths.IMAGE_EXT}', Paths.getImageAssetType(Paths.IMAGE_EXT)))
 			skin = customSkin;
 
-		note.texture = skin; // Load texture and anims
-		note.reloadNote();
+		note.texture = skin;
 		note.playAnim('static');
 	}
 
