@@ -39,7 +39,19 @@ class ApplicationMain
 
 		LimeBootstrap.applyOrientation();
 		final app:openfl.display.Application = OpenFLBootstrap.createApplication();
+
+		// Setup shader cache folder.
+		#if (lime_bgfx && sys && !emscripten)
+		shaders.ShaderPrecompiler.initShaderCache();
+		#end
+
 		OpenFLBootstrap.createWindows(app, config);
+
+		// Setup BGFX's cache folder.
+		#if (lime_bgfx && sys && !emscripten)
+		shaders.ShaderPrecompiler.initBGFXCache();
+		#end
+
 		OpenFLBootstrap.loadPreloader(app, config);
 		LimeBootstrap.exec(app);
 

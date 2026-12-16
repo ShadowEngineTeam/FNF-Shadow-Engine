@@ -96,40 +96,7 @@ class OpenFLBootstrap
 
 		app.createWindow(attributes);
 		::end::
-
-		#if (lime_bgfx && sys && !emscripten)
-		configureBGFXCache();
-		#end
 	}
-
-	#if (lime_bgfx && sys && !emscripten)
-	static function configureBGFXCache():Void
-	{
-		final bgfx:lime.graphics.BGFXRenderContext = lime.graphics.bgfx.BGFX.context;
-		final storage:Null<String> = lime.system.System.applicationStorageDirectory;
-		if (bgfx == null || storage == null)
-			return;
-
-		final renderer:lime.graphics.bgfx.BGFXRendererType = bgfx.getRendererType();
-		switch (renderer)
-		{
-			case NOOP, OPENGL, OPENGLES:
-				return;
-			default:
-		}
-
-		final path:String = haxe.io.Path.join([storage, "bgfx-cache", bgfx.getRendererName(renderer)]);
-		try
-		{
-			sys.FileSystem.createDirectory(path);
-			lime.system.System.setHint("LIME_BGFX_CACHE_PATH", path);
-		}
-		catch (e:Dynamic)
-		{
-			trace('Could not configure the bgfx cache at $path: $e');
-		}
-	}
-	#end
 
 	public static function loadPreloader(app:openfl.display.Application, config:Dynamic):Void
 	{

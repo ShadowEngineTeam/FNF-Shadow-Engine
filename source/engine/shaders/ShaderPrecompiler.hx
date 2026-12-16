@@ -1,9 +1,14 @@
 package shaders;
 
 import flixel.addons.display.FlxRuntimeShader;
+import haxe.io.Path;
 import lime.graphics.BGFXRenderContext;
+import lime.graphics.bgfx.BGFX;
+import lime.graphics.bgfx.BGFXRendererType;
+import lime.system.System;
 import lime.system.ThreadPool;
 import lime.system.WorkOutput;
+import lime.utils.Log;
 import openfl.Lib;
 import openfl.display.Shader;
 import shaders.ShaderSourceFiles.ShaderFiles;
@@ -16,6 +21,21 @@ import openfl.display3D._internal.ShaderCache;
  */
 class ShaderPrecompiler
 {
+	/**
+	 * The name of the folder that should hold the shader cache.
+	 */
+	public static final SHADER_CACHE_FOLDER:String = 'shader-cache';
+
+	/**
+	 * The name of the folder that should hold the bgfx cache.
+	 */
+	public static final BGFX_CACHE_FOLDER:String = 'bgfx-cache';
+
+	/**
+	 * The system hint bgfx reads its cache folder from.
+	 */
+	static inline final BGFX_CACHE_HINT:String = 'LIME_BGFX_CACHE_PATH';
+
 	/**
 	 * Whether shaders compile on worker threads. The web compiles them on the main thread, one a frame,
 	 * since running the shader compiler on several of its threads at once crashes the page.
@@ -33,6 +53,184 @@ class ShaderPrecompiler
 
 	static function get_busy():Bool
 		return running;
+
+	#if (sys && !emscripten)
+	@:noCompletion
+	static var __cacheDirectory:Null<String> = null;
+	@:noCompletion
+	static var __shaderCacheDirectory:Null<String> = null;
+	@:noCompletion
+	static var __bgfxCacheDirectory:Null<String> = null;
+	#end
+
+	/**
+	 * Initializes the shader cache output folder.
+	 */
+	public static function initShaderCache():Void
+	{
+		#if (sys && !emscripten)
+		ShaderCache.getCachePath = function(key:String, extension:String = "bin"):Null<String>
+		{
+			final shaderFolder:Null<String> = resolveShaderCacheFolder();
+			return shaderFolder != null ? Path.join([shaderFolder, '$key.$extension']) : null;
+		};
+		#end
+	}
+
+	/**
+	 * Initializes BGFX's internal cache output.
+	 */
+	public static function initBGFXCache():Void
+	{
+		#if (sys && !emscripten)
+		final bgfxCache:Null<String> = resolveBGFXCacheFolder();
+
+		if (bgfxCache != null)
+			System.setHint(BGFX_CACHE_HINT, bgfxCache);
+		#end
+	}
+
+	/**
+	 * Get the folder where the shader cache should be stored at.
+	 * @return A string of the path. Could be Null!
+	 */
+	public static function resolveShaderCacheFolder():Null<String>
+	{
+		#if (sys && !emscripten)
+		if (__shaderCacheDirectory == null)
+		{
+			try
+			{
+				final root:Null<String> = resolveCacheDirectory();
+
+				if (root != null)
+				{
+					final rendererName:Null<String> = getRendererName();
+
+					if (rendererName != null)
+					{
+						final directory:String = Path.join([root, SHADER_CACHE_FOLDER, rendererName.toLowerCase(), 'v${ShaderCache.CACHE_VERSION}']);
+						sys.FileSystem.createDirectory(directory);
+						__shaderCacheDirectory = directory;
+					}
+				}
+			}
+			catch (e:haxe.Exception)
+			{
+				Log.warn('Could not create shader cache directory: $e');
+				__shaderCacheDirectory = null;
+			}
+		}
+
+		return __shaderCacheDirectory;
+		#else
+		return null;
+		#end
+	}
+
+	/**
+	 * Get the folder where the bgfx cache should be stored at.
+	 * @return A string of the path. Could be Null!
+	 */
+	public static function resolveBGFXCacheFolder():Null<String>
+	{
+		#if (sys && !emscripten)
+		if (__bgfxCacheDirectory != null)
+			return __bgfxCacheDirectory;
+
+		try
+		{
+			if (BGFX.context == null)
+				return null;
+
+			final rendererType:BGFXRendererType = BGFX.getRendererType();
+
+			switch (rendererType)
+			{
+				case NOOP, OPENGL, OPENGLES:
+					return null;
+				default:
+			}
+
+			final rendererName:String = BGFX.getRendererName(rendererType);
+
+			if (rendererName == null || rendererName.length == 0)
+				return null;
+
+			final root:Null<String> = resolveCacheDirectory();
+
+			if (root == null)
+				return null;
+
+			final path:String = Path.join([root, BGFX_CACHE_FOLDER, rendererName.toLowerCase()]);
+			sys.FileSystem.createDirectory(path);
+			__bgfxCacheDirectory = path;
+		}
+		catch (e:haxe.Exception)
+		{
+			Log.warn('Could not create bgfx cache directory: $e');
+			__bgfxCacheDirectory = null;
+		}
+
+		return __bgfxCacheDirectory;
+		#else
+		return null;
+		#end
+	}
+
+	#if (sys && !emscripten)
+	/**
+	 * The platform cache folder, falling back to the application storage folder when the system
+	 * does not provide a cache folder. Android and iOS use their app cache folders, like
+	 * `/data/data/<app>/cache` and `Library/Caches`; the web builds skip this setup.
+	 */
+	static function resolveCacheDirectory():Null<String>
+	{
+		if (__cacheDirectory == null)
+		{
+			#if android
+			try
+			{
+				final cacheDir:String = android.content.Context.getCacheDir();
+
+				if (cacheDir != null && cacheDir.length > 0)
+					__cacheDirectory = Path.addTrailingSlash(cacheDir);
+			}
+			catch (e:haxe.Exception) {}
+			#elseif ios
+			final storage:Null<String> = System.applicationStorageDirectory;
+
+			if (storage != null)
+			{
+				final marker:String = '/Library/Application Support/';
+				final index:Int = storage.indexOf(marker);
+
+				if (index >= 0)
+					__cacheDirectory = storage.substr(0, index) + '/Library/Caches/' + storage.substr(index + marker.length);
+			}
+			#end
+
+			if (__cacheDirectory == null)
+				__cacheDirectory = System.applicationStorageDirectory;
+		}
+
+		return __cacheDirectory;
+	}
+
+	static function getRendererName():Null<String>
+	{
+		if (BGFX.context == null)
+			return null;
+
+		final rendererType:BGFXRendererType = BGFX.getRendererType();
+
+		if (rendererType == BGFXRendererType.NOOP)
+			return null;
+
+		final rendererName:String = BGFX.getRendererName(rendererType);
+		return rendererName != null && rendererName.length > 0 ? rendererName : null;
+	}
+	#end
 
 	/**
 	 * Compiles every shader that is not in the cache yet.
