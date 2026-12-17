@@ -62,9 +62,16 @@ class KeepMacro
 			"lime.system",
 			"lime.ui",
 			"lime.utils",
+			// HXVLC & HXCODEC WRAPPERS
 			#if FEATURE_VIDEOS
+			"hxcodec",
+			"hxcodec.flixel",
+			"hxcodec.openfl",
+			"hxvlc.flixel",
+			"hxvlc.openfl",
 			"hxffmpeg.flixel",
 			"hxffmpeg.openfl",
+			"vlc",
 			#end
 			#if FEATURE_DISCORD_RPC
 			"hxdiscord_rpc",
