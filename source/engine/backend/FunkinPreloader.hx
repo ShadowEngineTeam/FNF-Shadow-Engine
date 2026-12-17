@@ -21,11 +21,6 @@ import backend.Paths;
 
 using StringTools;
 
-// @:bitmap("assets/preloader/banner.png")
-class LogoImage extends BitmapData
-{
-}
-
 #if TOUCH_HERE_TO_PLAY
 @:bitmap('assets/embed/images/preloader/touchHereToPlay.png')
 class TouchHereToPlayImage extends BitmapData
@@ -38,7 +33,8 @@ class FunkinPreloader extends FlxBasePreloader
 	static final BASE_WIDTH:Float = 1280;
 	static final BAR_PADDING:Float = 20;
 	static final BAR_HEIGHT:Int = 12;
-	static final LOGO_FADE_TIME:Float = 2.5;
+	static final PIECES_COUNT:Int = 16;
+	static final FADE_TIME:Float = 2.5;
 	static final TOTAL_STEPS:Int = 3;
 	static final ELLIPSIS_TIME:Float = 0.5;
 
@@ -62,7 +58,6 @@ class FunkinPreloader extends FlxBasePreloader
 
 	private var completeTime:Float = -1;
 
-	var logo:Bitmap;
 	#if TOUCH_HERE_TO_PLAY
 	var touchedHereToPlay:Bool = false;
 	var touchHereToPlay:Bitmap;
@@ -77,8 +72,13 @@ class FunkinPreloader extends FlxBasePreloader
 	var stereoText:TextField;
 	var vfdShader:VFDOverlay;
 	var vfdBitmap:Bitmap;
-	var box:Sprite;
+	var rTextGroup:Sprite;
 	var progressLines:Sprite;
+
+	/**
+	 * The height of one line of `progressLeftText` at a ratio of 1, which places it above the bar.
+	 */
+	var leftTextLineHeight:Float = 0;
 
 	public function new()
 	{
@@ -91,10 +91,9 @@ class FunkinPreloader extends FlxBasePreloader
 		super.create();
 
 		setupStage();
-		setupLogo();
 		setupProgressBar();
 		setupTextFields();
-		setupBox();
+		setupRTextGroup();
 		setupVFD();
 		#if TOUCH_HERE_TO_PLAY
 		setupTouchHereToPlay();
@@ -108,50 +107,56 @@ class FunkinPreloader extends FlxBasePreloader
 	{
 		this._width = Lib.current.stage.stageWidth;
 		this._height = Lib.current.stage.stageHeight;
-		ratio = this._width / BASE_WIDTH / 2.0;
+		ratio = getRatio();
 
 		updateLayout();
 	}
 
+	/**
+	 * Desktop is 1:1. Mobile scales by the screen's width in density-independent pixels, so things
+	 * sit in the same places whatever the screen's density.
+	 */
+	function getRatio():Float
+	{
+		#if mobile
+		final display:Null<lime.system.Display> = Lib.current.stage.window.display;
+		final dpiScale:Float = display != null && display.dpi > 0 ? display.dpi / 160.0 : 1.0;
+		return this._width / dpiScale / BASE_WIDTH;
+		#else
+		return 1.0;
+		#end
+	}
+
 	function updateLayout():Void
 	{
-		if (logo != null)
-		{
-			logo.scaleX = logo.scaleY = ratio;
-			logo.x = (this._width - logo.width) / 2;
-			logo.y = (this._height - logo.height) / 2;
-		}
-
-		if (progressBarPieces != null)
-		{
-			var amountOfPieces:Int = 16;
-			var maxBarWidth:Float = this._width - BAR_PADDING * 2;
-			var pieceWidth:Float = maxBarWidth / amountOfPieces;
-			var pieceGap:Int = 8;
-
-			for (i in 0...progressBarPieces.length)
-			{
-				var piece = progressBarPieces[i];
-				piece.graphics.clear();
-				piece.graphics.beginFill(0xFFA4FF11);
-				piece.graphics.drawRoundRect(0, 0, pieceWidth - pieceGap, BAR_HEIGHT, 4, 4);
-				piece.graphics.endFill();
-				piece.x = BAR_PADDING + i * pieceWidth;
-				piece.y = this._height - BAR_PADDING - BAR_HEIGHT - 200;
-			}
-		}
-
 		if (progressLines != null)
 		{
 			progressLines.graphics.clear();
 			progressLines.graphics.lineStyle(2, 0xFFA4FF11);
-			progressLines.graphics.drawRect(-2, this._height - BAR_PADDING - BAR_HEIGHT - 208, this._width + 4, 30);
+			progressLines.graphics.drawRect(-2, 0, this._width + 4, 30);
+			progressLines.y = this._height * 0.67;
+		}
+
+		if (progressBarPieces != null)
+		{
+			final pieceWidth:Float = (this._width - BAR_PADDING * 2) / PIECES_COUNT;
+			final pieceGap:Int = 8;
+
+			for (i => piece in progressBarPieces)
+			{
+				piece.graphics.clear();
+				piece.graphics.beginFill(0xFFA4FF11);
+				piece.graphics.drawRoundRect(0, 0, pieceWidth - pieceGap, BAR_HEIGHT, 4, 4);
+				piece.graphics.endFill();
+				piece.x = i * pieceWidth;
+				piece.y = progressLines.y + 8;
+			}
 		}
 
 		if (progressLeftText != null)
 		{
-			progressLeftText.x = BAR_PADDING;
-			progressLeftText.y = this._height - BAR_PADDING - BAR_HEIGHT - 290;
+			progressLeftText.x = BAR_PADDING * ratio;
+			progressLeftText.y = progressLines.y - leftTextLineHeight * 2.5;
 			progressLeftText.width = this._width - BAR_PADDING * 2;
 		}
 
@@ -162,10 +167,10 @@ class FunkinPreloader extends FlxBasePreloader
 			progressRightText.width = this._width - BAR_PADDING * 2;
 		}
 
-		if (box != null)
+		if (rTextGroup != null)
 		{
-			box.x = this._width - BAR_PADDING - BAR_HEIGHT - 432;
-			box.y = this._height - BAR_PADDING - BAR_HEIGHT - 244;
+			rTextGroup.x = this._width * 0.64;
+			rTextGroup.y = progressLeftText.y;
 		}
 
 		if (vfdBitmap != null)
@@ -173,11 +178,7 @@ class FunkinPreloader extends FlxBasePreloader
 
 		#if TOUCH_HERE_TO_PLAY
 		if (touchHereToPlay != null)
-		{
-			touchHereToPlay.scaleX = touchHereToPlay.scaleY = ratio;
-			touchHereToPlay.x = (this._width - touchHereToPlay.width) / 2;
-			touchHereToPlay.y = (this._height - touchHereToPlay.height) / 2;
-		}
+			scaleAndCenter(touchHereToPlay, ratio * 0.5);
 		#end
 	}
 
@@ -187,29 +188,17 @@ class FunkinPreloader extends FlxBasePreloader
 		Lib.current.stage.frameRate = 60;
 		this._width = Lib.current.stage.stageWidth;
 		this._height = Lib.current.stage.stageHeight;
-		ratio = this._width / BASE_WIDTH / 2.0;
-	}
-
-	function setupLogo():Void
-	{
-		logo = createBitmap(LogoImage, function(bmp:Bitmap)
-		{
-			bmp.scaleX = bmp.scaleY = ratio;
-			bmp.x = (this._width - bmp.width) / 2;
-			bmp.y = (this._height - bmp.height) / 2;
-		});
-		addChild(logo);
+		ratio = getRatio();
 	}
 
 	function setupProgressBar():Void
 	{
-		var amountOfPieces:Int = 16;
 		progressBarPieces = [];
 
 		progressLines = new Sprite();
 		addChild(progressLines);
 
-		for (i in 0...amountOfPieces)
+		for (i in 0...PIECES_COUNT)
 		{
 			var piece = new Sprite();
 			addChild(piece);
@@ -220,12 +209,13 @@ class FunkinPreloader extends FlxBasePreloader
 	function setupTextFields():Void
 	{
 		progressLeftText = new TextField();
-		var progressLeftTextFormat = new TextFormat("DS-Digital", 32, 0xFFA4FF11, true);
+		var progressLeftTextFormat = new TextFormat("DS-Digital", Std.int(32 * ratio), 0xFFA4FF11, true);
 		progressLeftTextFormat.align = TextFormatAlign.LEFT;
 		progressLeftText.defaultTextFormat = progressLeftTextFormat;
 		progressLeftText.selectable = false;
 		progressLeftText.text = 'Downloading assets...';
 		addChild(progressLeftText);
+		leftTextLineHeight = progressLeftText.textHeight / ratio;
 
 		progressRightText = new TextField();
 		var progressRightTextFormat = new TextFormat("DS-Digital", 16, 0xFFA4FF11, true);
@@ -236,57 +226,45 @@ class FunkinPreloader extends FlxBasePreloader
 		addChild(progressRightText);
 	}
 
-	function setupBox():Void
+	function setupRTextGroup():Void
 	{
-		box = new Sprite();
-		box.graphics.beginFill(0xFFA4FF11, 1);
-		box.graphics.drawRoundRect(0, 0, 64, 20, 5, 5);
-		box.graphics.drawRoundRect(70, 0, 58, 20, 5, 5);
-		box.graphics.endFill();
-		box.graphics.beginFill(0xFFA4FF11, 0.1);
-		box.graphics.drawRoundRect(0, 0, 128, 20, 5, 5);
-		box.graphics.endFill();
-		addChild(box);
+		rTextGroup = new Sprite();
+		rTextGroup.graphics.beginFill(0xFFA4FF11, 1);
+		rTextGroup.graphics.drawRoundRect(0, 40, 64, 20, 5, 5);
+		rTextGroup.graphics.drawRoundRect(70, 40, 58, 20, 5, 5);
+		rTextGroup.graphics.endFill();
+		rTextGroup.graphics.beginFill(0xFFA4FF11, 0.1);
+		rTextGroup.graphics.drawRoundRect(0, 40, 128, 20, 5, 5);
+		rTextGroup.graphics.endFill();
+		addChild(rTextGroup);
 
-		dspText = new TextField();
-		dspText.selectable = false;
-		dspText.textColor = 0x000000;
-		dspText.width = this._width;
+		dspText = makeText(10, 33, 'DSP', 0x000000);
 		dspText.height = 30;
-		dspText.text = 'DSP';
-		dspText.x = 10;
-		dspText.y = -7;
-		box.addChild(dspText);
+		rTextGroup.addChild(dspText);
 
-		fnfText = new TextField();
-		fnfText.selectable = false;
-		fnfText.textColor = 0x000000;
-		fnfText.width = this._width;
+		fnfText = makeText(78, 33, 'FNF', 0x000000);
 		fnfText.height = 30;
-		fnfText.x = 78;
-		fnfText.y = -7;
-		fnfText.text = 'FNF';
-		box.addChild(fnfText);
+		rTextGroup.addChild(fnfText);
 
-		enhancedText = new TextField();
-		enhancedText.selectable = false;
-		enhancedText.textColor = 0xFFA4FF11;
-		enhancedText.width = this._width;
+		enhancedText = makeText(-100, 40, 'ENHANCED', 0xFFA4FF11);
 		enhancedText.height = 100;
-		enhancedText.text = 'ENHANCED';
-		enhancedText.x = -100;
-		enhancedText.y = 0;
-		box.addChild(enhancedText);
+		rTextGroup.addChild(enhancedText);
 
-		stereoText = new TextField();
-		stereoText.selectable = false;
-		stereoText.textColor = 0xFFA4FF11;
-		stereoText.width = this._width;
+		stereoText = makeText(0, 0, 'STEREO', 0xFFA4FF11);
 		stereoText.height = 100;
-		stereoText.text = 'STEREO';
-		stereoText.x = 0;
-		stereoText.y = -40;
-		box.addChild(stereoText);
+		rTextGroup.addChild(stereoText);
+	}
+
+	function makeText(txtX:Float, txtY:Float, txt:String, color:Int):TextField
+	{
+		final text:TextField = new TextField();
+		text.selectable = false;
+		text.width = this._width;
+		text.x = txtX;
+		text.y = txtY;
+		text.text = txt;
+		text.textColor = color;
+		return text;
 	}
 
 	function setupVFD():Void
@@ -302,9 +280,7 @@ class FunkinPreloader extends FlxBasePreloader
 	{
 		touchHereToPlay = createBitmap(TouchHereToPlayImage, function(bmp:Bitmap)
 		{
-			bmp.scaleX = bmp.scaleY = ratio;
-			bmp.x = (this._width - bmp.width) / 2;
-			bmp.y = (this._height - bmp.height) / 2;
+			scaleAndCenter(bmp, ratio * 0.5);
 		});
 		touchHereToPlay.alpha = 0.0;
 
@@ -415,14 +391,21 @@ class FunkinPreloader extends FlxBasePreloader
 			immediatelyStartGame();
 		}, 1000);
 	}
+
+	function scaleAndCenter(bmp:Bitmap, scale:Float):Void
+	{
+		bmp.scaleX = bmp.scaleY = scale;
+		bmp.x = (this._width - bmp.width) / 2;
+		bmp.y = (this._height - bmp.height) / 2;
+	}
 	#end
 
 	function updateGraphics(percent:Float, elapsed:Float):Void
 	{
 		if (completeTime > 0.0)
 		{
-			var elapsedFinished:Float = renderLogoFadeOut(elapsed);
-			if (elapsedFinished > LOGO_FADE_TIME)
+			var elapsedFinished:Float = renderDisplayFadeOut(elapsed);
+			if (elapsedFinished > FADE_TIME)
 			{
 				#if TOUCH_HERE_TO_PLAY
 				currentState = STATE_TOUCH_HERE_TO_PLAY;
@@ -433,7 +416,6 @@ class FunkinPreloader extends FlxBasePreloader
 		}
 		else
 		{
-			renderLogoFadeIn(elapsed);
 			var piecesToRender:Int = Std.int(percent * progressBarPieces.length);
 			for (i => piece in progressBarPieces)
 			{
@@ -467,17 +449,14 @@ class FunkinPreloader extends FlxBasePreloader
 		#if TOUCH_HERE_TO_PLAY
 		if (currentState == STATE_TOUCH_HERE_TO_PLAY && touchHereToPlay != null)
 		{
-			var targetScale:Float = ratio;
+			var targetScale:Float = ratio * 0.5;
 
 			if (touchedHereToPlay)
-				targetScale = ratio * 0.9;
+				targetScale = ratio * 0.45;
 			else if (touchHereSprite.hitTestPoint(Lib.current.stage.mouseX, Lib.current.stage.mouseY))
-				targetScale = ratio * 1.1;
+				targetScale = ratio * 0.55;
 
-			var newScale:Float = touchHereToPlay.scaleX + (targetScale - touchHereToPlay.scaleX) * 0.15;
-			touchHereToPlay.scaleX = touchHereToPlay.scaleY = newScale;
-			touchHereToPlay.x = (this._width - touchHereToPlay.width) / 2;
-			touchHereToPlay.y = (this._height - touchHereToPlay.height) / 2;
+			scaleAndCenter(touchHereToPlay, touchHereToPlay.scaleX + (targetScale - touchHereToPlay.scaleX) * 0.15);
 		}
 		#end
 
@@ -494,7 +473,7 @@ class FunkinPreloader extends FlxBasePreloader
 			}
 			else if (progressLeftText.text != text)
 			{
-				var progressLeftTextFormat = new TextFormat("DS-Digital", 32, 0xFFA4FF11, true);
+				var progressLeftTextFormat = new TextFormat("DS-Digital", Std.int(32 * ratio), 0xFFA4FF11, true);
 				progressLeftTextFormat.align = TextFormatAlign.LEFT;
 				progressLeftText.defaultTextFormat = progressLeftTextFormat;
 				progressLeftText.text = text;
@@ -522,49 +501,20 @@ class FunkinPreloader extends FlxBasePreloader
 		_loaded = true;
 	}
 
-	function renderLogoFadeOut(elapsed:Float):Float
+	function renderDisplayFadeOut(elapsed:Float):Float
 	{
-		final elapsedFinished:Float = elapsed - completeTime;
-		final progress:Float = elapsedFinished / LOGO_FADE_TIME;
-		logo.alpha = 1.0 - CoolUtil.easeInOutCirc(progress);
-		logo.scaleX = (1.0 - CoolUtil.easeInBack(progress)) * ratio;
-		logo.scaleY = logo.scaleX;
-		logo.x = (this._width - logo.width) / 2;
-		logo.y = (this._height - logo.height) / 2;
+		var elapsedFinished:Float = elapsed - completeTime;
+		var alphaToFade:Float = 1.0 - CoolUtil.easeInOutCirc(elapsedFinished / FADE_TIME);
 
-		progressLeftText.alpha = logo.alpha;
-		progressRightText.alpha = logo.alpha;
-		box.alpha = logo.alpha;
-		dspText.alpha = logo.alpha;
-		fnfText.alpha = logo.alpha;
-		enhancedText.alpha = logo.alpha;
-		stereoText.alpha = logo.alpha;
-		progressLines.alpha = logo.alpha;
+		progressLeftText.alpha = alphaToFade;
+		progressRightText.alpha = alphaToFade;
+		rTextGroup.alpha = alphaToFade;
+		progressLines.alpha = alphaToFade;
 
 		for (piece in progressBarPieces)
-			piece.alpha = logo.alpha;
+			piece.alpha = alphaToFade;
 
 		return elapsedFinished;
-	}
-
-	function renderLogoFadeIn(elapsed:Float):Void
-	{
-		final progress:Float = elapsed / LOGO_FADE_TIME;
-		logo.alpha = CoolUtil.easeInOutCirc(progress);
-		logo.scaleX = CoolUtil.easeOutBack(progress) * ratio;
-		logo.scaleY = logo.scaleX;
-		logo.x = (this._width - logo.width) / 2;
-		logo.y = (this._height - logo.height) / 2;
-	}
-
-	override function destroy():Void
-	{
-		if (logo != null)
-		{
-			removeChild(logo);
-			logo = null;
-		}
-		super.destroy();
 	}
 
 	override function onLoaded():Void
