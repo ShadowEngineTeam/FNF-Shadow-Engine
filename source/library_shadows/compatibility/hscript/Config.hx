@@ -9,7 +9,7 @@ class Config {
 		"animate",
 		"haxe",
 		#if FEATURE_VIDEOS
-		//"hxffmpeg",
+		//"hxvlc",
 		#end
 		"backend",
 		"cutscenes",
@@ -34,7 +34,7 @@ class Config {
 		"haxe.CallStack",
 		"animate",
 		#if FEATURE_VIDEOS
-		//"hxffmpeg",
+		//"hxvlc",
 		#end
 		"backend",
 		"cutscenes",

@@ -394,7 +394,7 @@ class Project extends HXProject
 		}
 
 		// see https://haxe.org/manual/cr-static-analyzer.html
-		// setHaxedef("analyzer-optimize");
+		setHaxedef("analyzer-optimize");
 
 		if (isMobile() || isWeb())
 			setHaxedef("TOUCH_HERE_TO_PLAY");
