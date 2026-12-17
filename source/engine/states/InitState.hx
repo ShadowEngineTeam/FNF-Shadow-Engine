@@ -23,10 +23,6 @@ class InitState extends FlxState
 		cpp.vm.tracy.TracyProfiler.setThreadName("main");
 		#end
 
-		#if FEATURE_VIDEOS
-		hxvlc.util.Handle.initAsync();
-		#end
-
 		#if FEATURE_MODS
 		Mods.pushGlobalMods();
 		#end

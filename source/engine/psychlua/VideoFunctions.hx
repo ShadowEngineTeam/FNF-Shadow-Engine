@@ -1,7 +1,7 @@
 package psychlua;
 
 #if FEATURE_VIDEOS
-import hxvlc.flixel.FlxVideoSprite;
+import hxffmpeg.flixel.FlxVideoSprite;
 import objects.VideoSprite;
 #end
 

@@ -79,16 +79,10 @@
       "url": "https://github.com/openfl/hxp"
     },
     {
-      "name": "hxemvideo",
+      "name": "hxffmpeg",
       "type": "git",
-      "ref": "44e13b52342f2beff12bed4077cb0bb824b672c0",
-      "url": "https://github.com/ShadowEngineTeam/hxemvideo"
-    },
-    {
-      "name": "hxvlc",
-      "type": "git",
-      "ref": "b61a8462842bee2e3e1d1041c8eec3e50efa0a2c",
-      "url": "https://github.com/ShadowEngineTeam/hxvlc"
+      "ref": "ed8d255a317f7b1cf796458b466d30d643210a61",
+      "url": "https://github.com/ShadowEngineTeam/hxffmpeg"
     },
     {
       "name": "flixel-animate",

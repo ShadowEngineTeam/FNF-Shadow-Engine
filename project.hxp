@@ -484,13 +484,9 @@ class Project extends HXProject
 			includeHaxelib("SScript");
 		if (FEATURE_VIDEOS.isEnabled())
 		{
-			if (isWeb())
-				includeHaxelib("hxemvideo");
-			else
-			{
-				setHaxedef("HXVLC_EXPORT_DIR", '${app.path}');
-				includeHaxelib("hxvlc");
-			}
+			// FFmpeg built with only what hxvlc plays
+			setHaxedef("HXFFMPEG_HXVLC");
+			includeHaxelib("hxffmpeg");
 		}
 		if (FEATURE_DISCORD_RPC.isEnabled())
 			includeHaxelib("hxdiscord_rpc");

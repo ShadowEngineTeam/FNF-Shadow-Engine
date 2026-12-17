@@ -1,7 +1,7 @@
 package objects;
 
 #if FEATURE_VIDEOS
-import hxvlc.flixel.FlxVideoSprite;
+import hxffmpeg.flixel.FlxVideoSprite;
 import flixel.addons.display.FlxRadialGauge;
 #end
 
