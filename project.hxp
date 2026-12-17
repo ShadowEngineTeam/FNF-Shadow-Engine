@@ -484,7 +484,6 @@ class Project extends HXProject
 			includeHaxelib("SScript");
 		if (FEATURE_VIDEOS.isEnabled())
 		{
-			// FFmpeg built with only what hxvlc plays
 			setHaxedef("HXFFMPEG_HXVLC");
 			includeHaxelib("hxffmpeg");
 		}
