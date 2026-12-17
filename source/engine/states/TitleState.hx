@@ -136,31 +136,41 @@ class TitleState extends MusicBeatState
 			logoBl.shader = swagShader.shader;
 		}
 
-		titleText = new FlxSprite(titleJSON.startx, titleJSON.starty);
-		titleText.frames = Paths.getSparrowAtlas('titleEnter');
-		var animFrames:Array<FlxFrame> = [];
-		@:privateAccess {
-			titleText.animation.findByPrefix(animFrames, "ENTER IDLE");
-			titleText.animation.findByPrefix(animFrames, "ENTER FREEZE");
-		}
-
-		if (animFrames.length > 0)
+		// Funkin's texture atlas, unless a mod has its own titleEnter
+		if (!hasModTitleEnter() && Paths.isTextureAtlas('title-screen-text'))
 		{
-			newTitle = true;
-
-			titleText.animation.addByPrefix('idle', "ENTER IDLE", 24);
-			titleText.animation.addByPrefix('press', ClientPrefs.data.flashing ? "ENTER PRESSED" : "ENTER FREEZE", 24);
+			newTitle = false;
+			titleText = makeAtlasTitleText(titleJSON.startx, titleJSON.starty, 'title-screen-text');
 		}
 		else
 		{
-			newTitle = false;
+			titleText = new FlxSprite(titleJSON.startx, titleJSON.starty);
+			titleText.frames = Paths.getSparrowAtlas('titleEnter');
+			var animFrames:Array<FlxFrame> = [];
+			@:privateAccess {
+				titleText.animation.findByPrefix(animFrames, "ENTER IDLE");
+				titleText.animation.findByPrefix(animFrames, "ENTER FREEZE");
+			}
 
-			titleText.animation.addByPrefix('idle', "Press Enter to Begin", 24);
-			titleText.animation.addByPrefix('press', "ENTER PRESSED", 24);
+			if (animFrames.length > 0)
+			{
+				newTitle = true;
+
+				titleText.animation.addByPrefix('idle', "ENTER IDLE", 24);
+				titleText.animation.addByPrefix('press', ClientPrefs.data.flashing ? "ENTER PRESSED" : "ENTER FREEZE", 24);
+			}
+			else
+			{
+				newTitle = false;
+
+				titleText.animation.addByPrefix('idle', "Press Enter to Begin", 24);
+				titleText.animation.addByPrefix('press', "ENTER PRESSED", 24);
+			}
+
+			titleText.animation.play('idle');
+			titleText.updateHitbox();
 		}
 
-		titleText.animation.play('idle');
-		titleText.updateHitbox();
 		// titleText.screenCenter(X);
 		add(titleText);
 		keyTitleText = titleText;
@@ -169,13 +179,7 @@ class TitleState extends MusicBeatState
 		if (Paths.isTextureAtlas('title-screen-text-mobile'))
 		{
 			// Funkin's mobile text sits 50 pixels further left to be centered.
-			touchTitleText = new FlxAnimate(titleJSON.startx - 50, titleJSON.starty);
-			touchTitleText.frames = Paths.getTextureAtlas('title-screen-text-mobile', null, {cacheOnLoad: true});
-			touchTitleText.anim.addByFrameLabel('idle', "Idle", 24);
-			touchTitleText.anim.addByFrameLabel('press', "Confirm", 24);
-			touchTitleText.antialiasing = ClientPrefs.data.antialiasing;
-			touchTitleText.anim.play('idle');
-			touchTitleText.updateHitbox();
+			touchTitleText = makeAtlasTitleText(titleJSON.startx - 50, titleJSON.starty, 'title-screen-text-mobile');
 			add(touchTitleText);
 
 			setTouchTitle(touchTitle ?? TouchUtil.detected);
@@ -336,6 +340,27 @@ class TitleState extends MusicBeatState
 		}
 
 		super.update(elapsed);
+	}
+
+	function makeAtlasTitleText(x:Float, y:Float, key:String):FlxAnimate
+	{
+		final text:FlxAnimate = new FlxAnimate(x, y);
+		text.frames = Paths.getTextureAtlas(key, null, {cacheOnLoad: true});
+		text.anim.addByFrameLabel('idle', "Idle", 24);
+		text.anim.addByFrameLabel('press', "Confirm", 24);
+		text.antialiasing = ClientPrefs.data.antialiasing;
+		text.anim.play('idle');
+		text.updateHitbox();
+		return text;
+	}
+
+	function hasModTitleEnter():Bool
+	{
+		#if FEATURE_MODS
+		return FileSystem.exists(Paths.modsXml('titleEnter'));
+		#else
+		return false;
+		#end
 	}
 
 	#if FEATURE_MOBILE_CONTROLS
