@@ -112,6 +112,9 @@ class ShaderPrecompiler
 						final directory:String = Path.join([root, SHADER_CACHE_FOLDER, rendererName.toLowerCase(), 'v${ShaderCache.CACHE_VERSION}']);
 						sys.FileSystem.createDirectory(directory);
 						__shaderCacheDirectory = directory;
+						#if mobile
+						removeOldShaderCache(root);
+						#end
 					}
 				}
 			}
@@ -216,6 +219,40 @@ class ShaderPrecompiler
 
 		return __cacheDirectory;
 	}
+
+	#if mobile
+	/**
+	 * The shader cache used to be in the storage folder, which iOS backs up. It is removed once the
+	 * cache is in the cache folder.
+	 */
+	static function removeOldShaderCache(root:String):Void
+	{
+		final old:String = Path.join([System.applicationStorageDirectory, SHADER_CACHE_FOLDER]);
+
+		if (Path.normalize(root) == Path.normalize(System.applicationStorageDirectory) || !sys.FileSystem.exists(old))
+			return;
+
+		try
+			deleteFolder(old)
+		catch (e:haxe.Exception)
+			Log.warn('Could not remove the old shader cache: $e');
+	}
+
+	static function deleteFolder(path:String):Void
+	{
+		for (entry in sys.FileSystem.readDirectory(path))
+		{
+			final full:String = Path.join([path, entry]);
+
+			if (sys.FileSystem.isDirectory(full))
+				deleteFolder(full);
+			else
+				sys.FileSystem.deleteFile(full);
+		}
+
+		sys.FileSystem.deleteDirectory(path);
+	}
+	#end
 
 	static function getRendererName():Null<String>
 	{
