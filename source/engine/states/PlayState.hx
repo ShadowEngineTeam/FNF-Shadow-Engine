@@ -380,6 +380,9 @@ class PlayState extends MusicBeatState
 
 		Note.clearPool();
 
+		// Waiting for the render thread to present the first frame holds a high memory peak while a song loads.
+		awaitForPresentOnSwitch = false;
+
 		startCallback = startCountdown;
 		endCallback = endSong;
 
