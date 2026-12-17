@@ -62,6 +62,23 @@ class TitleState extends MusicBeatState
 	var gfDance:FlxSprite;
 	var danceLeft:Bool = false;
 	var titleText:FlxSprite;
+
+	/**
+	 * The "Press Enter to Begin" text. `titleText` is whichever of it and `touchTitleText` is shown.
+	 */
+	var keyTitleText:FlxSprite;
+
+	#if FEATURE_MOBILE_CONTROLS
+	/**
+	 * Funkin's "Tap to Begin" text, shown after a touch until a key or a button is pressed.
+	 */
+	var touchTitleText:Null<FlxAnimate>;
+
+	/**
+	 * Whether the touch text was shown last, kept for the next time the title is opened.
+	 */
+	static var touchTitle:Null<Bool> = null;
+	#end
 	var swagShader:ColorSwap = null;
 
 	function startIntro()
@@ -146,6 +163,24 @@ class TitleState extends MusicBeatState
 		titleText.updateHitbox();
 		// titleText.screenCenter(X);
 		add(titleText);
+		keyTitleText = titleText;
+
+		#if FEATURE_MOBILE_CONTROLS
+		if (Paths.isTextureAtlas('title-screen-text-mobile'))
+		{
+			// Funkin's mobile text sits 50 pixels further left to be centered.
+			touchTitleText = new FlxAnimate(titleJSON.startx - 50, titleJSON.starty);
+			touchTitleText.frames = Paths.getTextureAtlas('title-screen-text-mobile', null, {cacheOnLoad: true});
+			touchTitleText.anim.addByFrameLabel('idle', "Idle", 24);
+			touchTitleText.anim.addByFrameLabel('press', "Confirm", 24);
+			touchTitleText.antialiasing = ClientPrefs.data.antialiasing;
+			touchTitleText.anim.play('idle');
+			touchTitleText.updateHitbox();
+			add(touchTitleText);
+
+			setTouchTitle(touchTitle ?? TouchUtil.detected);
+		}
+		#end
 
 		// FlxTween.tween(logoBl, {y: logoBl.y + 50}, 0.6, {ease: FlxEase.quadInOut, type: PINGPONG});
 		// FlxTween.tween(logo, {y: logoBl.y + 50}, 0.6, {ease: FlxEase.quadInOut, type: PINGPONG, startDelay: 0.1});
@@ -209,6 +244,17 @@ class TitleState extends MusicBeatState
 			Conductor.songPosition = FlxG.sound.music.time;
 		// FlxG.watch.addQuick('amp', FlxG.sound.music.amplitude);
 
+		#if FEATURE_MOBILE_CONTROLS
+		// The text follows what was used last, so a keyboard or a controller brings back "Press Enter".
+		if (touchTitleText != null && !transitioning)
+		{
+			if (TouchUtil.justPressed)
+				setTouchTitle(true);
+			else if (FlxG.keys.justPressed.ANY || FlxG.gamepads.anyJustPressed(ANY))
+				setTouchTitle(false);
+		}
+		#end
+
 		var pressedEnter:Bool = FlxG.keys.justPressed.ENTER || Funkin.controls.ACCEPT;
 
 		#if FEATURE_MOBILE_CONTROLS
@@ -241,7 +287,7 @@ class TitleState extends MusicBeatState
 
 		if (!transitioning && skippedIntro)
 		{
-			if (newTitle && !pressedEnter)
+			if (newTitle && !pressedEnter && titleText == keyTitleText)
 			{
 				var timer:Float = titleTimer;
 				if (timer >= 1)
@@ -291,6 +337,19 @@ class TitleState extends MusicBeatState
 
 		super.update(elapsed);
 	}
+
+	#if FEATURE_MOBILE_CONTROLS
+	function setTouchTitle(touch:Bool):Void
+	{
+		if (touchTitleText == null)
+			return;
+
+		touchTitle = touch;
+		keyTitleText.visible = !touch;
+		touchTitleText.visible = touch;
+		titleText = touch ? touchTitleText : keyTitleText;
+	}
+	#end
 
 	function createCoolText(textArray:Array<String>, ?offset:Float = 0)
 	{
