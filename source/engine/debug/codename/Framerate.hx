@@ -21,7 +21,7 @@ class Framerate extends Sprite
 	public static var fpsCounter:FramerateCounter;
 	public static var memoryCounter:MemoryCounter;
 
-	public static var fontName:String = #if windows '${Sys.getEnv("windir")}\\Fonts\\consola.ttf' #else "_typewriter" #end;
+	public static var fontName:String = #if emscripten "Inconsolata Bold" #elseif windows '${Sys.getEnv("windir")}\\Fonts\\consola.ttf' #else "_typewriter" #end;
 
 	public static inline var COLOR_FG:Int = 0xE8E2D6; // foreground
 	public static inline var COLOR_DIM:Int = 0x8A7E72; // dim text
