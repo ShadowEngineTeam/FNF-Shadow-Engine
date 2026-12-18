@@ -35,6 +35,11 @@ import states.stages.objects.*;
 import substates.ResultsScreen;
 import effects.RetroCameraFade;
 
+#if FEATURE_VIDEOS
+import hxffmpeg.flixel.FlxInternalVideo;
+import hxffmpeg.flixel.FlxVideoSprite;
+#end
+
 #if FEATURE_MULTITHREADING
 import sys.thread.Thread;
 import sys.thread.Mutex;
@@ -922,6 +927,26 @@ class PlayState extends MusicBeatState
 
 	public var videoCutscene:VideoSprite = null;
 
+	#if FEATURE_VIDEOS
+	final pausedVideos:Array<FlxVideoSprite> = [];
+
+	function pauseGameplayVideo(sprite:Null<FlxVideoSprite>):Void
+	{
+		final bitmap:Null<FlxInternalVideo> = sprite?.bitmap;
+		if (sprite == null || bitmap == null || pausedVideos.contains(sprite))
+			return;
+
+		// Flixel can dispatch focusLost before PlayState opens the pause menu.
+		@:privateAccess
+		if (bitmap.isPlaying || bitmap.resumeOnFocus)
+		{
+			bitmap.resumeOnFocus = false;
+			sprite.pause();
+			pausedVideos.push(sprite);
+		}
+	}
+	#end
+
 	/**
 	 * With resumeOnUnsupported disabled, the caller can let its current hook proceed if video support is disabled.
 	 */
@@ -1753,6 +1778,13 @@ class PlayState extends MusicBeatState
 		{
 			pauseSongAudio();
 
+			#if FEATURE_VIDEOS
+			pauseGameplayVideo(videoCutscene?.videoSprite);
+			for (member in members)
+				if (member is FlxVideoSprite)
+					pauseGameplayVideo(cast member);
+			#end
+
 			FlxTimer.globalManager.forEach((tmr:FlxTimer) -> if (!tmr.finished) tmr.active = false);
 			FlxTween.globalManager.forEach((twn:FlxTween) -> if (!twn.finished) twn.active = false);
 
@@ -1777,6 +1809,12 @@ class PlayState extends MusicBeatState
 			FlxTween.globalManager.forEach((twn:FlxTween) -> if (!twn.finished) twn.active = true);
 
 			paused = closedFromPause =  false;
+
+			#if FEATURE_VIDEOS
+			for (video in pausedVideos)
+				video.resume();
+			pausedVideos.resize(0);
+			#end
 
 			#if FEATURE_MOBILE_CONTROLS
 			syncGameplayTouchControls();
