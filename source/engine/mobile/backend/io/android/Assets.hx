@@ -17,6 +17,7 @@ import sys.FileStat;
 #endif
 #include <vector>
 #include <string>
+#include <climits>
 ')
 @:cppNamespaceCode('
 #include <jni.h>
@@ -201,7 +202,7 @@ bool Assets_obj::native_exists(::String path)
 		return ::String(null());
 
 	hx::EnterGCFreeZone();
-	AAsset* asset = AAssetManager_open(asset_manager, file.__s, AASSET_MODE_BUFFER);
+	AAsset* asset = AAssetManager_open(asset_manager, file.__s, AASSET_MODE_STREAMING);
 
 	if (!asset)
 	{
@@ -210,34 +211,26 @@ bool Assets_obj::native_exists(::String path)
 	}
 
 	off64_t len = AAsset_getLength64(asset);
-	if (len <= 0)
+	if (len <= 0 || len > INT_MAX)
 	{
 		AAsset_close(asset);
 		hx::ExitGCFreeZone();
-		return ::String::emptyString;
+		return len == 0 ? ::String::emptyString : ::String(null());
 	}
 
 	std::vector<char> buffer((size_t)len);
 
-	const char* src = (const char*)AAsset_getBuffer(asset);
-	if (src != NULL)
+	off64_t totalRead = 0;
+	while (totalRead < len)
 	{
-		memcpy(&buffer[0], src, (size_t)len);
-	}
-	else
-	{
-		off64_t totalRead = 0;
-		while (totalRead < len)
+		int bytesRead = AAsset_read(asset, buffer.data() + totalRead, (size_t)(len - totalRead));
+		if (bytesRead <= 0)
 		{
-			int bytesRead = AAsset_read(asset, &buffer[totalRead], (size_t)(len - totalRead));
-			if (bytesRead <= 0)
-			{
-				AAsset_close(asset);
-				hx::ExitGCFreeZone();
-				return ::String(null());
-			}
-			totalRead += bytesRead;
+			AAsset_close(asset);
+			hx::ExitGCFreeZone();
+			return ::String(null());
 		}
+		totalRead += bytesRead;
 	}
 
 	AAsset_close(asset);
