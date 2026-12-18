@@ -153,9 +153,7 @@ class Convert
 				else
 					ret = null;
 			case type if (type == Lua.TBUFFER):
-				var size:cpp.SizeT = 0;
-				var sizePtr = cpp.Pointer.addressOf(size);
-				var bufPtr:cpp.RawPointer<cpp.Void> = Lua.tobuffer(l, idx, sizePtr.raw);
+				var bufPtr:cpp.RawPointer<cpp.Void> = Lua.tobuffer(l, idx, null);
 				ret = bufPtr != null ? cpp.Pointer.fromRaw(bufPtr) : null;
 			case type if (type == Lua.TUSERDATA || type == Lua.TLIGHTUSERDATA):
 				ret = cpp.Pointer.fromRaw(Lua.touserdata(l, idx));
