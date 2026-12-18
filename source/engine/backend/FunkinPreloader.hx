@@ -113,15 +113,17 @@ class FunkinPreloader extends FlxBasePreloader
 	}
 
 	/**
-	 * Desktop is 1:1. Mobile scales by the screen's width in density-independent pixels, so things
-	 * sit in the same places whatever the screen's density.
+	 * Desktop is 1:1. Mobile scales by the screen's width, so things sit in the same places
+	 * relative to the screen whatever its resolution or density.
+	 *
+	 * The stage is in physical pixels on mobile (`openfl_dpi_aware`, and Lime's iOS/Android
+	 * backends report the window in pixels with `scale = 1`), so don't divide by `display.dpi`
+	 * here; that shrunk everything by the device's pixel ratio.
 	 */
 	function getRatio():Float
 	{
 		#if mobile
-		final display:Null<lime.system.Display> = Lib.current.stage.window.display;
-		final dpiScale:Float = display != null && display.dpi > 0 ? display.dpi / 160.0 : 1.0;
-		return this._width / dpiScale / BASE_WIDTH;
+		return this._width / BASE_WIDTH;
 		#else
 		return 1.0;
 		#end
