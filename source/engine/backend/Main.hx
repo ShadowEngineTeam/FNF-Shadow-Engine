@@ -33,10 +33,6 @@ class Main extends Sprite
 		FileSystem.setCwd(StorageUtil.getStorageDirectory());
 		#end
 
-		#if mobile
-		mobile.backend.io.Assets.init();
-		#end
-
 		super();
 
 		stage != null ? init() : addEventListener(Event.ADDED_TO_STAGE, init);

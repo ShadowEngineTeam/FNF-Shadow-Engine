@@ -182,7 +182,7 @@ class DialogueBox extends FlxSpriteGroup
 		if (!acceptingInput)
 			return;
 
-		var advance:Bool = FlxG.keys.justPressed.ENTER || game.controls.ACCEPT;
+		var advance:Bool = FlxG.keys.justPressed.ENTER || Funkin.controls.ACCEPT;
 		#if FEATURE_MOBILE_CONTROLS
 		for (touch in FlxG.touches.list)
 			if (touch.justPressed)

@@ -29,10 +29,6 @@ class InitState extends FlxState
 
 		Mods.loadTopMod();
 
-		#if FEATURE_HSCRIPT
-		backend.scripting.GlobalScript.init();
-		#end
-
 		#if FEATURE_DISCORD_RPC
 		DiscordClient.prepare();
 		#end
@@ -74,14 +70,14 @@ class InitState extends FlxState
 		FlxG.game.soundTray.active = true;
 		FlxG.inputs.resetOnStateSwitch = false;
 
-		#if android
-		FlxG.android.preventDefaultKeys = [flixel.input.android.FlxAndroidKey.BACK];
-		#end
-
 		FlxG.stage.application.window.setVSyncMode(ClientPrefs.data.vsync ? WindowVSyncMode.ON : WindowVSyncMode.OFF);
 
 		#if desktop
 		backend.RenderSettings.applyLowLatency();
+		#end
+
+		#if FEATURE_HSCRIPT
+		backend.scripting.GlobalScript.init();
 		#end
 
 		TitleState.showIntro = true;
