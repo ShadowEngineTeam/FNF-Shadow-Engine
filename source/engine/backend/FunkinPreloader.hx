@@ -31,6 +31,7 @@ class TouchHereToPlayImage extends BitmapData
 class FunkinPreloader extends FlxBasePreloader
 {
 	static final BASE_WIDTH:Float = 1280;
+	static final BASE_HEIGHT:Float = 720;
 	static final BAR_PADDING:Float = 20;
 	static final BAR_HEIGHT:Int = 12;
 	static final PIECES_COUNT:Int = 16;
@@ -112,19 +113,14 @@ class FunkinPreloader extends FlxBasePreloader
 		updateLayout();
 	}
 
-	/**
-	 * Desktop is 1:1. Mobile scales by the screen's width, so things sit in the same places
-	 * relative to the screen whatever its resolution or density.
-	 */
 	function getRatio():Float
 	{
 		#if mobile
-		final display:Null<lime.system.Display> = Lib.current.stage.window.display;
-		final dpiScale:Float = display != null && display.dpi > 0 ? display.dpi / 160.0 : 1.0;
-		return this._width / dpiScale / BASE_WIDTH;
-		#else
-		return 1.0;
+		// openfl_dpi_aware already gives us the stage size in physical pixels.
+		if (this._width > 0 && this._height > 0)
+			return Math.min(this._width / BASE_WIDTH, this._height / BASE_HEIGHT);
 		#end
+		return 1.0;
 	}
 
 	function updateLayout():Void
@@ -159,22 +155,26 @@ class FunkinPreloader extends FlxBasePreloader
 			}
 		}
 
+		final textWidth:Float = (this._width - leftInset - rightInset) / ratio - BAR_PADDING * 2;
 		if (progressLeftText != null)
 		{
+			progressLeftText.scaleX = progressLeftText.scaleY = ratio;
 			progressLeftText.x = BAR_PADDING * ratio + leftInset;
-			progressLeftText.y = progressLines.y - leftTextLineHeight * 2.5;
-			progressLeftText.width = this._width - BAR_PADDING * 2;
+			progressLeftText.y = progressLines.y - leftTextLineHeight * 2.5 * ratio;
+			progressLeftText.width = textWidth;
 		}
 
 		if (progressRightText != null)
 		{
-			progressRightText.x = BAR_PADDING;
-			progressRightText.y = this._height - BAR_PADDING - BAR_HEIGHT - 16 - 4;
-			progressRightText.width = this._width - BAR_PADDING * 2;
+			progressRightText.scaleX = progressRightText.scaleY = ratio;
+			progressRightText.x = progressLeftText.x;
+			progressRightText.y = this._height - (BAR_PADDING + BAR_HEIGHT + 16 + 4) * ratio;
+			progressRightText.width = textWidth;
 		}
 
 		if (rTextGroup != null)
 		{
+			rTextGroup.scaleX = rTextGroup.scaleY = ratio;
 			rTextGroup.x = this._width * 0.64 - rightInset;
 			rTextGroup.y = progressLeftText.y;
 		}
@@ -215,13 +215,13 @@ class FunkinPreloader extends FlxBasePreloader
 	function setupTextFields():Void
 	{
 		progressLeftText = new TextField();
-		var progressLeftTextFormat = new TextFormat("DS-Digital", Std.int(32 * ratio), 0xFFA4FF11, true);
+		var progressLeftTextFormat:TextFormat = new TextFormat("DS-Digital", 32, 0xFFA4FF11, true);
 		progressLeftTextFormat.align = TextFormatAlign.LEFT;
 		progressLeftText.defaultTextFormat = progressLeftTextFormat;
 		progressLeftText.selectable = false;
 		progressLeftText.text = 'Downloading assets...';
 		addChild(progressLeftText);
-		leftTextLineHeight = progressLeftText.textHeight / ratio;
+		leftTextLineHeight = progressLeftText.textHeight;
 
 		progressRightText = new TextField();
 		var progressRightTextFormat = new TextFormat("DS-Digital", 16, 0xFFA4FF11, true);
@@ -479,9 +479,6 @@ class FunkinPreloader extends FlxBasePreloader
 			}
 			else if (progressLeftText.text != text)
 			{
-				var progressLeftTextFormat = new TextFormat("DS-Digital", Std.int(32 * ratio), 0xFFA4FF11, true);
-				progressLeftTextFormat.align = TextFormatAlign.LEFT;
-				progressLeftText.defaultTextFormat = progressLeftTextFormat;
 				progressLeftText.text = text;
 
 				dspText.defaultTextFormat = new TextFormat("Quantico", 20, 0x000000, false);
