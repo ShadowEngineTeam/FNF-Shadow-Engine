@@ -119,7 +119,9 @@ class FunkinPreloader extends FlxBasePreloader
 	function getRatio():Float
 	{
 		#if mobile
-		return this._width / BASE_WIDTH;
+		final display:Null<lime.system.Display> = Lib.current.stage.window.display;
+		final dpiScale:Float = display != null && display.dpi > 0 ? display.dpi / 160.0 : 1.0;
+		return this._width / dpiScale / BASE_WIDTH;
 		#else
 		return 1.0;
 		#end
@@ -127,6 +129,12 @@ class FunkinPreloader extends FlxBasePreloader
 
 	function updateLayout():Void
 	{
+		final window:lime.ui.Window = Lib.current.stage.window;
+		final safeArea:lime.math.Rectangle = window.safeArea;
+		final toStage:Float = window.width > 0 ? this._width / window.width : 1.0;
+		final leftInset:Float = safeArea.x * toStage;
+		final rightInset:Float = (window.width - (safeArea.x + safeArea.width)) * toStage;
+
 		if (progressLines != null)
 		{
 			progressLines.graphics.clear();
@@ -153,7 +161,7 @@ class FunkinPreloader extends FlxBasePreloader
 
 		if (progressLeftText != null)
 		{
-			progressLeftText.x = BAR_PADDING * ratio;
+			progressLeftText.x = BAR_PADDING * ratio + leftInset;
 			progressLeftText.y = progressLines.y - leftTextLineHeight * 2.5;
 			progressLeftText.width = this._width - BAR_PADDING * 2;
 		}
@@ -167,7 +175,7 @@ class FunkinPreloader extends FlxBasePreloader
 
 		if (rTextGroup != null)
 		{
-			rTextGroup.x = this._width * 0.64;
+			rTextGroup.x = this._width * 0.64 - rightInset;
 			rTextGroup.y = progressLeftText.y;
 		}
 
