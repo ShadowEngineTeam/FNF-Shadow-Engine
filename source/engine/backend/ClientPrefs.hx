@@ -108,9 +108,7 @@ import states.TitleState;
 	#if desktop
 	public var lowLatency:String = 'Off';
 	#end
-	#if mobile
 	public var renderScale:String = 'Native';
-	#end
 	#if (ios || webassembly)
 	public var debugDisplay:String = 'FPS';
 	#end
