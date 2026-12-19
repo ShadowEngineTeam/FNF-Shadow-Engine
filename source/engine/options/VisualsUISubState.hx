@@ -129,12 +129,10 @@ class VisualsUISubState extends BaseOptionsMenu
 		}
 		#end
 
-		#if mobile
 		var option:Option = new Option('Render Scale', 'How much the resolution the game renders at is lowered, for better performance.', 'renderScale',
-			'string', mobile.backend.RenderScale.LEVELS);
-		option.onChange = mobile.backend.RenderScale.save;
+			'string', backend.RenderScale.LEVELS);
+		option.onChange = backend.RenderScale.save;
 		addOption(option);
-		#end
 
 		var option:Option = new Option('Pause Screen Song:', "Which song do you prefer for the Pause Screen?", 'pauseMusic', 'string', pauseMusics);
 		addOption(option);

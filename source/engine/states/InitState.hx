@@ -62,9 +62,7 @@ class InitState extends FlxState
 		LimeSystem.allowScreenTimeout = ClientPrefs.data.screensaver;
 		#end
 
-		#if mobile
-		mobile.backend.RenderScale.init();
-		#end
+		backend.RenderScale.init();
 
 		FlxSprite.defaultAntialiasing = ClientPrefs.data.antialiasing;
 		FlxG.game.soundTray.active = true;

@@ -169,10 +169,8 @@ class Framerate extends Sprite
 
 		x = y = 0;
 
-		FlxG.signals.gameResized.add(function(w, h)
-		{
-			setScale(Math.min(openfl.Lib.current.stage.stageWidth / FlxG.width, openfl.Lib.current.stage.stageHeight / FlxG.height));
-		});
+		setScale();
+		FlxG.signals.gameResized.add((w:Int, h:Int) -> setScale());
 
 		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, function(e:KeyboardEvent)
 		{
@@ -368,7 +366,7 @@ class Framerate extends Sprite
 	public inline function setScale(?scale:Float)
 	{
 		if (scale == null)
-			scale = Math.min(FlxG.stage.window.width / FlxG.width, FlxG.stage.window.height / FlxG.height);
-		scaleX = scaleY = #if ios scale #else (scale < 1 ? scale : 1) #end;
+			scale = FlxG.stage.stageHeight / FlxG.height;
+		scaleX = scaleY = scale > 0 ? scale : 1;
 	}
 }
