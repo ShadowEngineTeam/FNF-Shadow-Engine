@@ -160,8 +160,7 @@ class MemoryCounter extends Sprite
 
 	@:noCompletion
 	@:native('debug::codename::MemoryCounter_obj::native_getMemory')
-	private static function __getMemory():Float
-		return 0;
+	private static extern function __getMemory():Float;
 
 	private inline function updateLabelPosition():Void
 	{

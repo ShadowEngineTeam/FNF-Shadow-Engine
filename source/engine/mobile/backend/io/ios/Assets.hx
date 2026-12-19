@@ -300,32 +300,26 @@ class Assets
 
 	@:noCompletion
 	@:native('mobile::backend::io::ios::Assets_obj::native_exists')
-	private static function __exists(path:String):Bool
-		return false;
+	private static extern function __exists(path:String):Bool;
 
 	@:noCompletion
 	@:native('mobile::backend::io::ios::Assets_obj::native_getContent')
-	private static function __getContent(file:String):String
-		return null;
+	private static extern function __getContent(file:String):String;
 
 	@:noCompletion
 	@:native('mobile::backend::io::ios::Assets_obj::native_getBytes')
-	private static function __getBytes(file:String):Array<UInt8>
-		return null;
+	private static extern function __getBytes(file:String):Array<UInt8>;
 
 	@:noCompletion
 	@:native('mobile::backend::io::ios::Assets_obj::native_isDirectory')
-	private static function __isDirectory(path:String):Bool
-		return false;
+	private static extern function __isDirectory(path:String):Bool;
 
 	@:noCompletion
 	@:native('mobile::backend::io::ios::Assets_obj::native_readDirectory')
-	private static function __readDirectory(path:String):Array<String>
-		return null;
+	private static extern function __readDirectory(path:String):Array<String>;
 
 	@:noCompletion
 	@:native('mobile::backend::io::ios::Assets_obj::native_stat')
-	private static function __stat(path:String):Dynamic
-		return null;
+	private static extern function __stat(path:String):Dynamic;
 }
 #end
