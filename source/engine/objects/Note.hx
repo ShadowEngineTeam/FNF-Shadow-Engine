@@ -137,6 +137,7 @@ class Note extends FlxSkewedSprite
 
 	// Cache hitsounds per song to avoid filesystem lookups on note presses.
 	static var _hitsoundCache:Map<String, Sound> = [];
+	static var _customSkinCache:Map<String, Bool> = [];
 
 	public static function getHitsound(key:String):Null<Sound>
 	{
@@ -203,6 +204,7 @@ class Note extends FlxSkewedSprite
 		}
 		notePool = [];
 		_hitsoundCache.clear();
+		_customSkinCache.clear();
 		for (note in _activeNotes)
 			if (note != null)
 				note._activeIndex = -1;
@@ -557,8 +559,14 @@ class Note extends FlxSkewedSprite
 
 		var fullPath:String = 'images/' + path + customSkin;
 
-		if (Paths.fileExists(fullPath + '.${Paths.IMAGE_EXT}', Paths.getImageAssetType(Paths.IMAGE_EXT)))
-			skin = customSkin;
+		if (skinPostfix.length > 0)
+		{
+			var customExists:Null<Bool> = _customSkinCache.get(fullPath);
+			if (customExists == null)
+				_customSkinCache.set(fullPath, customExists = Paths.fileExists(fullPath + '.${Paths.IMAGE_EXT}', Paths.getImageAssetType(Paths.IMAGE_EXT)));
+			if (customExists)
+				skin = customSkin;
+		}
 
 		var graphic:FlxGraphic;
 
