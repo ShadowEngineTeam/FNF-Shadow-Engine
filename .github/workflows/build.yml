@@ -73,6 +73,20 @@ jobs:
               ;;
           esac
 
+      # hxffmpeg compiles FFmpeg's x86 assembly with it
+      - name: Install NASM
+        if: ${{ contains(inputs.buildArgs, 'HXCPP_M32') || contains(inputs.buildArgs, 'HXCPP_M64') }}
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt install -y nasm ;;
+            macOS) brew install nasm ;;
+            Windows)
+              choco install nasm -y --no-progress
+              echo "C:\Program Files\NASM" >> "$GITHUB_PATH"
+              ;;
+          esac
+
       - name: Install Libraries
         shell: bash
         run: |

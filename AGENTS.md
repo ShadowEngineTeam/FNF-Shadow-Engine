@@ -14,6 +14,8 @@ haxelib git hmm https://github.com/ShadowEngineTeam/hmm --skip-dependencies
 haxelib run hmm install              # installs pinned deps into the local .haxelib/
 ```
 
+x86 builds should also have [NASM](https://www.nasm.us) in the `PATH`: hxffmpeg compiles FFmpeg with the game, and without NASM videos decode much slower.
+
 CI pins Haxe 4.3.7. Dependencies live in a project-local `.haxelib/` repository, not the global one.
 
 ## Build, run, verify
