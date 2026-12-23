@@ -73,7 +73,6 @@ jobs:
               ;;
           esac
 
-      # hxffmpeg compiles FFmpeg's x86 assembly with it
       - name: Install NASM
         if: ${{ contains(inputs.buildArgs, 'HXCPP_M32') || contains(inputs.buildArgs, 'HXCPP_M64') }}
         shell: bash
