@@ -45,13 +45,13 @@
     {
       "name": "hxarchive",
       "type": "git",
-      "ref": "983494cb8f8cf567f7e3146e1a26b7e6101fda53",
+      "ref": "b9dab3a2d6ee5f8c44cfb2a4de11534ffb4ad37b",
       "url": "https://github.com/ShadowEngineTeam/hxarchive"
     },
     {
       "name": "hxluau",
       "type": "git",
-      "ref": "f131ce03677bc0a81860e1f49aa1886f1f3b8a16",
+      "ref": "19823e94123118d23439ac831990614c65492246",
       "url": "https://github.com/ShadowEngineTeam/hxluau"
     },
     {
@@ -81,7 +81,7 @@
     {
       "name": "hxffmpeg",
       "type": "git",
-      "ref": "f2b0fc9373a1a6b82d5ce04474052ad4bb8afdb3",
+      "ref": "445996e3d40017c9d87ba80128b17d799eba1392",
       "url": "https://github.com/ShadowEngineTeam/hxffmpeg"
     },
     {
