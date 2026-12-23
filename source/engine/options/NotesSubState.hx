@@ -127,7 +127,7 @@ class NotesSubState extends MusicBeatSubstate
 		colorGradientSelector.offset.y = 5;
 		add(colorGradientSelector);
 
-		colorPalette = new FlxSprite(820, 580).loadGraphic(Paths.image('noteColorMenu/palette'));
+		colorPalette = makeColorPalette(820, 580);
 		colorPalette.scale.set(20, 20);
 		colorPalette.updateHitbox();
 		colorPalette.antialiasing = false;
@@ -651,6 +651,26 @@ class NotesSubState extends MusicBeatSubstate
 		bigNote.shader = Note.globalRgbShaders[curSelectedNote].shader;
 		updateNotes();
 		FlxG.sound.play(Paths.sound('scrollMenu'));
+	}
+
+	/**
+	 * One pixel per color: two columns of greys, then 14 hues in four shades.
+	 */
+	function makeColorPalette(x:Float, y:Float):FlxSprite
+	{
+		final greys:Array<Array<FlxColor>> = [[0xFF000000, 0xFF404040], [0xFFFFFFFF, 0xFF808080], [0xFFA0A0A0, 0xFF303030], [0xFFC0C0C0, 0xFF606060]];
+		final palette:FlxSprite = new FlxSprite(x, y).makeGraphic(16, 4, FlxColor.WHITE, true);
+		for (row in 0...4)
+		{
+			final saturation:Float = row < 2 ? 1 : 0.5;
+			final brightness:Float = row % 2 == 0 ? 1 : 0.5;
+			for (column in 0...16)
+			{
+				final color:FlxColor = column < 2 ? greys[row][column] : FlxColor.fromHSB((column - 2) * 360 / 14, saturation, brightness);
+				palette.pixels.setPixel32(column, row, color);
+			}
+		}
+		return palette;
 	}
 
 	// alphabets
