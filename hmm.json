@@ -27,7 +27,7 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "7ac672f7e0ae83ebe5d1d39908228329d5d83cf3",
+      "ref": "d1f164b5c398ff73689d0c61ae326b9377f0c1e2",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
@@ -81,7 +81,7 @@
     {
       "name": "hxffmpeg",
       "type": "git",
-      "ref": "6319ac3a54f14168d7c6cfac46da20ef993b48b9",
+      "ref": "2288f1259d40fb63d1fe0607e57e52a51ba74f35",
       "url": "https://github.com/ShadowEngineTeam/hxffmpeg"
     },
     {
