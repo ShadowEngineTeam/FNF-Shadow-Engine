@@ -3,6 +3,7 @@ import subprocess
 import shlex
 import argparse
 import shutil
+import struct
 import sys
 from PIL import Image
 import numpy as np
@@ -27,8 +28,18 @@ def premultiply_alpha(input_path, output_path):
     alpha = arr[:, :, 3:4] / 255.0
     arr[:, :, :3] *= alpha
 
-    arr = np.clip(arr, 0, 255).astype("uint8")
-    Image.fromarray(arr, "RGBA").save(output_path)
+    arr = np.round(arr).astype("uint8")
+
+    # Compressonator breaks the edges of images that aren't a multiple of 4
+    height, width = arr.shape[:2]
+    arr = np.pad(arr, ((0, -height % 4), (0, -width % 4), (0, 0)), "edge")
+    Image.fromarray(arr).save(output_path)
+    return width, height
+
+def set_dds_size(path, width, height):
+    with open(path, "r+b") as dds:
+        dds.seek(12)
+        dds.write(struct.pack("<II", height, width))
 
 def run_command(command):
     try:
@@ -71,7 +82,7 @@ def main():
                 os.makedirs(output_dir, exist_ok=True)
 
                 premult_path = os.path.join(temp_premult, file)
-                premultiply_alpha(input_path, premult_path)
+                width, height = premultiply_alpha(input_path, premult_path)
 
                 final_dds_path = os.path.join(
                     output_dir,
@@ -94,6 +105,7 @@ def main():
                 run_command(command)
 
                 if os.path.exists(temp_dds_path):
+                    set_dds_size(temp_dds_path, width, height)
                     shutil.move(temp_dds_path, final_dds_path)
                 else:
                     print(f"Warning: output DDS not found for {file}")
