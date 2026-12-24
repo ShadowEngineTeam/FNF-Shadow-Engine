@@ -305,6 +305,9 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 		#if FEATURE_HSCRIPT
 		scripts.startHScriptsNamed('statescripts/' + currentClassName);
 		#end
+		#if FEATURE_CPPIA
+		scripts.startCppiaScripts();
+		#end
 
 		super.create();
 
@@ -565,7 +568,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 
 	// ── Script delegation ─────────────────────────────────────────
 
-	/** True when this state has at least one Lua or HScript script loaded. */
+	/** True when this state has at least one script loaded. */
 	public var hasScripts(get, never):Bool;
 
 	inline function get_hasScripts():Bool
@@ -604,7 +607,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 	public function callOnHScript(funcToCall:String, args:Array<Dynamic> = null, ?ignoreStops:Bool = false, exclusions:Array<String> = null,
 			excludeValues:Array<Dynamic> = null):Dynamic
 	{
-		if (scripts == null || scripts.hscriptArray.length == 0)
+		if (scripts == null || !scripts.hasHaxeScripts)
 			return ScriptResult.Continue;
 
 		return scripts.callOnHScript(funcToCall, args, {

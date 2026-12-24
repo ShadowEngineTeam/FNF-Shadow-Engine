@@ -520,6 +520,11 @@ class PlayState extends MusicBeatState
 		}
 		#end
 
+		// Songs need them before the notes are made, other states start them in super.create()
+		#if FEATURE_CPPIA
+		scripts.startCppiaScripts();
+		#end
+
 		// STAGE SCRIPTS
 		#if FEATURE_LUA
 		startLuasNamed('stages/$curStage');

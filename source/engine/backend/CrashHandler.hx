@@ -41,6 +41,12 @@ class CrashHandler
 			m = '${err.text}';
 		}
 		var stack = haxe.CallStack.exceptionStack();
+
+		#if FEATURE_CPPIA
+		if (backend.scripting.CppiaMods.handleError(m, stack))
+			return;
+		#end
+
 		var stackLabelArr:Array<String> = [];
 		var stackLabel:String = "";
 		for (e in stack)

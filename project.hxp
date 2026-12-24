@@ -34,7 +34,10 @@ class Project extends HXProject
 		"openfl/utils/_internal/ShaderMacro.hx",
 		"openfl/utils/_internal/AssetsMacro.hx",
 		"lime/_internal/macros/AssetsMacro.hx",
-		"flixel/system/macros/FlxMacroUtil.hx"];
+		"flixel/system/macros/FlxMacroUtil.hx",
+		"StringTools.hx",
+		"haxe/Json.hx",
+		"haxe/format/JsonParser.hx"];
 
 	static final FEATURE_MODS:CompileFlag = CompileFlag.get("FEATURE_MODS");
 	static final FEATURE_HSCRIPT:CompileFlag = CompileFlag.get("FEATURE_HSCRIPT");
@@ -51,6 +54,7 @@ class Project extends HXProject
 	static final FEATURE_GAMEPAD_LED:CompileFlag = CompileFlag.get("FEATURE_GAMEPAD_LED");
 	static final FEATURE_NATIVE_CRASH_HANDLER:CompileFlag = CompileFlag.get("FEATURE_NATIVE_CRASH_HANDLER");
 	static final FEATURE_MULTITHREADING:CompileFlag = CompileFlag.get("FEATURE_MULTITHREADING");
+	static final FEATURE_CPPIA:CompileFlag = CompileFlag.get("FEATURE_CPPIA");
 
 	static final ENABLE_ASCII_ART:Bool = true;
 
@@ -253,6 +257,7 @@ class Project extends HXProject
 		FEATURE_HAPTICS.integrate(true);
 		FEATURE_GAMEPAD_LED.integrate(true);
 		FEATURE_NATIVE_CRASH_HANDLER.integrate((isDesktop() || isMobile()) && isCPP());
+		FEATURE_CPPIA.integrate(false);
 
 		final wasmPthreads:Bool = isWeb() && !defines.exists("HXCPP_NO_WASM_PTHREADS") && !haxedefs.exists("HXCPP_NO_WASM_PTHREADS");
 		FEATURE_MULTITHREADING.integrate(isCPP() && (!isWeb() || wasmPthreads));
@@ -400,20 +405,20 @@ class Project extends HXProject
 			addMacroFlag("macros.KeepMacro.keepClasses()");
 		}
 
-		var str:String = "[";
-		for (i => file in CPPIA_SOURCES_COPY)
+		if (FEATURE_CPPIA.isEnabled() && isCPP())
 		{
-			str += "'";
-			str += file;
-			str += "'";
-			if (i < CPPIA_SOURCES_COPY.length - 1)
-				str += ", ";
-			else
-				str += "]";
+			setHaxedef("scriptable");
+			setHaxedef("SHADOW_ENGINE_VERSION", VERSION);
 
+			addMacroFlag("macros.ScriptableMacro.init()");
+			addMacroFlag("macros.CPPIAClassesMacro.generate('cppia/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "])");
+
+			if (isDesktop())
+			{
+				final folder:String = isMac() ? 'macos/bin/${app.file}.app/Contents/Resources' : '${isWindows() ? "windows" : "linux"}/bin';
+				postBuildCallbacks.push(new CLICommand("haxe", ["--class-path", "cppia", "--run", "PackStubs", Path.join([app.path, folder, "cppia.zip"])]));
+			}
 		}
-		
-		addMacroFlag("macros.CPPIAClassesMacro.generate('cppia/stubs/src', " + str + ")");
 
 		// see https://haxe.org/manual/cr-static-analyzer.html
 		setHaxedef("analyzer-optimize");

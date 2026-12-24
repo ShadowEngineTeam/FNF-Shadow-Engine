@@ -39,7 +39,8 @@ class CPPIAClassesMacro
 		":fileXml",
 		":noDebug",
 		":bitmap",
-		":file"
+		":file",
+		":nullSafety"
 	];
 
 	/**
@@ -63,6 +64,11 @@ class CPPIAClassesMacro
 	static var copiedModules = new Map<String, Bool>();
 
 	/**
+	 * The `@:generic` classes that Haxe made copies of for the types they are used with.
+	 */
+	static var copiedGenerics = new Map<String, Bool>();
+
+	/**
 	 * A macro that goes through every compiled file in all the defined classpaths and generates stubs of them in `stubOutputDir`.
 	 * The stubs only contain descriptions, variables definition and functions definition (with empty bodies) to reduce their size.
 	 * If a type is declared with any of the metadatas in `SKIP_META` array it will not get stubbed.
@@ -77,6 +83,8 @@ class CPPIAClassesMacro
 		outputDir = stubOutputDir;
 		var classPaths = getClassPaths();
 
+		writeVersion();
+
 		// Copy specified source files verbatim before stub generation
 		if (filesToCopy != null)
 		{
@@ -86,6 +94,15 @@ class CPPIAClassesMacro
 
 		Context.onAfterTyping(function(modules)
 		{
+			for (t in (modules : Array<ModuleType>))
+			{
+				switch (t)
+				{
+					case TClassDecl(_.get() => {kind: KGenericInstance(_.get() => base, _)}): copiedGenerics.set('${base.module}.${base.name}', true);
+					case _:
+				}
+			}
+
 			var validTypes = (modules : Array<ModuleType>).filter(t -> isInClassPaths(t, classPaths));
 
 			var byModule = new Map<String, Array<ModuleType>>();
@@ -108,6 +125,20 @@ class CPPIAClassesMacro
 
 			Sys.println('\rFinished generating CPPIA stubs! ($total modules)');
 		});
+	}
+
+	/**
+	 * Writes the engine's version, for mods to remember the one they were made for.
+	 * It's written before the stubs, so the ones that are older than it are from a previous build.
+	 */
+	static function writeVersion():Void
+	{
+		var version = Context.definedValue("SHADOW_ENGINE_VERSION");
+		var folder = Path.directory(Path.removeTrailingSlashes(outputDir));
+		if (!FileSystem.exists(folder))
+			FileSystem.createDirectory(folder);
+
+		File.saveContent('$folder/version.txt', version);
 	}
 
 	/**
@@ -148,19 +179,9 @@ class CPPIAClassesMacro
 		var content = File.getContent(resolvedPath);
 
 		var pack:Array<String> = [];
-		for (line in content.split("\n"))
-		{
-			var trimmed = line.trim();
-			if (trimmed.startsWith("package "))
-			{
-				var packStr = trimmed.substr("package ".length).replace(";", "").trim();
-				if (packStr.length > 0)
-					pack = packStr.split(".");
-				break;
-			}
-			if (trimmed.length > 0 && !trimmed.startsWith("//") && !trimmed.startsWith("/*"))
-				break;
-		}
+		var packageLine = ~/^[ \t]*package[ \t]+([A-Za-z0-9_.]+)[ \t]*;/m;
+		if (packageLine.match(content))
+			pack = packageLine.matched(1).split(".");
 
 		var name = Path.withoutExtension(Path.withoutDirectory(resolvedPath));
 		writeFile(pack, name, content);
@@ -255,7 +276,8 @@ class CPPIAClassesMacro
 		{
 			case TClassDecl(_.get() => cl):
 				if (shouldSkip(cl.meta.get())) null; else if (cl.meta.has(":impl")) null; else if (cl.name.endsWith("_HSC")) null; else
-					if (isModulePrivate(cl.pack, cl.name)) null; else generateClass(cl);
+					if (isModulePrivate(cl.pack, cl.name)) null; else if (cl.kind.match(KGenericInstance(_, _))) null; else
+						if (cl.isExtern && cl.name.endsWith("_Impl_")) null; else generateClass(cl);
 
 			case TEnumDecl(_.get() => en):
 				if (shouldSkip(en.meta.get())) null; else if (isModulePrivate(en.pack, en.name)) null; else generateEnum(en);
@@ -296,9 +318,9 @@ class CPPIAClassesMacro
 		if (cl.doc != null && cl.doc.trim().length > 0)
 			buf.add('/** ${cl.doc.trim()} **/\n');
 
-		writeMetas(buf, cl.meta.get());
+		writeMetas(buf, cl.meta.get(), "", isCopiedGeneric(cl) ? [] : [":generic"]);
 
-		var privacy = cl.isPrivate ? "private " : "";
+		var privacy = (cl.isPrivate ? "private " : "") + (cl.isExtern ? "extern " : "") + (cl.isFinal ? "final " : "");
 		var keyword = cl.isInterface ? "interface" : "class";
 		var decl = '$privacy$keyword ${cl.name}';
 
@@ -325,11 +347,7 @@ class CPPIAClassesMacro
 
 		if (cl.superClass != null)
 		{
-			var sc = cl.superClass.t.get();
-			var path = moduleAwarePath(sc.pack, sc.name, sc.module);
-			if (cl.superClass.params.length > 0)
-				path += '<${cl.superClass.params.map(p -> typeToString(p)).join(", ")}>';
-			decl += " extends " + path;
+			decl += " extends " + typeToString(TInst(cl.superClass.t, cl.superClass.params));
 		}
 
 		for (iface in cl.interfaces)
@@ -349,15 +367,15 @@ class CPPIAClassesMacro
 
 		for (field in cl.fields.get())
 		{
-			if (field.meta.has(":generic") && (field.params == null || field.params.length == 0))
+			if (isGenericInstance(field) || isShaderInput(cl, field))
 				continue;
-			buf.add(generateClassField(field, false, cl.isInterface, overrideSet));
+			buf.add(generateClassField(field, false, cl.isInterface, overrideSet, cl));
 		}
 		for (field in cl.statics.get())
 		{
-			if (field.meta.has(":generic") && (field.params == null || field.params.length == 0))
+			if (isGenericInstance(field))
 				continue;
-			buf.add(generateClassField(field, true, cl.isInterface, overrideSet));
+			buf.add(generateClassField(field, true, cl.isInterface, overrideSet, cl));
 		}
 
 		buf.add("}\n");
@@ -386,14 +404,18 @@ class CPPIAClassesMacro
 		if (extraStrip == null)
 			extraStrip = [];
 
+		if (field.kind.match(FMethod(MethMacro)) || usesRawPointers(field.type))
+			return "";
+
+		var kind:FunctionKind = getFunctionKind(field, owner);
 		var buf = new StringBuf();
 
-		writeMetas(buf, field.meta.get(), "\t", extraStrip);
+		writeMetas(buf, field.meta.get(), "\t", kind == InlineOnly ? extraStrip.concat([":generic", ":extern"]) : extraStrip);
 
 		if (field.doc != null && field.doc.trim().length > 0)
 			buf.add('\t/** ${field.doc.trim()} **/\n');
 
-		var access = buildAccess(field, isStatic, overrides != null && overrides.exists(field.name));
+		var access = buildAccess(field, isStatic, overrides != null && overrides.exists(field.name), kind);
 
 		switch (field.kind)
 		{
@@ -401,13 +423,12 @@ class CPPIAClassesMacro
 				var keyword = field.isFinal ? "final" : "var";
 				var prop = field.isFinal ? null : isProperty(read, write);
 				var decl = prop != null ? '$access $keyword ${field.name}($prop):${typeToString(field.type)}' : '$access $keyword ${field.name}:${typeToString(field.type)}';
-				var defaultVal = isInterface ? null : getDefaultValue(field);
-				if (defaultVal == null && !isInterface)
-				{
-					var hasValueMeta = Lambda.exists(field.meta.get(), m -> m.name == ":value");
-					if (field.isFinal || hasValueMeta)
-						defaultVal = defaultReturnValue(field.type);
-				}
+				// Only constants are copied into the mod, the engine sets everything else itself
+				var defaultVal:Null<String> = null;
+				if (read.match(AccInline))
+					defaultVal = getConstant(field, !isBasicType(field.type));
+				else if (field.isFinal && kind != Bodyless && !isInterface)
+					defaultVal = "cast null";
 				buf.add(defaultVal != null ? '\t$decl = $defaultVal;\n' : '\t$decl;\n');
 
 			case FMethod(_):
@@ -450,10 +471,24 @@ class CPPIAClassesMacro
 							paramStr = '<${params.join(", ")}>';
 						}
 
-						var argsStr = args.map(a -> (a.opt ? "?" : "") + a.name + ":" + typeToStringWithLocals(a.t, localParams)).join(", ");
+						var argsStr = printArgs(args, localParams);
 						var retStr = typeToStringWithLocals(ret, localParams);
 
-						if (field.name == "new")
+						if (kind == InlineOnly || kind == GenericClass)
+						{
+							var real = getRealFunction(field);
+							var name = field.name + paramStr;
+							var ending = field.name == "new" ? "" : ':$retStr';
+							if (real != null)
+								buf.add('\t$access function $name(${real.args})$ending\n${real.body}\n');
+							else
+								return "";
+						}
+						else if (kind == Bodyless)
+						{
+							buf.add(field.name == "new" ? '\t$access function new$paramStr($argsStr);\n' : '\t$access function ${field.name}$paramStr($argsStr):$retStr;\n');
+						}
+						else if (field.name == "new")
 						{
 							var superCall = "";
 							if (owner != null && owner.superClass != null)
@@ -475,7 +510,7 @@ class CPPIAClassesMacro
 									}
 								}
 							}
-							buf.add('\t$access function new($argsStr)\n\t{\n$superCall\t}\n');
+							buf.add('\t$access function new$paramStr($argsStr)\n\t{\n$superCall\t}\n');
 						}
 						else if (isInterface) buf.add('\t$access function ${field.name}$paramStr($argsStr):$retStr;\n'); else
 						{
@@ -512,7 +547,7 @@ class CPPIAClassesMacro
 
 		writeMetas(buf, en.meta.get());
 
-		buf.add('enum ${en.name}');
+		buf.add((en.isPrivate ? "private " : "") + 'enum ${en.name}');
 
 		if (en.params.length > 0)
 		{
@@ -537,8 +572,10 @@ class CPPIAClassesMacro
 
 		buf.add('\n{\n');
 
-		for (name => field in en.constructs)
+		// Mods compare enums by position, so the order has to stay the same
+		for (name in en.names)
 		{
+			var field = en.constructs.get(name);
 			if (field.doc != null && field.doc.trim().length > 0)
 				buf.add('\t/** ${field.doc.trim()} **/\n');
 			writeMetas(buf, field.meta.get(), "\t");
@@ -546,7 +583,7 @@ class CPPIAClassesMacro
 			switch (field.type)
 			{
 				case TFun(args, _):
-					var argsStr = args.map(a -> a.name + ":" + typeToString(a.t)).join(", ");
+					var argsStr = args.map(a -> (a.opt ? "?" : "") + a.name + ":" + typeToString(a.t)).join(", ");
 					buf.add('\t$name($argsStr);\n');
 				case _:
 					buf.add('\t$name;\n');
@@ -580,7 +617,7 @@ class CPPIAClassesMacro
 
 		writeMetas(buf, td.meta.get());
 
-		buf.add('typedef ${td.name}');
+		buf.add((td.isPrivate ? "private " : "") + 'typedef ${td.name}');
 
 		if (td.params.length > 0)
 		{
@@ -637,11 +674,12 @@ class CPPIAClassesMacro
 
 		writeMetas(buf, ab.meta.get(), "", [":enum"]);
 
-		var isEnumAbstract = ab.meta.has(":enum");
+		// The values of C enums aren't known to Haxe
+		var isEnumAbstract = ab.meta.has(":enum") && !Lambda.exists(ab.impl.get().statics.get(), f -> f.meta.has(":enum") && getConstant(f, false) == null);
 		var isCoreType = ab.meta.has(":coreType");
-		var keyword = isEnumAbstract ? "enum abstract" : (isCoreType ? "extern abstract" : "abstract");
+		var keyword = isEnumAbstract ? "enum abstract" : (isCoreType || (ab.impl != null && ab.impl.get().isExtern) ? "extern abstract" : "abstract");
 
-		buf.add('$keyword ${ab.name}');
+		buf.add((ab.isPrivate ? "private " : "") + '$keyword ${ab.name}');
 
 		if (ab.params.length > 0)
 		{
@@ -726,36 +764,55 @@ class CPPIAClassesMacro
 				return 0;
 			});
 
+			// Operators without any code aren't with the other functions, Haxe uses the ones of the type inside
+			for (field in [for (op in ab.binops) op.field].concat([for (op in ab.unops) op.field]))
+			{
+				if (!Lambda.exists(implStatics, f -> f.name == field.name))
+					buf.add(generateClassField(field, true, false, null, ab.impl.get()));
+			}
+
 			for (field in implStatics)
 			{
-				if (field.name.startsWith("_") && field.name != "_new")
-					continue;
-				if (field.meta.has(":generic") && (field.params == null || field.params.length == 0))
+				if (isGenericInstance(field))
 					continue;
 
+				var kind:FunctionKind = getFunctionKind(field, ab.impl.get());
 				if (field.name == "_new")
 				{
 					switch (Context.follow(field.type))
 					{
 						case TFun(args, _):
 							var realArgs = args.filter(a -> a.name != "this" && a.name != "t");
-							var argsStr = realArgs.map(a -> (a.opt ? "?" : "") + a.name + ":" + typeToString(a.t)).join(", ");
+							var argsStr = printArgs(realArgs, []);
+							var paramNames = field.params.map(p -> p.name).filter(name -> !Lambda.exists(ab.params, p -> p.name == name));
+							var paramStr = paramNames.length > 0 ? '<${paramNames.join(", ")}>' : "";
 							if (ab.meta.has(":multiType"))
-								buf.add('\tpublic function new($argsStr);\n\n');
+								buf.add('\tpublic function new$paramStr($argsStr);\n\n');
+							else if (kind == InlineOnly)
+							{
+								var real = getRealFunction(field);
+								if (real != null)
+									buf.add('\tpublic extern inline function new$paramStr(${real.args})\n${real.body}\n\n');
+							}
+							else if (kind == Bodyless)
+								buf.add('\tpublic function new$paramStr($argsStr);\n\n');
 							else
-								buf.add('\tpublic function new($argsStr) {}\n\n');
+								buf.add('\tpublic function new$paramStr($argsStr) { this = cast null; }\n\n');
 						case _:
 					}
 					continue;
 				}
 
-				var isEnumValue = isEnumAbstract && field.meta.has(":enum");
+				if (!isEnumAbstract && field.meta.has(":enum"))
+					continue;
+
+				var isEnumValue = field.meta.has(":enum");
 
 				if (isEnumValue)
 				{
 					if (field.doc != null && field.doc.trim().length > 0)
 						buf.add('\t/** ${field.doc.trim()} **/\n');
-					var defaultVal = getDefaultValue(field);
+					var defaultVal = getConstant(field, false);
 					buf.add(defaultVal != null ? '\tvar ${field.name} = $defaultVal;\n\n' : '\tvar ${field.name};\n\n');
 				}
 				else
@@ -780,8 +837,8 @@ class CPPIAClassesMacro
 						case _: false;
 					};
 
-					buf.add((hasImplicitThis || isInstanceProperty) ? generateAbstractInstanceField(field) : generateClassField(field, true, false, null,
-						null, [":multiType"]));
+					buf.add((hasImplicitThis || isInstanceProperty) ? generateAbstractInstanceField(field, kind) : generateClassField(field, true, false,
+						null, ab.impl.get(), [":multiType"]));
 				}
 			}
 		}
@@ -800,11 +857,14 @@ class CPPIAClassesMacro
 	 * @param field The ClassField from the abstract's impl class.
 	 * @return      The generated Haxe source string for this field.
 	 */
-	static function generateAbstractInstanceField(field:ClassField):String
+	static function generateAbstractInstanceField(field:ClassField, functionKind:FunctionKind):String
 	{
+		if (field.kind.match(FMethod(MethMacro)) || usesRawPointers(field.type))
+			return "";
+
 		var buf = new StringBuf();
 
-		writeMetas(buf, field.meta.get(), "\t", [":multiType"]);
+		writeMetas(buf, field.meta.get(), "\t", functionKind == InlineOnly ? [":multiType", ":generic", ":extern"] : [":multiType"]);
 
 		if (field.doc != null && field.doc.trim().length > 0)
 			buf.add('\t/** ${field.doc.trim()} **/\n');
@@ -817,19 +877,30 @@ class CPPIAClassesMacro
 				var keyword = field.isFinal ? "final" : "var";
 				var prop = field.isFinal ? null : isProperty(read, write);
 				var decl = prop != null ? '$access $keyword ${field.name}($prop):${typeToString(field.type)}' : '$access $keyword ${field.name}:${typeToString(field.type)}';
-				var defaultVal = getDefaultValue(field);
-				buf.add(defaultVal != null ? '\t$decl = $defaultVal;\n\n' : '\t$decl;\n\n');
+				buf.add('\t$decl;\n\n');
 
 			case FMethod(_):
 				switch (Context.follow(field.type))
 				{
 					case TFun(args, ret):
-						var realArgs = args.slice(1);
-						var argsStr = realArgs.map(a -> (a.opt ? "?" : "") + a.name + ":" + typeToString(a.t)).join(", ");
+						var argsStr = printArgs(args.slice(1), []);
+						var paramStr = field.params.length > 0 ? '<${field.params.map(p -> p.name).join(", ")}>' : "";
 						var retStr = typeToString(ret);
-						var retVal = defaultReturnValue(ret);
-						var body = retVal == "" ? "{}" : '{ return $retVal; }';
-						buf.add('\t$access function ${field.name}($argsStr):$retStr $body\n\n');
+						if (functionKind == InlineOnly)
+						{
+							var real = getRealFunction(field, 1);
+							if (real == null)
+								return "";
+							buf.add('\t$access extern inline function ${field.name}$paramStr(${real.args}):$retStr\n${real.body}\n\n');
+						}
+						else if (functionKind == Bodyless)
+							buf.add('\t$access function ${field.name}$paramStr($argsStr):$retStr;\n\n');
+						else
+						{
+							var retVal = defaultReturnValue(ret);
+							var body = retVal == "" ? "{}" : '{ return $retVal; }';
+							buf.add('\t$access function ${field.name}$paramStr($argsStr):$retStr $body\n\n');
+						}
 					case _:
 				}
 		}
@@ -875,6 +946,8 @@ class CPPIAClassesMacro
 				{
 					case KTypeParameter(_):
 						return stripStd(cl.name);
+					case KGenericInstance(_.get() => base, baseParams):
+						return moduleAwarePath(base.pack, base.name, base.module) + '<${baseParams.map(p -> typeToString(p)).join(", ")}>';
 					case _:
 				}
 				var name = moduleAwarePath(cl.pack, cl.name, cl.module);
@@ -898,6 +971,8 @@ class CPPIAClassesMacro
 
 			case TFun(args, ret):
 				var retStr = typeToString(ret);
+				if (Lambda.exists(args, a -> a.opt))
+					return '(${printArgs(args, [])}) -> $retStr';
 				if (args.length == 0)
 					return '() -> $retStr';
 				if (args.length == 1)
@@ -908,6 +983,9 @@ class CPPIAClassesMacro
 				}
 				var argsStr = args.map(a -> typeToString(a.t)).join(", ");
 				return '($argsStr) -> $retStr';
+
+			case TAnonymous(_.get() => anon):
+				return printAnonStruct(anon, "\t");
 
 			case _:
 		}
@@ -1024,6 +1102,8 @@ class CPPIAClassesMacro
 
 			case TFun(args, ret):
 				var retStr = typeToStringWithLocals(ret, localParams);
+				if (Lambda.exists(args, a -> a.opt))
+					return '(${printArgs(args, localParams)}) -> $retStr';
 				if (args.length == 0)
 					return '() -> $retStr';
 				if (args.length == 1)
@@ -1107,7 +1187,6 @@ class CPPIAClassesMacro
 					case "Float": "0.0";
 					case "Bool": "false";
 					case "Void": "";
-					case "Map": "[]";
 					case _: "cast null";
 				};
 			case TInst(_.get() => cl, _): switch (cl.name)
@@ -1163,7 +1242,10 @@ class CPPIAClassesMacro
 	 */
 	static function shouldStripBuildMeta(m:MetadataEntry):Bool
 	{
-		if (m.name != ":build" && m.name != ":autoBuild")
+		// Already ran on this type, its fields are in the stub
+		if (m.name == ":build")
+			return true;
+		if (m.name != ":autoBuild")
 			return false;
 		var paramStr = m.params != null ? m.params.map(p -> haxe.macro.ExprTools.toString(p)).join("") : "";
 		return Lambda.exists(BUILD_MACROS_STRIP, prefix -> paramStr.contains(prefix));
@@ -1193,7 +1275,7 @@ class CPPIAClassesMacro
 	 * @param isOverride Whether the field has override status.
 	 * @return           The space-joined access modifier string.
 	 */
-	static function buildAccess(field:ClassField, isStatic:Bool, isOverride:Bool = false):String
+	static function buildAccess(field:ClassField, isStatic:Bool, isOverride:Bool = false, kind:FunctionKind = InEngine):String
 	{
 		var parts = [field.isPublic ? "public" : "private"];
 
@@ -1204,8 +1286,8 @@ class CPPIAClassesMacro
 
 		switch (field.kind)
 		{
-			case FMethod(MethInline):
-				parts.push("inline");
+			case FMethod(_) if (kind == InlineOnly):
+				parts.push("extern inline");
 			case FMethod(MethDynamic):
 				parts.push("dynamic");
 			case FVar(AccInline, _):
@@ -1282,6 +1364,7 @@ class CPPIAClassesMacro
 	 * types that live inside a module whose primary type has a different name.
 	 * For example, IFlxDestroyable lives in module flixel.util.FlxDestroyUtil, so
 	 * its path is `flixel.util.FlxDestroyUtil.IFlxDestroyable` not `flixel.util.IFlxDestroyable`.
+	 * The package isn't used for the main type, private types have a different one.
 	 * 
 	 * @param pack   The type's package segments.
 	 * @param name   The type's name.
@@ -1293,7 +1376,7 @@ class CPPIAClassesMacro
 		var moduleParts = module.split(".");
 		var lastName = moduleParts[moduleParts.length - 1];
 
-		return name != lastName ? module + "." + name : dotPath(pack, name);
+		return name != lastName ? module + "." + name : module;
 	}
 
 	/**
@@ -1371,43 +1454,475 @@ class CPPIAClassesMacro
 	}
 
 	/**
-	 * Extracts the default value expression from a field's :value metadata.
-	 * The :value meta is how Haxe stores field initializers in the typed AST.
-	 * Regex literals are re-escaped since control characters get interpreted when
-	 * stored. Cast expressions are stripped since enum abstract values are implicitly
-	 * typed. Complex expressions (macro calls, field access, etc.) return null and
-	 * fall back to defaultReturnValue at the call site.
-	 * 
-	 * @param field The field whose default value to extract.
-	 * @return      The default value expression string, or null if unavailable.
+	 * Tells whether the function a stub stands for is in the exe, and so what the stub needs.
 	 */
-	static function getDefaultValue(field:ClassField):Null<String>
+	static function getFunctionKind(field:ClassField, ?owner:ClassType):FunctionKind
 	{
-		var valueMeta = Lambda.find(field.meta.get(), m -> m.name == ":value");
-		if (valueMeta == null || valueMeta.params == null || valueMeta.params.length == 0)
-			return null;
-		var expr = valueMeta.params[0];
-		switch (expr.expr)
+		var isAbstract = owner != null && owner.kind.match(KAbstractImpl(_));
+		if (owner != null && owner.isExtern)
+			return isAbstract && field.kind.match(FMethod(_)) && field.expr() != null ? InlineOnly : Bodyless;
+		if (!field.kind.match(FMethod(_)))
+			return InEngine;
+		if (field.isExtern || field.meta.has(":generic") || (isAbstract && field.name != "_new" && setsThis(field.expr())))
+			return InlineOnly;
+		// The exe only has these compiled for one of the types, like openfl.Vector for objects
+		if (isAbstract && field.kind.match(FMethod(MethInline)) && field.name != "_new" && !field.meta.has(":to") && isMultiType(owner))
+			return InlineOnly;
+		if (owner != null && isCopiedGeneric(owner))
+			return GenericClass;
+		if (owner != null && !owner.isInterface && field.expr() == null)
+			return Bodyless;
+
+		return InEngine;
+	}
+
+	/**
+	 * Functions of abstracts that set `this` change the variable they are called on, which only works when they are inlined.
+	 */
+	static function setsThis(code:Null<TypedExpr>):Bool
+	{
+		// Inlined functions leave variables called `this` too, only the function's own one matters
+		var thisId = switch (code == null ? null : code.expr)
 		{
-			case EConst(CRegexp(pattern, flags)):
-				pattern = pattern.split("\t").join("\\t");
-				pattern = pattern.split("\r").join("\\r");
-				pattern = pattern.split("\n").join("\\n");
-				pattern = pattern.split("/").join("\\/");
-				return '~/$pattern/$flags';
-			case EConst(_):
-				return haxe.macro.ExprTools.toString(expr);
-			case EArrayDecl(_):
-				return haxe.macro.ExprTools.toString(expr);
-			case ECast(inner, _):
-				return haxe.macro.ExprTools.toString(inner);
-			case EUnop(_, _, _):
-				return haxe.macro.ExprTools.toString(expr);
-			case EBinop(_, _, _):
-				return haxe.macro.ExprTools.toString(expr);
-			case _:
-				return null;
+			case TFunction({args: args}) if (args.length > 0 && args[0].v.name == "this"): args[0].v.id;
+			case _: return false;
 		}
+
+		var found = false;
+		function check(e:TypedExpr):Void
+		{
+			switch (e.expr)
+			{
+				case TBinop(OpAssign | OpAssignOp(_), {expr: TLocal(v)}, _) | TUnop(OpIncrement | OpDecrement, _, {expr: TLocal(v)}) if (v.id == thisId):
+					found = true;
+				case _:
+					haxe.macro.TypedExprTools.iter(e, check);
+			}
+		}
+		check(code);
+
+		return found;
+	}
+
+	/**
+	 * Without any copies the exe has the class itself. Mods would only get bigger with copies of their own.
+	 */
+	static function isCopiedGeneric(cl:ClassType):Bool
+	{
+		return cl.kind.match(KGeneric) && copiedGenerics.exists('${cl.module}.${cl.name}');
+	}
+
+	static function isMultiType(impl:ClassType):Bool
+	{
+		return switch (impl.kind)
+		{
+			case KAbstractImpl(_.get() => ab): ab.meta.has(":multiType");
+			case _: false;
+		}
+	}
+
+	/**
+	 * Mods can't call functions that take or return raw C pointers.
+	 */
+	static function usesRawPointers(type:Type):Bool
+	{
+		return switch (Context.follow(type))
+		{
+			case TFun(args, ret): usesRawPointers(ret) || Lambda.exists(args, arg -> usesRawPointers(arg.t));
+			case TInst(_.get() => {pack: ["cpp"], name: "RawPointer" | "RawConstPointer" | "ConstCharStar"}, _): true;
+			case TAbstract(_.get() => {pack: ["cpp"], name: "RawPointer" | "RawConstPointer" | "ConstCharStar"}, _): true;
+			case _: false;
+		}
+	}
+
+	/**
+	 * Haxe makes a copy of `@:generic` functions for every type they are used with. Mods only need the original.
+	 */
+	static function isGenericInstance(field:ClassField):Bool
+	{
+		return field.meta.has(":generic") && field.params.length == 0;
+	}
+
+	/**
+	 * Finds the function a generic copy was made from, copies are called `name_Type`.
+	 */
+	static function getGenericName(cl:ClassType, copy:ClassField):String
+	{
+		var result = "";
+		for (field in cl.fields.get().concat(cl.statics.get()))
+		{
+			if (field.meta.has(":generic") && field.params.length > 0 && copy.name.startsWith(field.name + "_") && field.name.length > result.length)
+				result = field.name;
+		}
+
+		return result;
+	}
+
+	/**
+	 * OpenFL's shader macro adds a field for every input of a shader. It runs on the stubs too, so it would add them twice.
+	 */
+	static function isShaderInput(cl:ClassType, field:ClassField):Bool
+	{
+		if (!field.kind.match(FVar(_, _)) || !~/^openfl\.display\.Shader(Input|Parameter)</.match(typeToString(field.type)))
+			return false;
+
+		var parent = cl.superClass;
+		while (parent != null)
+		{
+			if (parent.t.get().module == "openfl.display.Shader")
+				return true;
+			parent = parent.t.get().superClass;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Prints a function's real code, for the ones that aren't in the exe.
+	 * @param skippedArgs How many arguments to leave out, 1 for the `this` of abstracts.
+	 */
+	static function getRealFunction(field:ClassField, skippedArgs:Int = 0):Null<{args:String, body:String}>
+	{
+		var expr = field.expr();
+		if (expr == null)
+			return null;
+
+		return switch (expr.expr)
+		{
+			case TFunction(func):
+				var args = [for (arg in func.args.slice(skippedArgs))
+				{
+					var value = arg.value != null ? " = " + haxe.macro.ExprTools.toString(Context.getTypedExpr(arg.value)) : "";
+					(value == " = null" ? "?" : "") + arg.v.name + ":" + typeToString(arg.v.t) + (value == " = null" ? "" : value);
+				}];
+				var code = func.expr;
+				if (field.name == "_new")
+				{
+					switch (code.expr)
+					{
+						// Haxe declares and returns `this` itself in the constructors of abstracts
+						case TBlock(exprs):
+							var inner = exprs.filter(e -> !e.expr.match(TVar({name: "this"}, null)) && !e.expr.match(TReturn(_)));
+							code = {expr: TBlock(inner), t: code.t, pos: code.pos};
+						case _:
+					}
+				}
+				var body = getRealBody(code, func.t, field.meta.has(":has_untyped"));
+				body != null ? {args: args.join(", "), body: body} : null;
+			case _: null;
+		}
+	}
+
+	static function getRealBody(code:TypedExpr, returnType:Type, isUntyped:Bool):Null<String>
+	{
+		var source = printCode(code);
+		// Mods can't contain C++
+		if (source.contains("__cpp__"))
+			return null;
+
+		// Functions that return early can't be inline, but a function inside of them can
+		if (hasEarlyReturn(code))
+			source = 'return (function():${typeToString(returnType)} $source)()';
+
+		var prefix = isUntyped || hasUntyped(code) ? "@:privateAccess untyped" : "@:privateAccess";
+		return '\t{\n\t\t$prefix {\n$source;\n\t\t}\n\t}';
+	}
+
+	/**
+	 * Prints typed code as source code. Some things only work in typed code, so they are marked first and replaced after:
+	 * - Variables Haxe adds are called "`", or "this" when they come from an inlined function
+	 * - `new` doesn't have the full path of the type
+	 * - Fields of the type inside of an abstract can be used directly, and so can the functions of its internal class
+	 * - Variables that can't be null can be compared with it
+	 */
+	static function printCode(code:TypedExpr):String
+	{
+		var declared = new Map<Int, Bool>();
+
+		function findVars(e:TypedExpr):Void
+		{
+			switch (e.expr)
+			{
+				case TVar(v, _) | TFor(v, _, _): declared.set(v.id, true);
+				case TFunction(func): for (arg in func.args) declared.set(arg.v.id, true);
+				case TTry(_, catches): for (c in catches) declared.set(c.v.id, true);
+				case _:
+			}
+			haxe.macro.TypedExprTools.iter(e, findVars);
+		}
+		findVars(code);
+
+		function nameOf(v:TVar):Expr
+		{
+			var isInvalid = v.name.startsWith("`") || (v.name == "this" && declared.exists(v.id));
+			return macro $v{isInvalid ? '_hxTemp${v.id}' : v.name};
+		}
+
+		function addMark(e:TypedExpr, name:String, params:Array<Expr>):TypedExpr
+		{
+			return {expr: TMeta({name: name, params: params, pos: e.pos}, e), t: e.t, pos: e.pos};
+		}
+
+		function mark(e:TypedExpr):TypedExpr
+		{
+			// Haxe keeps the original code next to what it inlined and prints that one, but it needs the imports of its file
+			switch (e.expr)
+			{
+				case TMeta({name: ":ast"}, inner):
+					return mark(inner);
+				case _:
+			}
+
+			var marked = haxe.macro.TypedExprTools.map(e, mark);
+			return switch (e.expr)
+			{
+				case TLocal(v) | TVar(v, _) | TFor(v, _, _): addMark(marked, ":stubNames", [nameOf(v)]);
+				case TFunction(func): addMark(marked, ":stubNames", [for (arg in func.args) nameOf(arg.v)]);
+				case TTry(_, catches): addMark(marked, ":stubNames", [for (c in catches) nameOf(c.v)]);
+				case TBinop(OpEq | OpNotEq, value, {expr: TConst(TNull)}) if (isBasicType(value.t) && typeToString(value.t) != "String"):
+					addMark(marked, ":stubNull", [macro $v{typeToString(value.t)}]);
+				case TCall({expr: TField({expr: TTypeExpr(TClassDecl(_.get() => {kind: KAbstractImpl(_.get() => ab)}))}, FStatic(_, _.get() => field))}, args)
+					if (field.name != "_new"):
+					var path = moduleAwarePath(ab.pack, ab.name, ab.module);
+					var hasThis = switch (Context.follow(field.type))
+					{
+						case TFun(funcArgs, _): funcArgs.length > 0 && funcArgs[0].name == "this";
+						case _: false;
+					}
+					if (hasThis && ab.params.length > 0)
+						path = isAbstract(args[0].t) ? typeToString(args[0].t) : path + '<${[for (_ in ab.params) "Dynamic"].join(", ")}>';
+					addMark(marked, hasThis ? ":stubThisCall" : ":stubStaticCall", [macro $v{path}, macro $v{field.name}]);
+				case TNew(_.get() => cl, _, _) | TCall({expr: TField({expr: TTypeExpr(TClassDecl(_.get() => cl))}, FStatic(_, _.get() => {name: "_new"}))}, _):
+					addMark(marked, ":stubNew", [macro $v{classPath(cl)}]);
+				case TField(_, FInstance(_.get() => cl, _, _.get() => field) | FStatic(_.get() => cl, _.get() => field)) if (isGenericInstance(field)):
+					addMark(marked, ":stubField", [macro $v{getGenericName(cl, field)}]);
+				case TField({expr: TTypeExpr(TClassDecl(_.get() => {kind: KAbstractImpl(_.get() => ab)}))}, FStatic(_, _.get() => field)):
+					addMark(marked, ":stubStatic", [macro $v{moduleAwarePath(ab.pack, ab.name, ab.module)}, macro $v{field.name}]);
+				case TField(owner, access) if (!access.match(FStatic(_, _) | FEnum(_, _)) && (isAbstract(owner.t) || isUntypedCast(owner))):
+					var type = access.match(FDynamic(_)) ? "Dynamic" : typeToString(Context.followWithAbstracts(owner.t));
+					addMark(marked, ":stubCast", [macro $v{type}]);
+				case _: marked;
+			}
+		}
+
+		return haxe.macro.ExprTools.toString(replaceMarks(Context.getTypedExpr(mark(code))));
+	}
+
+	/**
+	 * Replaces what `printCode` marked.
+	 */
+	static function replaceMarks(e:Expr):Expr
+	{
+		switch (e.expr)
+		{
+			case EMeta({name: name, params: params}, inner) if (name.startsWith(":stub")):
+				var values:Array<String> = [for (param in params) haxe.macro.ExprTools.getValue(param)];
+				var result = replaceMarks(inner);
+				var def = switch ([name, result.expr])
+				{
+					case [":stubNames", EConst(CIdent(_))]: EConst(CIdent(values[0]));
+					case [":stubNames", EVars(vars)]:
+						vars[0].name = values[0];
+						EVars(vars);
+					case [":stubNames", EFor({expr: EBinop(OpIn, _, iterator)}, body)]:
+						EFor({expr: EBinop(OpIn, macro $i{values[0]}, iterator), pos: e.pos}, body);
+					case [":stubNames", EFunction(kind, func)]:
+						for (i => arg in func.args)
+							arg.name = values[i];
+						EFunction(kind, func);
+					case [":stubNames", ETry(body, catches)]:
+						for (i => c in catches)
+							c.name = values[i];
+						ETry(body, catches);
+					case [":stubNew", ENew(type, args)]: ENew(makeTypePath(values[0], type.params), args);
+					case [":stubNew", ECall(_, args)]: ENew(makeTypePath(values[0], []), args);
+					case [":stubCast", EField(owner, field, kind)]: EField(castTo(owner, values[0]), field, kind);
+					case [":stubStatic", EField(_, _, kind)]: EField(Context.parse(values[0], e.pos), values[1], kind);
+					case [":stubField", EField(owner, _, kind)]: EField(owner, values[0], kind);
+					case [":stubNull", EBinop(op, value, other)]: EBinop(op, {expr: EParenthesis({expr: ECheckType(value, parseType('Null<${values[0]}>')), pos: e.pos}), pos: e.pos}, other);
+					case [":stubThisCall", ECall(_, args)]: ECall({expr: EField(castTo(args[0], values[0]), values[1]), pos: e.pos}, args.slice(1));
+					case [":stubStaticCall", ECall(_, args)]: ECall({expr: EField(Context.parse(values[0], e.pos), values[1]), pos: e.pos}, args);
+					case _:
+						Context.warning('CPPIAClassesMacro: could not print $name', e.pos);
+						result.expr;
+				}
+				return {expr: def, pos: e.pos};
+			case _:
+		}
+
+		var result = haxe.macro.ExprTools.map(e, replaceMarks);
+
+		// The printer doesn't add parentheses, without them the code could mean something else
+		function wrap(inner:Expr):Expr
+		{
+			return switch (inner.expr)
+			{
+				case EBlock(_) | EIf(_, _, _) | ESwitch(_, _, _) | ETry(_, _) | EMeta(_, _) | EBinop(_, _, _) | EUnop(_, _, _) | ETernary(_, _, _) | ECast(_, null) | EUntyped(_) |
+					EFunction(_, _): {expr: EParenthesis(inner), pos: inner.pos};
+				case _: inner;
+			}
+		}
+
+		return {
+			expr: switch (result.expr)
+			{
+				case EBinop(op, a, b): EBinop(op, wrap(a), op.match(OpAssign | OpAssignOp(_)) ? b : wrap(b));
+				case EUnop(op, postFix, inner): EUnop(op, postFix, wrap(inner));
+				case EField(owner, field, kind): EField(wrap(owner), field, kind);
+				case EArray(array, index): EArray(wrap(array), index);
+				case ECall(func, args): ECall(wrap(func), args);
+				case def: def;
+			},
+			pos: result.pos
+		};
+	}
+
+	static function castTo(e:Expr, type:String):Expr
+	{
+		return {expr: EParenthesis({expr: ECheckType({expr: ECast({expr: EParenthesis(e), pos: e.pos}, null), pos: e.pos}, parseType(type)), pos: e.pos}), pos: e.pos};
+	}
+
+	static function makeTypePath(path:String, params:Array<TypeParam>):TypePath
+	{
+		var parts = path.split(".");
+		var name = parts.pop();
+		var module = parts.length > 0 ? parts[parts.length - 1] : "";
+		// Types that aren't the main one of their module, like flixel.math.FlxPoint.FlxBasePoint
+		if (module != "" && module.charAt(0) == module.charAt(0).toUpperCase() && module.charAt(0) != "_")
+		{
+			parts.pop();
+			return {pack: parts, name: module, sub: name, params: params};
+		}
+
+		return {pack: parts, name: name, params: params};
+	}
+
+	static function parseType(type:String):ComplexType
+	{
+		return switch (Context.parse('(null : $type)', Context.currentPos()).expr)
+		{
+			case EParenthesis({expr: ECheckType(_, parsed)}): parsed;
+			case _: macro :Dynamic;
+		}
+	}
+
+	static function hasEarlyReturn(code:TypedExpr):Bool
+	{
+		var last = code;
+		while (true)
+		{
+			switch (last.expr)
+			{
+				case TBlock(exprs) if (exprs.length > 0): last = exprs[exprs.length - 1];
+				case TMeta(_, inner): last = inner;
+				case _: break;
+			}
+		}
+
+		var found = false;
+		function check(e:TypedExpr):Void
+		{
+			switch (e.expr)
+			{
+				case TReturn(_) if (e != last): found = true;
+				case TFunction(_):
+				case _: haxe.macro.TypedExprTools.iter(e, check);
+			}
+		}
+		check(code);
+
+		return found;
+	}
+
+	static function isUntypedCast(e:TypedExpr):Bool
+	{
+		return switch (e.expr)
+		{
+			case TCast(_, null): true;
+			case TParenthesis(inner) | TMeta(_, inner): isUntypedCast(inner);
+			case _: false;
+		}
+	}
+
+	/**
+	 * Whether any code in it was `untyped`, like using fields the type doesn't have.
+	 */
+	static function hasUntyped(e:TypedExpr):Bool
+	{
+		var found = false;
+		function check(e:TypedExpr):Void
+		{
+			switch (e.expr)
+			{
+				case TField(owner, FDynamic(_)) if (!Context.follow(owner.t).match(TDynamic(_))): found = true;
+				case TIdent(_): found = true;
+				case _: haxe.macro.TypedExprTools.iter(e, check);
+			}
+		}
+		check(e);
+
+		return found;
+	}
+
+	static function isAbstract(type:Type):Bool
+	{
+		return switch (Context.follow(type))
+		{
+			case TAbstract(_.get() => {name: "Null"}, [inner]): isAbstract(inner);
+			case TAbstract(_.get() => ab, _): ab.impl != null;
+			case _: false;
+		}
+	}
+
+	/**
+	 * The path of a class as it's written in source code.
+	 */
+	static function classPath(cl:ClassType):String
+	{
+		return switch (cl.kind)
+		{
+			case KAbstractImpl(_.get() => ab): moduleAwarePath(ab.pack, ab.name, ab.module);
+			case KGenericInstance(_.get() => base, _): moduleAwarePath(base.pack, base.name, base.module);
+			case _: moduleAwarePath(cl.pack, cl.name, cl.module);
+		}
+	}
+
+	/**
+	 * Returns the value of an inline variable, they are all constants once typed.
+	 * @param needsCast Whether the value's type isn't the variable's, like for abstracts.
+	 */
+	static function getConstant(field:ClassField, needsCast:Bool):Null<String>
+	{
+		var expr = field.expr();
+		while (expr != null)
+		{
+			switch (expr.expr)
+			{
+				case TCast(inner, _) | TParenthesis(inner) | TMeta(_, inner):
+					expr = inner;
+				case TConst(_):
+					return (needsCast ? "cast " : "") + haxe.macro.ExprTools.toString(Context.getTypedExpr(expr));
+				case _:
+					return null;
+			}
+		}
+
+		return null;
+	}
+
+	static function isBasicType(type:Type):Bool
+	{
+		return switch (Context.follow(type))
+		{
+			case TAbstract(_.get() => ab, _): ab.pack.length == 0 && ["Int", "Float", "Bool"].contains(ab.name);
+			case TInst(_.get() => cl, _): cl.pack.length == 0 && cl.name == "String";
+			case _: false;
+		}
+	}
+
+	static function printArgs(args:Array<{name:String, opt:Bool, t:Type}>, localParams:Map<String, Bool>):String
+	{
+		return [for (i => a in args) (a.opt ? "?" : "") + (a.name == "" ? 'arg$i' : a.name) + ":" + typeToStringWithLocals(a.t, localParams)].join(", ");
 	}
 
 	/**
@@ -1470,5 +1985,28 @@ class CPPIAClassesMacro
 
 		return typeName;
 	}
+}
+
+private enum FunctionKind
+{
+	/**
+	 * The mod calls the engine's function, so the stub's body is never used.
+	 */
+	InEngine;
+
+	/**
+	 * Only exists or works where it's used, so the stub needs the real code.
+	 */
+	InlineOnly;
+
+	/**
+	 * Haxe compiles it again for every new type, so the stub needs the real code.
+	 */
+	GenericClass;
+
+	/**
+	 * Never had any code, like C functions and operators Haxe has built in.
+	 */
+	Bodyless;
 }
 #end

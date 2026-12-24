@@ -1007,6 +1007,9 @@ class ModsMenuState extends MusicBeatState
 		backend.scripting.GlobalScript.reload();
 		#end
 		saveTxt();
+		#if FEATURE_CPPIA
+		backend.scripting.CppiaMods.load(true);
+		#end
 		FlxG.autoPause = ClientPrefs.data.autoPause;
 		var curMod:ModItem = modsGroup.members[curSelectedMod];
 		compileShaders(() ->

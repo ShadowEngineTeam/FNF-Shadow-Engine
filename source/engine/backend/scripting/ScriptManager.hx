@@ -16,6 +16,10 @@ typedef CallOptions =
 
 class ScriptManager
 {
+	#if FEATURE_CPPIA
+	public var cppiaArray:Null<Array<CppiaScript>> = null;
+	#end
+
 	public var luaArray:Array<FunkinLua> = [];
 	public var hscriptArray:Array<HScript> = [];
 	public var instancesExclude:Array<String> = [];
@@ -26,11 +30,17 @@ class ScriptManager
 
 	var state:IMusicState;
 
-	/** True when at least one Lua or HScript script is loaded. */
+	/** True when at least one script is loaded. */
 	public var hasScripts(get, never):Bool;
 
 	inline function get_hasScripts():Bool
-		return luaArray.length > 0 || hscriptArray.length > 0;
+		return luaArray.length > 0 || hasHaxeScripts;
+
+	/** True when at least one HScript or CPPIA script is loaded, they get the same events. */
+	public var hasHaxeScripts(get, never):Bool;
+
+	inline function get_hasHaxeScripts():Bool
+		return hscriptArray.length > 0 #if FEATURE_CPPIA || (cppiaArray != null && cppiaArray.length > 0) #end;
 
 	/** Shared, never-mutated default for `opts.excludeValues`. */
 	static final DEFAULT_EXCLUDE_VALUES:Array<Dynamic> = [ScriptResult.Continue];
@@ -157,8 +167,53 @@ class ScriptManager
 		}
 		#end
 
+		#if FEATURE_CPPIA
+		if (returnVal != ScriptResult.StopAll || opts?.ignoreStops)
+		{
+			final cppiaResult:Dynamic = callOnCppia(funcToCall, args, opts);
+			if (cppiaResult != ScriptResult.Continue)
+				returnVal = cppiaResult;
+		}
+		#end
+
 		return returnVal;
 	}
+
+	#if FEATURE_CPPIA
+	/**
+	 * Makes the scripts of CPPIA mods for this state, only the first time.
+	 */
+	public function startCppiaScripts():Void
+	{
+		if (cppiaArray != null)
+			return;
+
+		cppiaArray = CppiaMods.createScripts(state);
+		for (script in cppiaArray)
+			script.call('onCreate', []);
+	}
+
+	function callOnCppia(funcToCall:String, args:Array<Dynamic>, ?opts:CallOptions):Dynamic
+	{
+		var returnVal:Dynamic = ScriptResult.Continue;
+		if (cppiaArray == null)
+			return returnVal;
+
+		final excludeValues:Array<Dynamic> = opts?.excludeValues ?? DEFAULT_EXCLUDE_VALUES;
+		for (script in cppiaArray)
+		{
+			final value:Dynamic = script.call(funcToCall, args ?? []);
+			if (value == null || value == ScriptResult.Continue || excludeValues.contains(value))
+				continue;
+
+			returnVal = value;
+			if (value == ScriptResult.StopAll && !opts?.ignoreStops)
+				break;
+		}
+
+		return returnVal;
+	}
+	#end
 
 	// A null default avoids per-frame array allocations.
 	public function set(variable:String, arg:Dynamic, exclusions:Array<String> = null)
@@ -369,6 +424,12 @@ class ScriptManager
 		}
 		hscriptArray.resize(0);
 		HScript.sharedStaticVariables.clear();
+		#end
+
+		#if FEATURE_CPPIA
+		for (script in cppiaArray ?? [])
+			script.destroy();
+		cppiaArray = [];
 		#end
 	}
 }

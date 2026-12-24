@@ -78,6 +78,10 @@ class InitState extends FlxState
 		backend.scripting.GlobalScript.init();
 		#end
 
+		#if FEATURE_CPPIA
+		backend.scripting.CppiaMods.load();
+		#end
+
 		TitleState.showIntro = true;
 		var nextState:Class<FlxState> = FlxG.save.data.flashing == null && !FlashingState.leftState ? FlashingState : TitleState;
 		Funkin.controls.isInSubstate = false;

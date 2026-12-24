@@ -69,6 +69,12 @@ class ModsStateRedirect
 		if (!loaded)
 			loadRedirects();
 
+		#if FEATURE_CPPIA
+		final modState:Null<Class<FlxState>> = CppiaMods.getRedirect(state);
+		if (modState != null)
+			return Type.createInstance(modState, arguments);
+		#end
+
 		var className:String = getClassName(state);
 		if (className == null)
 			return Type.createInstance(state, arguments);
@@ -89,6 +95,12 @@ class ModsStateRedirect
 			return null;
 		if (!loaded)
 			loadRedirects();
+
+		#if FEATURE_CPPIA
+		final modState:Null<Class<FlxState>> = CppiaMods.getRedirect(cast subState);
+		if (modState != null)
+			return cast Type.createInstance(modState, arguments);
+		#end
 
 		var className:String = getClassName(subState);
 		if (className == null)

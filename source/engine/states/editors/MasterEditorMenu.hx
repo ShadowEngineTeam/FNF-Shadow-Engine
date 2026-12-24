@@ -15,7 +15,10 @@ class MasterEditorMenu extends MusicBeatState
 		'Menu Character Editor',
 		'Dialogue Editor',
 		'Dialogue Portrait Editor',
-		'Note Splash Debug'
+		'Note Splash Debug',
+		#if (FEATURE_CPPIA && desktop)
+		'Code Editor'
+		#end
 	];
 	private var grpTexts:FlxTypedGroup<Alphabet>;
 	private var directories:Array<String> = [null];
@@ -106,6 +109,12 @@ class MasterEditorMenu extends MusicBeatState
 			Funkin.switchState(MainMenuState);
 		}
 
+		#if (FEATURE_CPPIA && desktop)
+		// It opens in its own window, so the menu stays as it is
+		if (Funkin.controls.ACCEPT && options[curSelected] == 'Code Editor')
+			backend.scripting.ShadowCode.open(directories[curDirectory]);
+		else
+		#end
 		if (Funkin.controls.ACCEPT)
 		{
 			switch (options[curSelected])
