@@ -3,10 +3,22 @@ package backend.scripting;
 import psychlua.ScriptedState;
 import psychlua.ScriptedSubState;
 
+typedef StateRequest =
+{
+	state:Class<FlxState>,
+	arguments:Array<Dynamic>
+}
+
 class ModsStateRedirect
 {
 	static var redirects:Map<String, String> = new Map<String, String>();
 	static var loaded:Bool = false;
+
+	/**
+	 * The last state that was made here, and what was asked for to get it.
+	 */
+	static var lastState:Null<FlxState> = null;
+	static var lastRequest:Null<StateRequest> = null;
 
 	public static function loadRedirects():Void
 	{
@@ -63,6 +75,23 @@ class ModsStateRedirect
 	}
 
 	public static function redirectState(state:Class<FlxState>, arguments:Array<Dynamic>):FlxState
+	{
+		final instance:FlxState = createState(state, arguments);
+		lastState = instance;
+		lastRequest = {state: state, arguments: arguments};
+
+		return instance;
+	}
+
+	/**
+	 * Finds what to give to `redirectState` to make a state again, following the redirects there are by then.
+	 */
+	public static function getRequest(state:FlxState):StateRequest
+	{
+		return state == lastState ? lastRequest : {state: Type.getClass(state), arguments: []};
+	}
+
+	static function createState(state:Class<FlxState>, arguments:Array<Dynamic>):FlxState
 	{
 		if (state == null)
 			return null;

@@ -30,6 +30,12 @@ class CppiaMods
 	static var activeMods:Array<String> = [];
 
 	/**
+	 * The mods that run their code when they have any, and what their files were like when they were last loaded.
+	 */
+	static var watchedMods:Array<String> = [];
+	static var loadedFiles:String = '';
+
+	/**
 	 * The mods that were stopped because of an error, they stay that way until the mods are reloaded.
 	 */
 	static var brokenMods:Array<CppiaMod> = [];
@@ -116,6 +122,7 @@ class CppiaMods
 			return [];
 
 		activeMods = names;
+		loadedFiles = describeFiles();
 		brokenMods = [];
 		leftoverErrors = 0;
 
@@ -126,7 +133,29 @@ class CppiaMods
 	{
 		final enabled:Array<String> = Mods.parseList().enabled;
 
-		return enabled.filter(mod -> getPath(mod) != null && (mod == enabled[0] || Mods.getPack(mod)?.runsGlobally == true));
+		watchedMods = enabled.filter(mod -> mod == enabled[0] || Mods.getPack(mod)?.runsGlobally == true);
+
+		return watchedMods.filter(mod -> getPath(mod) != null);
+	}
+
+	/**
+	 * Whether the code of a mod was built again, added or removed since the mods were loaded.
+	 */
+	public static function haveFilesChanged():Bool
+	{
+		return describeFiles() != loadedFiles;
+	}
+
+	static function describeFiles():String
+	{
+		return [
+			for (mod in watchedMods)
+			{
+				final path:Null<String> = getPath(mod);
+				final stat:Null<sys.FileStat> = path == null ? null : FileSystem.stat(path);
+				stat == null ? mod : '$path ${stat.size} ${stat.mtime.getTime()}';
+			}
+		].join('|');
 	}
 
 	static function getPath(mod:String):Null<String>

@@ -80,6 +80,9 @@ class InitState extends FlxState
 
 		#if FEATURE_CPPIA
 		backend.scripting.CppiaMods.load();
+		#if desktop
+		backend.scripting.CppiaHotReload.start();
+		#end
 		#end
 
 		TitleState.showIntro = true;
