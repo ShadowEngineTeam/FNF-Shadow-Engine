@@ -2,3 +2,6 @@
 	path = assets
 	url = https://github.com/ShadowEngineTeam/FNF-SE-Assets
 	depth = 1
+[submodule "shadowcode"]
+	path = shadowcode
+	url = https://github.com/ShadowEngineTeam/ShadowCode

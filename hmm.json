@@ -97,6 +97,12 @@
       "url": "https://github.com/ShadowEngineTeam/extension-haptics"
     },
     {
+      "name": "hxwebview",
+      "type": "git",
+      "ref": "f86ed1dec7fc61148dfb69e3df680703f74e14f9",
+      "url": "https://github.com/ShadowEngineTeam/hxwebview"
+    },
+    {
       "name": "tink_core",
       "type": "haxelib",
       "version": "1.26.0"

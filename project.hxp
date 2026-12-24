@@ -418,7 +418,8 @@ class Project extends HXProject
 			{
 				addMacroFlag("macros.CPPIAClassesMacro.generate('cppia/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "])");
 				final folder:String = isMac() ? 'macos/bin/${app.file}.app/Contents/Resources' : '${isWindows() ? "windows" : "linux"}/bin';
-				postBuildCallbacks.push(new CLICommand("haxe", ["--class-path", "cppia", "--run", "PackStubs", Path.join([app.path, folder, "cppia.zip"])]));
+				postBuildCallbacks.push(new CLICommand("haxe", ["--class-path", "cppia", "--run", "PackStubs", Path.join([app.path, folder, "shadowcode", "cppia.zip"])]));
+				addMacroFlag("macros.ShadowCodeMacro.build('" + Path.join([app.path, folder]) + "', [" + [for (define in getShadowCodeDefines()) "'" + define + "'"].join(", ") + "])");
 			}
 		}
 
@@ -430,6 +431,21 @@ class Project extends HXProject
 
 		if (isWeb())
 			setHaxedef("ON_DEMAND_ASSETS");
+	}
+
+	/**
+	 * The platform and architecture of the engine, for Shadow Code to be built for the same ones.
+	 */
+	function getShadowCodeDefines():Array<String>
+	{
+		final result:Array<String> = [isWindows() ? "windows" : isMac() ? "mac" : "linux"];
+		for (flag => define in ["32" => "HXCPP_M32", "64" => "HXCPP_M64", "arm64" => "HXCPP_ARM64", "armv7" => "HXCPP_ARMV7"])
+		{
+			if (targetFlags.exists(flag) || defines.exists(define))
+				result.push(define);
+		}
+
+		return result;
 	}
 
 	function configureAssets()

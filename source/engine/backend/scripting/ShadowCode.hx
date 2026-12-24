@@ -19,7 +19,7 @@ class ShadowCode
 	/**
 	 * What mods are compiled with, made when the engine is built.
 	 */
-	static final STUBS:String = 'cppia.zip';
+	static final STUBS:String = 'shadowcode/cppia.zip';
 
 	/**
 	 * The version the engine was built with, mods have to be built with the same one.

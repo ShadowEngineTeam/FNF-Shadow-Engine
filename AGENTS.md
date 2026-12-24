@@ -9,12 +9,14 @@ Friday Night Funkin': Shadow Engine — a heavily modified Psych Engine 0.7.3 fo
 ## Setup
 
 ```bash
-git submodule update --init          # assets/ is a submodule (ShadowEngineTeam/FNF-SE-Assets)
+git submodule update --init --recursive   # assets/ (ShadowEngineTeam/FNF-SE-Assets) and shadowcode/ (ShadowEngineTeam/ShadowCode, which has submodules of its own)
 haxelib git hmm https://github.com/ShadowEngineTeam/hmm --skip-dependencies
 haxelib run hmm install              # installs pinned deps into the local .haxelib/
 ```
 
 x86 builds should also have [NASM](https://www.nasm.us) in the `PATH`: hxffmpeg compiles FFmpeg with the game, and without NASM videos decode much slower.
+
+Desktop builds also compile Shadow Code, the editor for CPPIA mods, from `shadowcode/`. On Linux it needs the development packages of GTK 3 and WebKitGTK 4.1 (`libgtk-3-dev` and `libwebkit2gtk-4.1-dev` on Ubuntu). Pass `-D NO_FEATURE_SHADOWCODE` to build without it.
 
 CI pins Haxe 4.3.7. Dependencies live in a project-local `.haxelib/` repository, not the global one.
 
@@ -47,6 +49,7 @@ Source roots are `source/engine`, `source/haxe_std_shadows`, and `source/library
 - `source/haxe_std_shadows/` — files that shadow the Haxe standard library (`StringTools`, `haxe.Json`, Tracy glue).
 - `source/library_shadows/compatibility/` — files that shadow individual haxelib classes (e.g. `flixel.input.mouse.FlxMouse`, `hscript.SScript`). **Prefer adding a shadow here over editing a lib inside `.haxelib/`** — `.haxelib/` edits are local-only and CI will not see them; real lib changes must land in the ShadowEngineTeam fork and get the `hmm.json` ref bumped.
 - `assets/` — git submodule; per-format image sets (`images-png`/`images-astc`/`images-bc`), `funkin_resources/` (base-game content behind `FEATURE_FUNKIN_CONTENT`), `mobile/`.
+- `shadowcode/` — git submodule; `macros.ShadowCodeMacro` builds it into the export folder when `FEATURE_SHADOWCODE` is on, and stops the build if that fails. Its web client is committed already compiled, so Node.js is only needed to change it.
 - `gpu_texture_generator/` — Python scripts (astcenc/compressonator) that produce the ASTC/BC compressed texture sets from PNGs.
 - **Never search or edit `export/`** — it's build output plus locally installed mods (thousands of JSONs that pollute searches). Search `.haxelib/` only when investigating framework internals.
 
