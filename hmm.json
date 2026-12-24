@@ -9,7 +9,7 @@
     {
       "name": "openfl",
       "type": "git",
-      "ref": "40811c7f649a2207f8c588b74b2e4598eb8f9b5c",
+      "ref": "5410791cd3ec201778ee3742935075d049d778ac",
       "url": "https://github.com/ShadowEngineTeam/openfl"
     },
     {
@@ -27,13 +27,13 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "eafb232ead14ec2a4366271b4ef816cc8ea14ae8",
+      "ref": "3f214cbe16a8c3e41a7827daa8eac9ba13984326",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
       "name": "SScript",
       "type": "git",
-      "ref": "dab3cba57f9322e0edaa3c374a797a3e4dd1a78e",
+      "ref": "2bc5864ed01de1bed9c44bffc076a5040ce8dc85",
       "url": "https://github.com/ShadowEngineTeam/ShadowScript"
     },
     {
