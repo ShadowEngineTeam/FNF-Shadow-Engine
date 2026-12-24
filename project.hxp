@@ -55,6 +55,7 @@ class Project extends HXProject
 	static final FEATURE_NATIVE_CRASH_HANDLER:CompileFlag = CompileFlag.get("FEATURE_NATIVE_CRASH_HANDLER");
 	static final FEATURE_MULTITHREADING:CompileFlag = CompileFlag.get("FEATURE_MULTITHREADING");
 	static final FEATURE_CPPIA:CompileFlag = CompileFlag.get("FEATURE_CPPIA");
+	static final FEATURE_SHADOWCODE:CompileFlag = CompileFlag.get("FEATURE_SHADOWCODE");
 
 	static final ENABLE_ASCII_ART:Bool = true;
 
@@ -257,7 +258,8 @@ class Project extends HXProject
 		FEATURE_HAPTICS.integrate(true);
 		FEATURE_GAMEPAD_LED.integrate(true);
 		FEATURE_NATIVE_CRASH_HANDLER.integrate((isDesktop() || isMobile()) && isCPP());
-		FEATURE_CPPIA.integrate(false);
+		FEATURE_CPPIA.integrate(isDesktop() || isMobile() || isWeb());
+		FEATURE_SHADOWCODE.integrate(FEATURE_CPPIA.isEnabled() && isDesktop());
 
 		final wasmPthreads:Bool = isWeb() && !defines.exists("HXCPP_NO_WASM_PTHREADS") && !haxedefs.exists("HXCPP_NO_WASM_PTHREADS");
 		FEATURE_MULTITHREADING.integrate(isCPP() && (!isWeb() || wasmPthreads));
@@ -411,10 +413,10 @@ class Project extends HXProject
 			setHaxedef("SHADOW_ENGINE_VERSION", VERSION);
 
 			addMacroFlag("macros.ScriptableMacro.init()");
-			addMacroFlag("macros.CPPIAClassesMacro.generate('cppia/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "])");
-
-			if (isDesktop())
+			
+			if (FEATURE_SHADOWCODE.isEnabled())
 			{
+				addMacroFlag("macros.CPPIAClassesMacro.generate('cppia/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "])");
 				final folder:String = isMac() ? 'macos/bin/${app.file}.app/Contents/Resources' : '${isWindows() ? "windows" : "linux"}/bin';
 				postBuildCallbacks.push(new CLICommand("haxe", ["--class-path", "cppia", "--run", "PackStubs", Path.join([app.path, folder, "cppia.zip"])]));
 			}

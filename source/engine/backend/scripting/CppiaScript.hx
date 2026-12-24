@@ -366,10 +366,7 @@ class CppiaScript
 
 		try
 		{
-			final result:Dynamic = Reflect.callMethod(this, func, args);
-
-			// Void functions of mods give back their object here
-			return result == this ? null : result;
+			return Reflect.callMethod(this, func, args);
 		}
 		catch (e:Dynamic)
 		{

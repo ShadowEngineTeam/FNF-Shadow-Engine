@@ -1,6 +1,6 @@
 package backend.scripting;
 
-#if (FEATURE_CPPIA && desktop)
+#if FEATURE_SHADOWCODE
 import flixel.addons.transition.FlxTransitionableState;
 
 /**

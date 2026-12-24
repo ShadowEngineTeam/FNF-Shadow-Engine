@@ -1,6 +1,6 @@
 package backend.scripting;
 
-#if (FEATURE_CPPIA && desktop)
+#if FEATURE_SHADOWCODE
 import haxe.Http;
 import haxe.Json;
 import haxe.PosInfos;

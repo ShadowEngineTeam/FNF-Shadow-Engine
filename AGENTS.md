@@ -35,7 +35,7 @@ lime test windows -D ASTC -debug     # debug build
 
 The build is defined by `project.hxp` (an hxp `HXProject` subclass), **not** a project.xml. It holds the version/build number, window setup, asset wiring, and the compile-flag system:
 
-- Features are `CompileFlag`s: `FEATURE_MODS`, `FEATURE_HSCRIPT`, `FEATURE_LUA`, `FEATURE_VIDEOS`, `FEATURE_DISCORD_RPC`, `FEATURE_MOBILE_CONTROLS`, `FEATURE_TRACY`, `FEATURE_FUNKIN_CONTENT`, `EMBED_ASSETS`, `FEATURE_DCE`, `FEATURE_CPPIA`. Each has a `NO_` inversion — pass `-D NO_FEATURE_LUA` to force-disable, `-D FEATURE_TRACY` to force-enable. Guard optional code with `#if FEATURE_X`.
+- Features are `CompileFlag`s: `FEATURE_MODS`, `FEATURE_HSCRIPT`, `FEATURE_LUA`, `FEATURE_VIDEOS`, `FEATURE_DISCORD_RPC`, `FEATURE_MOBILE_CONTROLS`, `FEATURE_TRACY`, `FEATURE_FUNKIN_CONTENT`, `EMBED_ASSETS`, `FEATURE_DCE`, `FEATURE_CPPIA`, `FEATURE_SHADOWCODE`. Each has a `NO_` inversion — pass `-D NO_FEATURE_LUA` to force-disable, `-D FEATURE_TRACY` to force-enable. Guard optional code with `#if FEATURE_X`.
 - DCE is off and `macros.KeepMacro.keepClasses()` keeps every class, so Lua/HScript mods can reflect into anything. Don't assume unused code gets stripped.
 - `project.hxp` verifies installed lib versions against `hmm.json` at build start and warns on mismatch (`hmm reinstall <lib>` fixes it).
 
