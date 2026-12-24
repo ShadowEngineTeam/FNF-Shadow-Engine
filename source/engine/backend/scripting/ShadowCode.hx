@@ -21,33 +21,36 @@ class ShadowCode
 	 */
 	static final STUBS:String = 'cppia.zip';
 
-	static final running:Map<String, Process> = new Map<String, Process>();
+	/**
+	 * The version the engine was built with, mods have to be built with the same one.
+	 */
+	static final HAXE_VERSION:String = haxe.macro.Compiler.getDefine('haxe');
 
 	/**
 	 * Opens the project of a mod, Shadow Code fills it with an example if it's new.
+	 * Only one can be open. Shadow Code makes sure of that itself, it could still be open from before the game was restarted.
+	 *
+	 * @return Whether it was started.
 	 */
-	public static function open(mod:Null<String>):Void
+	public static function open(mod:Null<String>):Bool
 	{
 		try
 		{
-			start(mod);
+			return start(mod);
 		}
 		catch (e:Dynamic)
 		{
 			trace('Shadow Code could not be opened: $e');
 			CoolUtil.showPopUp(Std.string(e), 'Shadow Code');
+
+			return false;
 		}
 	}
 
-	static function start(mod:Null<String>):Void
+	static function start(mod:Null<String>):Bool
 	{
 		if (mod == null || mod.length == 0)
 			throw 'Select the mod to edit first, with left and right.';
-
-		// Two of them would overwrite each other's files
-		final process:Null<Process> = running.get(mod);
-		if (process != null && process.exitCode(false) == null)
-			throw '$mod is already open in Shadow Code.';
 
 		final program:String = FileSystem.absolutePath(Sys.getEnv('SHADOW_CODE') ?? PROGRAM);
 		if (!FileSystem.exists(program))
@@ -57,13 +60,56 @@ class ShadowCode
 		if (!FileSystem.exists(stubs))
 			throw 'The file mods are compiled with was not found at:\n$stubs';
 
+		if (!checkHaxe())
+			return false;
+
 		final project:String = FileSystem.absolutePath('projects/$mod');
 		FileSystem.createDirectory(project);
 
-		final newProcess:Process = new Process(program, [project, '--mod', FileSystem.absolutePath(Paths.mods(mod)), '--stubs', stubs]);
-		running.set(mod, newProcess);
-		skipOutput(newProcess.stdout);
-		skipOutput(newProcess.stderr);
+		final process:Process = new Process(program, [project, '--mod', FileSystem.absolutePath(Paths.mods(mod)), '--stubs', stubs]);
+		skipOutput(process.stdout);
+		skipOutput(process.stderr);
+
+		return true;
+	}
+
+	/**
+	 * Offers to download Haxe if it's missing or has another version.
+	 */
+	static function checkHaxe():Bool
+	{
+		final installed:Null<String> = getInstalledHaxe();
+		if (installed == HAXE_VERSION)
+			return true;
+
+		final message:String = installed == null
+			? 'Haxe is needed to build mods, but it is not installed.\n\nInstall Haxe $HAXE_VERSION, then restart the game.'
+			: 'Haxe $installed is installed, but mods have to be built with the version the engine was built with.\n\nInstall Haxe $HAXE_VERSION, then try again.';
+		if (FlxG.stage.window.alert(WARNING, message, 'Shadow Code', ['Download', 'Cancel']) == 0)
+			CoolUtil.browserLoad('https://haxe.org/download/version/$HAXE_VERSION/');
+
+		return false;
+	}
+
+	static function getInstalledHaxe():Null<String>
+	{
+		try
+		{
+			final process:Process = new Process('haxe', ['-version']);
+			// Haxe 3 prints it as an error
+			final output:String = process.stdout.readAll().toString() + process.stderr.readAll().toString();
+			final code:Null<Int> = process.exitCode();
+			process.close();
+
+			// Builds that aren't a release have their commit after it
+			final version:EReg = ~/^[^\s+]+/;
+
+			return code == 0 && version.match(output) ? version.matched(0) : null;
+		}
+		catch (e:Dynamic)
+		{
+			return null;
+		}
 	}
 
 	/**

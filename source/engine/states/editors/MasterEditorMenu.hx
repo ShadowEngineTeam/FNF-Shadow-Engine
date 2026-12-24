@@ -110,9 +110,11 @@ class MasterEditorMenu extends MusicBeatState
 		}
 
 		#if (FEATURE_CPPIA && desktop)
-		// It opens in its own window, so the menu stays as it is
 		if (Funkin.controls.ACCEPT && options[curSelected] == 'Code Editor')
-			backend.scripting.ShadowCode.open(directories[curDirectory]);
+		{
+			if (backend.scripting.ShadowCode.open(directories[curDirectory]))
+				Funkin.switchState(MainMenuState);
+		}
 		else
 		#end
 		if (Funkin.controls.ACCEPT)
