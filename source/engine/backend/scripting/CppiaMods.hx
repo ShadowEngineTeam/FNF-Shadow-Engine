@@ -32,7 +32,7 @@ class CppiaMods
 	/**
 	 * The mods that run their code when they have any, and what their files were like when they were last loaded.
 	 */
-	static var watchedMods:Array<String> = [];
+	public static var watchedMods(default, null):Array<String> = [];
 	static var loadedFiles:String = '';
 
 	/**
@@ -54,6 +54,14 @@ class CppiaMods
 		}
 
 		return null;
+	}
+
+	/**
+	 * The names of the mods that have a class. Several can have the same one, like `Main`.
+	 */
+	public static function getModsWithClass(name:String):Array<String>
+	{
+		return [for (mod in mods) if (mod.classes.exists(name)) mod.name];
 	}
 
 	/**
