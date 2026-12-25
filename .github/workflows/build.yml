@@ -218,10 +218,10 @@ jobs:
         run: |
           case "${{ inputs.name }}" in
             "Linux ARMV7")
-              CC="clang-23 --target=armv7-linux-gnueabihf" CXX="clang++-23 --target=armv7-linux-gnueabihf" HXCPP_USE_LD="lld-23" linux32 haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
+              CC="clang-23 --target=armv7-linux-gnueabihf" CXX="clang++-23 --target=armv7-linux-gnueabihf" HXCPP_USE_LD="lld-23" haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
               ;;
             "Linux i686")
-              CC="clang-23 --target=i686-linux-gnu" CXX="clang++-23 --target=i686-linux-gnu" HXCPP_USE_LD="lld-23" linux32 haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
+              CC="clang-23 --target=i686-linux-gnu" CXX="clang++-23 --target=i686-linux-gnu" HXCPP_USE_LD="lld-23" haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
               ;;
             "Linux x86_64"|"Linux ARM64")
               CC="clang-23" CXX="clang++-23" HXCPP_USE_LD="lld-23" haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
