@@ -9,7 +9,7 @@ Friday Night Funkin': Shadow Engine — a heavily modified Psych Engine 0.7.3 fo
 ## Setup
 
 ```bash
-git submodule update --init          # assets/ is a submodule (ShadowEngineTeam/FNF-SE-Assets)
+git submodule update --init          # assets/ (ShadowEngineTeam/FNF-SE-Assets) and art/ (ShadowEngineTeam/FNF-SE-Art) are submodules
 haxelib git hmm https://github.com/ShadowEngineTeam/hmm --skip-dependencies
 haxelib run hmm install              # installs pinned deps into the local .haxelib/
 ```
@@ -47,6 +47,7 @@ Source roots are `source/engine`, `source/haxe_std_shadows`, and `source/library
 - `source/haxe_std_shadows/` — files that shadow the Haxe standard library (`StringTools`, `haxe.Json`, Tracy glue).
 - `source/library_shadows/compatibility/` — files that shadow individual haxelib classes (e.g. `flixel.input.mouse.FlxMouse`, `hscript.SScript`). **Prefer adding a shadow here over editing a lib inside `.haxelib/`** — `.haxelib/` edits are local-only and CI will not see them; real lib changes must land in the ShadowEngineTeam fork and get the `hmm.json` ref bumped.
 - `assets/` — git submodule; per-format image sets (`images-png`/`images-astc`/`images-bc`), `funkin_resources/` (base-game content behind `FEATURE_FUNKIN_CONTENT`), `mobile/`.
+- `art/` — git submodule; Flash source files and the app icons (`art/icons`).
 - `gpu_texture_generator/` — Python scripts (astcenc/compressonator) that produce the ASTC/BC compressed texture sets from PNGs.
 - **Never search or edit `export/`** — it's build output plus locally installed mods (thousands of JSONs that pollute searches). Search `.haxelib/` only when investigating framework internals.
 

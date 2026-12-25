@@ -2,3 +2,7 @@
 	path = assets
 	url = https://github.com/ShadowEngineTeam/FNF-SE-Assets
 	depth = 1
+[submodule "art"]
+	path = art
+	url = https://github.com/ShadowEngineTeam/FNF-SE-Art
+	depth = 1
