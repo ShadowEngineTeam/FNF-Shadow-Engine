@@ -9,9 +9,11 @@ class MobileControls extends FlxTypedSpriteGroup<MobileInputManager>
 	public var touchPad:TouchPad;
 	public var hitbox:Hitbox;
 
-	public static function createLayout(extra:Bool = true):IMobileControls
+	public static function createLayout(extra:Bool = true, needsExtra:Bool = false):IMobileControls
 	{
-		final actions:ExtraActions = extra ? (MobileData.extraActions.get(ClientPrefs.data.extraButtons) ?? NONE) : NONE;
+		var actions:ExtraActions = extra ? (MobileData.extraActions.get(ClientPrefs.data.extraButtons) ?? NONE) : NONE;
+		if (needsExtra && actions == NONE)
+			actions = SINGLE;
 		final layout:IMobileControls = switch (MobileData.mode)
 		{
 			case 0: new TouchPad('RIGHT_FULL', 'NONE', actions);
