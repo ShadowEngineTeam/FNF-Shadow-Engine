@@ -3480,6 +3480,11 @@ class PlayState extends MusicBeatState
 		if (buttonCode < 0 || eventReleasedLanes[buttonCode] == true)
 			return;
 
+		// A finger that swiped to another lane must not release this one again when it lifts
+		for (id => lane in touchLanes)
+			if (lane == buttonCode)
+				touchLanes.remove(id);
+
 		callOnScripts('onButtonReleasePre', [buttonCode]);
 		keyReleased(buttonCode);
 		callOnScripts('onButtonRelease', [buttonCode]);

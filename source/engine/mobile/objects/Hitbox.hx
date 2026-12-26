@@ -34,6 +34,9 @@ class Hitbox extends MobileInputManager implements IMobileControls
 	var storedButtonsIDs:Map<String, Array<MobileInputID>> = new Map<String, Array<MobileInputID>>();
 
 	#if !mac
+	// How far past the edge of its hint a finger goes before it counts as a swipe rather than drift
+	static inline final SWIPE_MARGIN:Float = 32;
+
 	final touchOwners:Map<Int, TouchButton> = [];
 
 	function captureTouch(id:Int, pointer:FlxPointer, time:Float):Void
@@ -42,22 +45,43 @@ class Hitbox extends MobileInputManager implements IMobileControls
 		if (!exists || !visible || !active)
 			return;
 
-		for (hint in members)
-		{
-			if (hint != null && hint.exists && hint.visible && hint.active && hint.overlapsPointer(pointer))
-			{
-				touchOwners.set(id, hint);
-				return;
-			}
-		}
+		final hint:Null<TouchButton> = getHintAt(pointer);
+		if (hint != null)
+			touchOwners.set(id, hint);
 	}
 
 	override public function update(elapsed:Float):Void
 	{
-		for (id in touchOwners.keys())
-			if (FlxG.touches.getByID(id)?.pressed != true)
+		for (id => owner in touchOwners)
+		{
+			final touch:Null<flixel.input.touch.FlxTouch> = FlxG.touches.getByID(id);
+			if (touch == null || !touch.pressed)
 				touchOwners.remove(id);
+			else if (hasLeft(owner, touch))
+			{
+				final hint:Null<TouchButton> = getHintAt(touch);
+				if (hint != null)
+					touchOwners.set(id, hint);
+			}
+		}
 		super.update(elapsed);
+	}
+
+	function getHintAt(pointer:FlxPointer):Null<TouchButton>
+	{
+		for (hint in members)
+			if (hint != null && hint.exists && hint.visible && hint.active && hint.overlapsPointer(pointer))
+				return hint;
+		return null;
+	}
+
+	static function hasLeft(hint:TouchButton, pointer:FlxPointer):Bool
+	{
+		final position:FlxPoint = pointer.getWorldPosition(hint.camera);
+		final left:Bool = position.x < hint.x - SWIPE_MARGIN || position.x > hint.x + hint.width + SWIPE_MARGIN
+			|| position.y < hint.y - SWIPE_MARGIN || position.y > hint.y + hint.height + SWIPE_MARGIN;
+		position.put();
+		return left;
 	}
 	#end
 
@@ -326,7 +350,7 @@ private class HitboxHint extends TouchButton
 		this.owners = owners;
 	}
 
-	// A finger can drift across a divider while the note is held.
+	// A finger can drift across a divider while the note is held, and swipe to another hint.
 	override function updateButton():Void
 	{
 		for (hint in owners)
