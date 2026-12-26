@@ -213,23 +213,28 @@ jobs:
           echo "$SE_KEYSTORE_FILE" | base64 --decode > keystore/android/key.keystore
           echo "$SE_KEYSTORE_INFO_FILE" | base64 --decode > keystore/android/keystore.json
 
-      - name: Compile
+      - name: Set Up Clang
+        if: ${{ startsWith(inputs.name, 'Linux') }}
         shell: bash
         run: |
           case "${{ inputs.name }}" in
-            "Linux ARMV7")
-              CC="clang-23 --target=armv7-linux-gnueabihf" CXX="clang++-23 --target=armv7-linux-gnueabihf" HXCPP_USE_LD="lld-23" haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
-              ;;
-            "Linux i686")
-              CC="clang-23 --target=i686-linux-gnu" CXX="clang++-23 --target=i686-linux-gnu" HXCPP_USE_LD="lld-23" haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
-              ;;
-            "Linux x86_64"|"Linux ARM64")
-              CC="clang-23" CXX="clang++-23" HXCPP_USE_LD="lld-23" haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
-              ;;
-            *)
-              haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
-              ;;
+            "Linux ARMV7") TARGET=" --target=armv7-linux-gnueabihf" ;;
+            "Linux i686") TARGET=" --target=i686-linux-gnu" ;;
+            *) TARGET="" ;;
           esac
+          {
+            echo "CC=clang-23$TARGET"
+            echo "CXX=clang++-23$TARGET"
+            echo "HXCPP_USE_LD=lld-23"
+          } >> "$GITHUB_ENV"
+
+      - name: Rebuild Lime
+        shell: bash
+        run: haxelib run lime rebuild ${{ inputs.buildArgs }} ${{ inputs.name != 'Emscripten' && (startsWith(inputs.name, 'Windows') && '-D HXCPP_OPTIMIZE_LINK' || '-D HXCPP_LTO_THIN') || '' }}
+
+      - name: Compile
+        shell: bash
+        run: haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
 
       - name: Make IPA
         if: startsWith(inputs.name, 'iOS')
