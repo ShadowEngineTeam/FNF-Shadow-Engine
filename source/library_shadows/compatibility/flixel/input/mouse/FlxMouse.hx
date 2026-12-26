@@ -269,7 +269,7 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	var _cursor(get, set):Bitmap;
 	var _cursorBitmapData:BitmapData;
 	var _wheelUsed:Bool = false;
-	var _visibleWhenFocusLost:Bool = true;
+	var _visibleWhenFocusLost:Null<Bool> = null;
 
 	/**
 	 * Helper variables for recording purposes.
@@ -353,6 +353,7 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 		else if (Graphic is FlxGraphic)
 		{
 			var graph:FlxGraphic = cast Graphic;
+			backend.Paths.excludeAsset(graph.key);
 			cursor = new Bitmap(graph.bitmap);
 		}
 
@@ -672,7 +673,9 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 		#if !FLX_NATIVE_CURSOR
 		set_useSystemCursor(useSystemCursor);
 
-		visible = _visibleWhenFocusLost;
+		if (_visibleWhenFocusLost != null)
+			visible = _visibleWhenFocusLost;
+		_visibleWhenFocusLost = null;
 		#end
 	}
 
@@ -682,7 +685,8 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	function onFocusLost():Void
 	{
 		#if !FLX_NATIVE_CURSOR
-		_visibleWhenFocusLost = visible;
+		if (_visibleWhenFocusLost == null)
+			_visibleWhenFocusLost = visible;
 
 		if (visible)
 		{

@@ -35,7 +35,6 @@ class Paths
 		'assets/shared/images/touchpad/bg.astc',
 		#end
 		#end
-		'assets/images/ui/cursor.png',
 		'assets/images/ui/cursorCross.png',
 		'assets/music/freakyMenu.ogg'
 	];
