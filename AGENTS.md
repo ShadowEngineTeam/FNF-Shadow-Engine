@@ -16,6 +16,8 @@ haxelib run hmm install              # installs pinned deps into the local .haxe
 
 x86 builds should also have [NASM](https://www.nasm.us) in the `PATH`: hxffmpeg compiles FFmpeg with the game, and without NASM videos decode much slower.
 
+The first build for a platform also compiles Lime's native library, and so does the first one after a Lime update that changed its C++ code. On Linux this needs the dev packages listed in `.github/workflows/build.yml`.
+
 CI pins Haxe 4.3.7. Dependencies live in a project-local `.haxelib/` repository, not the global one.
 
 ## Build, run, verify

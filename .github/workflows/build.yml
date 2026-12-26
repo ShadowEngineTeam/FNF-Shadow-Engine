@@ -60,16 +60,16 @@ jobs:
             "Linux i686")
               sudo dpkg --add-architecture i386
               sudo apt update
-              sudo apt install -y clang-23 lld-23 gcc-12-i686-linux-gnu g++-12-i686-linux-gnu libvlc-dev:i386 libvlccore-dev:i386
+              sudo apt install -y clang-23 lld-23 gcc-12-i686-linux-gnu g++-12-i686-linux-gnu libstdc++-12-dev-i386-cross libvlc-dev:i386 libvlccore-dev:i386 libdrm-dev:i386 libgl1-mesa-dev:i386 libglu1-mesa-dev:i386 libpulse-dev:i386 libasound2-dev:i386 libx11-dev:i386 libxext-dev:i386 libxi-dev:i386 libxrandr-dev:i386 libxinerama-dev:i386 libpng-dev:i386 libturbojpeg-dev:i386 libuv1-dev:i386 libvorbis-dev:i386 libdbus-1-dev:i386 libpipewire-0.3-dev:i386 libxcursor-dev:i386 libxss-dev:i386 libudev-dev:i386 libwayland-dev:i386 libxkbcommon-dev:i386 libegl1-mesa-dev:i386 libgles2-mesa-dev:i386
               ;;
             "Linux ARMV7")
               sudo dpkg --add-architecture armhf
               sudo apt update
-              sudo apt install -y clang-23 lld-23 gcc-12-arm-linux-gnueabihf g++-12-arm-linux-gnueabihf libvlc-dev:armhf libvlccore-dev:armhf
+              sudo apt install -y clang-23 lld-23 gcc-12-arm-linux-gnueabihf g++-12-arm-linux-gnueabihf libstdc++-12-dev-armhf-cross libvlc-dev:armhf libvlccore-dev:armhf libdrm-dev:armhf libgl1-mesa-dev:armhf libglu1-mesa-dev:armhf libpulse-dev:armhf libasound2-dev:armhf libx11-dev:armhf libxext-dev:armhf libxi-dev:armhf libxrandr-dev:armhf libxinerama-dev:armhf libpng-dev:armhf libturbojpeg-dev:armhf libuv1-dev:armhf libvorbis-dev:armhf libdbus-1-dev:armhf libpipewire-0.3-dev:armhf libxcursor-dev:armhf libxss-dev:armhf libudev-dev:armhf libwayland-dev:armhf libxkbcommon-dev:armhf libegl1-mesa-dev:armhf libgles2-mesa-dev:armhf
               ;;
             "Linux x86_64"|"Linux ARM64")
               sudo apt update
-              sudo apt install -y clang-23 lld-23 gcc-12 g++-12 libvlc-dev libvlccore-dev
+              sudo apt install -y clang-23 lld-23 gcc-12 g++-12 libvlc-dev libvlccore-dev libdrm-dev libgl1-mesa-dev libglu1-mesa-dev libpulse-dev libasound2-dev libx11-dev libxext-dev libxi-dev libxrandr-dev libxinerama-dev libpng-dev libturbojpeg-dev libuv1-dev libvorbis-dev libdbus-1-dev libpipewire-0.3-dev libxcursor-dev libxss-dev libudev-dev libwayland-dev libxkbcommon-dev libegl1-mesa-dev libgles2-mesa-dev libdecor-0-dev libjack-dev
               ;;
           esac
 
@@ -91,6 +91,14 @@ jobs:
         run: |
           haxelib git hmm https://github.com/ShadowEngineTeam/hmm --skip-dependencies --quiet
           haxelib run hmm install --quiet
+          echo "LIME_SOURCE=$(git -C .haxelib/lime/git rev-parse HEAD:project)" >> "$GITHUB_ENV"
+
+      # Lime's native library is compiled with the game, unless a build of the same source is cached
+      - name: Cache Lime's Native Library
+        uses: actions/cache@main
+        with:
+          path: .haxelib/lime/git/ndll
+          key: lime-${{ inputs.name }}-${{ contains(inputs.buildArgs, '-final') && 'final' || 'normal' }}-${{ env.LIME_SOURCE }}
 
       - name: Setup Emscripten
         if: ${{ inputs.name == 'Emscripten' }}
