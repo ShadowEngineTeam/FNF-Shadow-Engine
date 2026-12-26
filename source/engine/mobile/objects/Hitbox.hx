@@ -1,8 +1,6 @@
 package mobile.objects;
 
 #if FEATURE_MOBILE_CONTROLS
-import backend.input.PreciseInput;
-import flixel.input.FlxPointer;
 import openfl.display.BitmapData;
 import openfl.display.Shape;
 import flixel.graphics.FlxGraphic;
@@ -32,58 +30,6 @@ class Hitbox extends MobileInputManager implements IMobileControls
 	public var onButtonUp:FlxTypedSignal<TouchButton->Void> = new FlxTypedSignal<TouchButton->Void>();
 
 	var storedButtonsIDs:Map<String, Array<MobileInputID>> = new Map<String, Array<MobileInputID>>();
-
-	#if !mac
-	// How far past the edge of its hint a finger goes before it counts as a swipe rather than drift
-	static inline final SWIPE_MARGIN:Float = 32;
-
-	final touchOwners:Map<Int, TouchButton> = [];
-
-	function captureTouch(id:Int, pointer:FlxPointer, time:Float):Void
-	{
-		touchOwners.remove(id);
-		if (!exists || !visible || !active)
-			return;
-
-		final hint:Null<TouchButton> = getHintAt(pointer);
-		if (hint != null)
-			touchOwners.set(id, hint);
-	}
-
-	override public function update(elapsed:Float):Void
-	{
-		for (id => owner in touchOwners)
-		{
-			final touch:Null<flixel.input.touch.FlxTouch> = FlxG.touches.getByID(id);
-			if (touch == null || !touch.pressed)
-				touchOwners.remove(id);
-			else if (hasLeft(owner, touch))
-			{
-				final hint:Null<TouchButton> = getHintAt(touch);
-				if (hint != null)
-					touchOwners.set(id, hint);
-			}
-		}
-		super.update(elapsed);
-	}
-
-	function getHintAt(pointer:FlxPointer):Null<TouchButton>
-	{
-		for (hint in members)
-			if (hint != null && hint.exists && hint.visible && hint.active && hint.overlapsPointer(pointer))
-				return hint;
-		return null;
-	}
-
-	static function hasLeft(hint:TouchButton, pointer:FlxPointer):Bool
-	{
-		final position:FlxPoint = pointer.getWorldPosition(hint.camera);
-		final left:Bool = position.x < hint.x - SWIPE_MARGIN || position.x > hint.x + hint.width + SWIPE_MARGIN
-			|| position.y < hint.y - SWIPE_MARGIN || position.y > hint.y + hint.height + SWIPE_MARGIN;
-		position.put();
-		return left;
-	}
-	#end
 
 	/**
 	 * Create the zone.
@@ -135,9 +81,6 @@ class Hitbox extends MobileInputManager implements IMobileControls
 		updateTrackedButtons();
 
 		instance = this;
-		#if !mac
-		PreciseInput.onTouchDown.add(captureTouch);
-		#end
 	}
 
 	/**
@@ -145,10 +88,6 @@ class Hitbox extends MobileInputManager implements IMobileControls
 	 */
 	override function destroy()
 	{
-		#if !mac
-		PreciseInput.onTouchDown.remove(captureTouch);
-		touchOwners.clear();
-		#end
 		super.destroy();
 		onButtonUp.destroy();
 		onButtonDown.destroy();
@@ -211,11 +150,7 @@ class Hitbox extends MobileInputManager implements IMobileControls
 
 	private function createHint(X:Float, Y:Float, Width:Int, Height:Int, Color:Int = 0xFFFFFF):TouchButton
 	{
-		#if mac
-		final hint:TouchButton = new TouchButton(X, Y);
-		#else
-		final hint:TouchButton = new HitboxHint(X, Y, touchOwners);
-		#end
+		var hint = new TouchButton(X, Y);
 		hint.statusAlphas = [];
 		hint.statusIndicatorType = NONE;
 		hint.loadGraphic(createHintGraphic(Width, Height));
@@ -338,33 +273,4 @@ class Hitbox extends MobileInputManager implements IMobileControls
 		return FlxG.bitmap.add(bitmap);
 	}
 }
-
-#if !mac
-private class HitboxHint extends TouchButton
-{
-	final owners:Map<Int, TouchButton>;
-
-	public function new(x:Float, y:Float, owners:Map<Int, TouchButton>)
-	{
-		super(x, y);
-		this.owners = owners;
-	}
-
-	// A finger can drift across a divider while the note is held, and swipe to another hint.
-	override function updateButton():Void
-	{
-		for (hint in owners)
-		{
-			if (hint == this)
-			{
-				if (!pressed)
-					onDownHandler();
-				return;
-			}
-		}
-		if (pressed)
-			onUpHandler();
-	}
-}
-#end
 #end
