@@ -91,14 +91,6 @@ jobs:
         run: |
           haxelib git hmm https://github.com/ShadowEngineTeam/hmm --skip-dependencies --quiet
           haxelib run hmm install --quiet
-          echo "LIME_SOURCE=$(git -C .haxelib/lime/git rev-parse HEAD:project)" >> "$GITHUB_ENV"
-
-      # Lime's native library is compiled with the game, unless a build of the same source is cached
-      - name: Cache Lime's Native Library
-        uses: actions/cache@main
-        with:
-          path: .haxelib/lime/git/ndll
-          key: lime-${{ inputs.name }}-${{ contains(inputs.buildArgs, '-final') && 'final' || 'normal' }}-${{ env.LIME_SOURCE }}
 
       - name: Setup Emscripten
         if: ${{ inputs.name == 'Emscripten' }}
