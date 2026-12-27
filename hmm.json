@@ -3,19 +3,19 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "4973955b6db50ca4cc4020743d71edaf52cc78f1",
+      "ref": "011c1f639b5c878909f0c4fd701e1a2f0f8cabeb",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
       "name": "openfl",
       "type": "git",
-      "ref": "9507acf856ef6737c248a810ffb4ec6160235ff5",
+      "ref": "bca72c724b58de52c9b99b26f4eef637b13aa24a",
       "url": "https://github.com/ShadowEngineTeam/openfl"
     },
     {
       "name": "flixel",
       "type": "git",
-      "ref": "e6b0ada9d90a24a7cafc4df8904d30e5b0617376",
+      "ref": "9dfa0d8f062a62379cd738d0c9d6b863102760e2",
       "url": "https://github.com/ShadowEngineTeam/flixel"
     },
     {
