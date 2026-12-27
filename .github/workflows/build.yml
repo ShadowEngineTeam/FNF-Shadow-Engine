@@ -213,7 +213,7 @@ jobs:
           echo "$SE_KEYSTORE_FILE" | base64 --decode > keystore/android/key.keystore
           echo "$SE_KEYSTORE_INFO_FILE" | base64 --decode > keystore/android/keystore.json
 
-      - name: Set Up Clang
+      - name: Setup Clang
         if: ${{ startsWith(inputs.name, 'Linux') }}
         shell: bash
         run: |
