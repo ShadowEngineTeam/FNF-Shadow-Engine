@@ -19,7 +19,8 @@ class CrashHandler
 		backend.crash.NativeCrash.install('logs', lime.app.Application.current?.meta.get('name') ?? 'Shadow Engine');
 		#end
 
-		openfl.Lib.current.loaderInfo.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, onUncaughtError);
+		// loaderInfo is null until there is a window
+		@:privateAccess openfl.Lib.current.__loaderInfo.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, onUncaughtError);
 		untyped __global__.__hxcpp_set_critical_error_handler(onError);
 	}
 
