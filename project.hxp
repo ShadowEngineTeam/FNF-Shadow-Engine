@@ -302,13 +302,8 @@ class Project extends HXProject
 			setenv("HXCPP_PDB_FILE", FileSystem.absolutePath(Path.join([app.path, "windows", "obj", '${EXECUTABLE}.pdb'])));
 		}
 
-		if (FEATURE_DCE.isDisabled())
-		{
-			if (isFinal())
-				setHaxedef("HXCPP_DEBUG_LINK_AND_STRIP");
-			else
-				setHaxedef("HXCPP_DEBUG_LINK");
-		}
+		if (FEATURE_DCE.isDisabled() && !isFinal())
+			setHaxedef("HXCPP_DEBUG_LINK");
 
 		if (FEATURE_TRACY.isEnabled())
 		{
