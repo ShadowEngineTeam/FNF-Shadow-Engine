@@ -130,7 +130,7 @@ class ExtraFunctions
 			{
 				var save:FlxSave = new FlxSave();
 				// folder goes unused for flixel 5 users. @BeastlyGhost
-				save.bind(name, CoolUtil.getSavePath() + '/' + folder);
+				save.bind(name, CoolUtil.getSavePath() + '/' + folder, CoolUtil.replaceBrokenSave);
 				FunkinLua.getCurrentMusicState().modchartSaves.set(name, save);
 				return;
 			}

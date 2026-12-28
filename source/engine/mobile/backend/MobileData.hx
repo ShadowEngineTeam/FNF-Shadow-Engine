@@ -23,7 +23,7 @@ class MobileData
 	public static function init()
 	{
 		save = new FlxSave();
-		save.bind('MobileControls', CoolUtil.getSavePath());
+		save.bind('MobileControls', CoolUtil.getSavePath(), CoolUtil.replaceBrokenSave);
 
 		readFilesFromDirectory(Paths.getSharedPath('mobile/DPadModes'), dpadModes);
 		readFilesFromDirectory(Paths.getSharedPath('mobile/ActionModes'), actionModes);

@@ -22,6 +22,8 @@
 - Switched hxcpp's GC to the generational one
 - Linux uses mimalloc, except on 32-bit
 - Added a native crash handler, and escaped exceptions report what was thrown
+- Crashes before the game window opens show a pop-up too, and crash logs name the version, system, GPU, state and mods
+- A damaged save file is put aside and reset instead of crashing the game at every start
 - Added new Tracy profiler calls
 - Base Game synced with Funkin (stages, cutscenes, deaths, dialogue, Erect tempo changes, re-charts and more)
 - Base Game textures re-encoded as BC7 and ASTC, and their pixels can be read, so pixel-perfect overlaps and `CoolUtil.dominantColor()` work on them
@@ -55,6 +57,8 @@
 - Keys, gamepad buttons and touches are handled the moment they happen and judged at their exact time, and the hit window is checked at the time of the press, so low framerates no longer drop early hits or allow very late ones
 - Touch controls are drawn by what was used last, so touch and keys can be mixed on one device
 - A finger can swipe between hitbox lanes
+- Added the `onPausePost`, `onResume` and `onResumePost` script calls, and `onPause` is also called when the game pauses in the background
+- Added `FlxG.mouse.locked`, `movementX`, `movementY` and `onLockLost` for cameras that look around
 - Scripts can show the extra touch button for songs with a mechanic (`needsExtraButton`)
 - Songs are judged and drawn behind the audio device's buffer
 - Songs and music stream while they play instead of being decoded whole, so they start at once and use less memory, and menu, pause and Freeplay preview music load without freezing the game

@@ -198,12 +198,44 @@ class CoolUtil
 		}
 	}
 
+	/**
+	 * Pass it to `FlxSave.bind()`. A save that can't be read would leave the game without save data, so it is
+	 * put aside in `logs` and an empty one takes its place.
+	 */
+	public static function replaceBrokenSave(contents:String, error:haxe.Exception):Null<Any>
+	{
+		final file:String = 'logs/broken-save-${Std.int(Date.now().getTime() / 1000)}-${Std.random(1000)}.txt';
+		var kept:String = 'A copy of it is in $file.';
+
+		try
+		{
+			if (!FileSystem.exists('logs'))
+				FileSystem.createDirectory('logs');
+			File.saveContent(file, contents);
+		}
+		catch (e:haxe.Exception)
+			kept = 'It could not be copied: ${e.message}';
+
+		showPopUp('A save file is damaged and was reset. $kept\n\n${error.message}', 'Save data');
+		return {};
+	}
+
 	public static function showPopUp(message:String, title:String):Void
 	{
 		/*#if android
 		AndroidTools.showAlertDialog(title, message, {name: "OK", func: null}, null);
 		#else*/
-		FlxG.stage.window.alert(message, title);
+		// The pop-up blocks the game, but not the audio thread
+		@:privateAccess FlxG.sound?.onFocusLost();
+
+		// There is no window yet when the game crashes early
+		final app:lime.app.Application = lime.app.Application.current;
+		if (app.window != null)
+			app.window.alert(message, title);
+		else
+			app.alert(message, title);
+
+		@:privateAccess FlxG.sound?.onFocus();
 		//#end
 	}
 
