@@ -72,6 +72,9 @@ jobs:
               sudo apt install -y clang-23 lld-23 llvm-23 gcc-12 g++-12 libvlc-dev libvlccore-dev libdrm-dev libgl1-mesa-dev libglu1-mesa-dev libpulse-dev libasound2-dev libx11-dev libxext-dev libxi-dev libxrandr-dev libxinerama-dev libpng-dev libturbojpeg-dev libuv1-dev libvorbis-dev libdbus-1-dev libpipewire-0.3-dev libxcursor-dev libxss-dev libudev-dev libwayland-dev libxkbcommon-dev libegl1-mesa-dev libgles2-mesa-dev libdecor-0-dev libjack-dev
               ;;
           esac
+          for tool in clang clang++ ld.lld llvm-ar llvm-ranlib llvm-strip; do
+            sudo ln -sf "/usr/bin/$tool-23" "/usr/local/bin/$tool"
+          done
 
       - name: Install NASM
         if: ${{ contains(inputs.buildArgs, 'HXCPP_M32') || contains(inputs.buildArgs, 'HXCPP_M64') }}
@@ -212,14 +215,6 @@ jobs:
         run: |
           echo "$SE_KEYSTORE_FILE" | base64 --decode > keystore/android/key.keystore
           echo "$SE_KEYSTORE_INFO_FILE" | base64 --decode > keystore/android/keystore.json
-
-      - name: Setup Clang
-        if: ${{ startsWith(inputs.name, 'Linux') }}
-        shell: bash
-        run: |
-          for tool in clang clang++ ld.lld llvm-ar llvm-ranlib llvm-strip; do
-            sudo ln -sf "/usr/bin/$tool-23" "/usr/local/bin/$tool"
-          done
 
       - name: Rebuild Lime
         shell: bash
