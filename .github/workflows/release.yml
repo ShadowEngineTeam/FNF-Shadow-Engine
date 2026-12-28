@@ -117,7 +117,7 @@ jobs:
     with:
       name: macOS x86_64
       os: xcode-27
-      buildArgs: "mac -64 -D HXCPP_M64"
+      buildArgs: "mac -final -64 -D HXCPP_M64 -D officialBuild"
       rebuildArgs: "-D HXCPP_LTO_THIN"
       assetType: BC
       artifactName: macOSBuild-x86_64
@@ -129,7 +129,7 @@ jobs:
     with:
       name: macOS ARM64
       os: xcode-27
-      buildArgs: "mac -arm64 -D HXCPP_ARM64"
+      buildArgs: "mac -final -arm64 -D HXCPP_ARM64 -D officialBuild"
       rebuildArgs: "-D HXCPP_LTO_THIN"
       assetType: BC
       artifactName: macOSBuild-arm64
