@@ -3,25 +3,28 @@
 ## 0.11.0 - Unreleased
 
 - Switched rendering to bgfx and removed the old OpenGL renderer
-- Added a Renderer option (Vulkan/Metal first, then OpenGL; also `SDL_LIME_BGFX_RENDERER`), and a renderer that can't start falls back to another, Vulkan before OpenGL on Windows
+- Added a Renderer option (Vulkan/Metal first, then OpenGL; also `SDL_LIME_BGFX_RENDERER`), and a renderer that can't start falls back to another, Vulkan before OpenGL on Windows; the web offers WebGPU or WebGL
 - Added a Low Latency (NVIDIA Reflex) option, and desktop windows are high DPI
-- Render Scale (Native, Quality, Balanced, Performance) replaces Downscale Game on mobile
+- Render Scale (Native, Quality, Balanced, Performance) replaces Downscale Game on mobile and is available on every platform
 - Shaders are compiled ahead of time: in the preloader, in the mods menu when mods change and while a song loads, with a pop-up for any that fail
 - Shader blends now come from OpenFL and flixel, ColorSwap and PsychCamera follow them
+- Shader mods can use HLSL (`.hlsl`) as well as GLSL, with more file name endings
 - Added a web build: assets download on demand, mods, Lua and videos work, touch devices get the touch controls, and mods, `modsList.txt` and saves are kept between visits (threaded unless built with `HXCPP_NO_WASM_PTHREADS`)
 - Added `env.txt` on Android and iOS to set environment variables before the game starts
 - Added a fourth FPS counter mode with bgfx's stats, and a Debug Display option to pick the mode on iOS and the web
+- Added a Screenshot key on desktop and the web (F10 by default)
+- Repeated debug messages are counted instead of stacked
+- New app icons
 - System Info works on every platform, shows the GPU name and no longer shows VRAM
 - Added an Unlocked Framerate option (desktop and Android)
 - The game keeps running in the background when Auto Pause is off (the web build included), at 30 FPS while unfocused
-- Updated hxluau to Luau 0.748 and libffi 3.8.2
+- Updated hxluau to Luau 0.751 and libffi 3.8.2
 - Switched hxcpp's GC to the generational one
 - Linux uses mimalloc, except on 32-bit
 - Added a native crash handler, and escaped exceptions report what was thrown
 - Added new Tracy profiler calls
 - Base Game synced with Funkin (stages, cutscenes, deaths, dialogue, Erect tempo changes, re-charts and more)
 - Base Game textures re-encoded as BC7 and ASTC, and their pixels can be read, so pixel-perfect overlaps and `CoolUtil.dominantColor()` work on them
-- The title screen plays attract trailers after idling
 - Added Scroll Velocity events
 - Added `.srt` subtitles for song lyrics and cutscenes, with karaoke syllables (`{\k}` tags), their own font and font colors, `game.subtitles` for scripts and a Subtitles option. Missed notes turn the karaoke red until the next hit
 - Added a Naughtyness option
@@ -30,6 +33,10 @@
 - Reworked the game over: it uses the playing character when it has death animations, and characters can set its camera offset and zoom with `gameover`
 - Added fakeout deaths and the `onGameOverStart`, `onGameOverMusicStart` and `onGameOverConfirm` script calls
 - GF and Nene react to combos and drops
+- Updated receptor art with glow animations, aligned notes to it and centered middlescroll
+- The timer sits at the top in both scroll directions
+- The title screen uses Funkin's "Press Enter to Begin" and "Tap to Begin" text
+- Text cutscenes can be skipped with Escape, Back on Android or the touch P button
 - Reworked the rating and combo pop-ups
 - Added song mixes: a Freeplay mix picker with every mix's instrumental, a Mix dropdown in the chart editor, and the mix shown in Discord. Instrumentals and vocals are looked up by mix and Erect suffix, falling back to the plain ones
 - Charts can carry instrumental and vocal offsets
@@ -39,7 +46,7 @@
 - Health icons can be made of other icons (`images/icons/<name>.json`)
 - OG note skins and splashes work in HSV mode
 - Pixel splashes in the Note Splash Editor, and pixel note splashes centered on their strums
-- Videos can be MKV
+- Videos play with hxffmpeg instead of hxvlc and hxemvideo, and can be MKV
 - Sounds can be opus, flac and wav too
 - Chart editor waveforms read F32 audio
 - Scripts' `FileSystem` and `File` are the engine's `backend.io` ones
@@ -47,6 +54,8 @@
 - Loading runs on a thread pool, parses atlas, stage, character and event JSON ahead of PlayState, and preloads stage characters and the images their scripts load
 - Keys, gamepad buttons and touches are handled the moment they happen and judged at their exact time, and the hit window is checked at the time of the press, so low framerates no longer drop early hits or allow very late ones
 - Touch controls are drawn by what was used last, so touch and keys can be mixed on one device
+- A finger can swipe between hitbox lanes
+- Scripts can show the extra touch button for songs with a mechanic (`needsExtraButton`)
 - Songs are judged and drawn behind the audio device's buffer
 - Songs and music stream while they play instead of being decoded whole, so they start at once and use less memory, and menu, pause and Freeplay preview music load without freezing the game
 - Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
