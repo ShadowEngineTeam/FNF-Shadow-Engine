@@ -39,36 +39,42 @@ jobs:
           - name: Linux i686
             os: ubuntu-22.04
             buildArgs: "linux -final -32 -D HXCPP_M32 -D officialBuild"
+            rebuildArgs: "-D HXCPP_LTO_THIN"
             assetType: BC
             artifactName: linuxBuild-i686
             artifactPath: export/release/linux/bin/*
           - name: Linux x86_64
             os: ubuntu-22.04
             buildArgs: "linux -final -64 -D HXCPP_M64 -D officialBuild"
+            rebuildArgs: "-D HXCPP_LTO_THIN"
             assetType: BC
             artifactName: linuxBuild-x86_64
             artifactPath: export/release/linux/bin/*
           - name: Linux ARMV7
             os: ubuntu-22.04-arm
             buildArgs: "linux -final -armv7 -D HXCPP_ARMV7 -D officialBuild"
+            rebuildArgs: "-D HXCPP_LTO_THIN"
             assetType: ASTC
             artifactName: linuxBuild-armv7
             artifactPath: export/release/linux/bin/*
           - name: Linux ARM64
             os: ubuntu-22.04-arm
             buildArgs: "linux -final -arm64 -D HXCPP_ARM64 -D officialBuild"
+            rebuildArgs: "-D HXCPP_LTO_THIN"
             assetType: ASTC
             artifactName: linuxBuild-arm64
             artifactPath: export/release/linux/bin/*
           - name: Android
             os: xcode-27
             buildArgs: "android -final -D officialBuild"
+            rebuildArgs: "-D HXCPP_LTO_THIN"
             assetType: ASTC
             artifactName: androidBuild
             artifactPath: "export/release/android/bin/app/build/outputs/apk/release/*.apk"
           - name: iOS
             os: xcode-27
             buildArgs: "ios -final -nosign -D officialBuild"
+            rebuildArgs: "-D HXCPP_LTO_THIN"
             assetType: ASTC
             artifactName: iOSBuild
             artifactPath: "export/release/ios/build/Release-iphoneos/*.ipa"
@@ -112,6 +118,7 @@ jobs:
       name: macOS x86_64
       os: xcode-27
       buildArgs: "mac -64 -D HXCPP_M64"
+      rebuildArgs: "-D HXCPP_LTO_THIN"
       assetType: BC
       artifactName: macOSBuild-x86_64
       artifactPath: export/release/macos/bin/*
@@ -123,6 +130,7 @@ jobs:
       name: macOS ARM64
       os: xcode-27
       buildArgs: "mac -arm64 -D HXCPP_ARM64"
+      rebuildArgs: "-D HXCPP_LTO_THIN"
       assetType: BC
       artifactName: macOSBuild-arm64
       artifactPath: export/release/macos/bin/*

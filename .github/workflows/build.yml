@@ -13,7 +13,7 @@ on:
         required: true
         type: string
       rebuildArgs:
-        required: false
+        required: true
         type: string
       assetType:
         required: true
@@ -221,7 +221,7 @@ jobs:
 
       - name: Rebuild Lime
         shell: bash
-        run: haxelib run lime rebuild ${{ inputs.buildArgs }} -release ${{ inputs.rebuildArgs || '-D HXCPP_LTO_THIN' }}
+        run: haxelib run lime rebuild ${{ inputs.buildArgs }} -release ${{ inputs.rebuildArgs }}
 
       - name: Compile
         shell: bash
