@@ -151,8 +151,8 @@ class FunkinPreloader extends FlxBasePreloader
 
 		if (progressBarPieces != null)
 		{
-			final pieceWidth:Float = (this._width - BAR_PADDING * 2) / PIECES_COUNT;
 			final pieceGap:Int = 8;
+			final pieceWidth:Float = (this._width - BAR_PADDING * 2 + pieceGap) / PIECES_COUNT;
 
 			for (i => piece in progressBarPieces)
 			{
@@ -160,7 +160,7 @@ class FunkinPreloader extends FlxBasePreloader
 				piece.graphics.beginFill(0xFFA4FF11);
 				piece.graphics.drawRoundRect(0, 0, pieceWidth - pieceGap, BAR_HEIGHT, 4, 4);
 				piece.graphics.endFill();
-				piece.x = i * pieceWidth;
+				piece.x = BAR_PADDING + i * pieceWidth;
 				piece.y = progressLines.y + 8;
 			}
 		}
@@ -262,7 +262,7 @@ class FunkinPreloader extends FlxBasePreloader
 		fnfText.height = 30;
 		rTextGroup.addChild(fnfText);
 
-		enhancedText = makeText(-100, 40, 'ENHANCED', 0xFFA4FF11);
+		enhancedText = makeText(138, 40, 'ENHANCED', 0xFFA4FF11);
 		enhancedText.height = 100;
 		rTextGroup.addChild(enhancedText);
 
@@ -418,8 +418,14 @@ class FunkinPreloader extends FlxBasePreloader
 	function updateGraphics(percent:Float, elapsed:Float):Void
 	{
 		#if emscripten
-		if (currentState == STATE_COMPLETE)
+		if (currentState == STATE_COMPLETE && completeTime > 0.0 && elapsed - completeTime > FADE_TIME)
 			currentState = STATE_TOUCH_HERE_TO_PLAY;
+
+		// One bar for both steps
+		if (currentState == STATE_NOT_STARTED || currentState == STATE_DOWNLOADING_ASSETS)
+			percent *= 0.5;
+		else if (currentState == STATE_COMPILING_SHADERS)
+			percent = 0.5 + compilingShadersPercent * 0.5;
 		#else
 		if (completeTime > 0.0)
 		{
@@ -440,12 +446,13 @@ class FunkinPreloader extends FlxBasePreloader
 		#end
 
 		var ellipsisCount:Int = Std.int(elapsed / ELLIPSIS_TIME) % 3 + 1;
-		var ellipsis:String = [for (i in 0...ellipsisCount) '.'].join('');
+		// The page has its own dots
+		var ellipsis:String = #if emscripten '' #else [for (i in 0...ellipsisCount) '.'].join('') #end;
 		var percentage:Int = Math.floor(percent * 100);
 
 		var statusText:String;
 		if (currentState == STATE_NOT_STARTED)
-			statusText = 'Loading \n0/$TOTAL_STEPS ' + ellipsis;
+			statusText = #if emscripten 'Downloading assets \n1/$TOTAL_STEPS ' #else 'Loading \n0/$TOTAL_STEPS ' + ellipsis #end;
 		else if (currentState == STATE_DOWNLOADING_ASSETS)
 			statusText = 'Downloading assets \n1/$TOTAL_STEPS ' + ellipsis;
 		else if (currentState == STATE_COMPILING_SHADERS)
@@ -461,6 +468,9 @@ class FunkinPreloader extends FlxBasePreloader
 			pageText = statusText;
 			pagePercentage = percentage;
 			lime.utils.Preloader.setLoadingScreen(statusText ?? '', percent);
+			// It fades out with its text still there
+			if (currentState == STATE_COMPLETE)
+				lime.utils.Preloader.hideLoadingScreen();
 		}
 		#else
 		updateProgressLeftText(statusText);
