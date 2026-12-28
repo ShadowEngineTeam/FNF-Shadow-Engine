@@ -13,18 +13,21 @@ jobs:
           - name: Windows i686
             os: windows-2025
             buildArgs: "windows -32 -D HXCPP_M32"
+            rebuildArgs: "-nocffi -D HXCPP_OPTIMIZE_LINK"
             assetType: BC
             artifactName: windowsBuild-i686
             artifactPath: export\release\windows\bin\*
           - name: Windows x86_64
             os: windows-2025
             buildArgs: "windows -64 -D HXCPP_M64"
+            rebuildArgs: "-nocffi -D HXCPP_OPTIMIZE_LINK"
             assetType: BC
             artifactName: windowsBuild-x86_64
             artifactPath: export\release\windows\bin\*
           - name: Windows ARM64
             os: windows-2025
             buildArgs: "windows -arm64 -D HXCPP_ARM64"
+            rebuildArgs: "-D HXCPP_OPTIMIZE_LINK"
             assetType: ASTC
             artifactName: windowsBuild-arm64
             artifactPath: export\release\windows\bin\*
@@ -77,6 +80,7 @@ jobs:
       name: ${{ matrix.name }}
       os: ${{ matrix.os }}
       buildArgs: ${{ matrix.buildArgs }}
+      rebuildArgs: ${{ matrix.rebuildArgs }}
       assetType: ${{ matrix.assetType }}
       artifactName: ${{ matrix.artifactName }}
       artifactPath: ${{ matrix.artifactPath }}
@@ -88,6 +92,7 @@ jobs:
       name: Emscripten
       os: xcode-27
       buildArgs: "webassembly"
+      rebuildArgs: "-nocffi"
       assetType: PNG
       artifactName: EmscriptenBuild
       artifactPath: export/release/webassembly/bin
