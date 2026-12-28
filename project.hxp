@@ -257,6 +257,10 @@ class Project extends HXProject
 		if (isWeb())
 			setDefine("lime-web-persist", "/home/web_user");
 
+		// The page's loading screen stays up while FunkinPreloader loads the rest
+		if (isWeb())
+			setDefine("lime-web-loading");
+
 		if (FEATURE_FUNKIN_CONTENT.isEnabled())
 			FEATURE_HSCRIPT.integrate(true);
 
@@ -391,7 +395,6 @@ class Project extends HXProject
 		// see https://haxe.org/manual/cr-static-analyzer.html
 		setHaxedef("analyzer-optimize");
 
-		// Browsers only play sound after a touch or click
 		if (isWeb())
 			setHaxedef("TOUCH_HERE_TO_PLAY");
 
@@ -410,6 +413,11 @@ class Project extends HXProject
 
 		addAssetPath("assets/embed", null, true);
 		addAssetPath("assets/fonts", null, true);
+
+		// For templates/webassembly/template/loading.css, which is shown before the game is there
+		if (isWeb())
+			for (font in ["DS-DIGI.TTF", "Quantico-Regular.ttf", "Inconsolata-Bold.ttf", "Inconsolata-Black.ttf"])
+				assets.push(new Asset('assets/fonts/$font', 'loading/$font', TEMPLATE));
 
 		final textureFormats:Array<String> = ["ASTC", "BC"];
 		final imageFolders:Array<String> = [];

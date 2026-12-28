@@ -27,6 +27,20 @@ class TouchHereToPlayImage extends BitmapData
 }
 #end
 
+/**
+ * On the web the page draws the loading screen, from before the game is downloaded, and this only updates it.
+ * Its look is in `templates/webassembly/template/loading.css`.
+ */
+#if emscripten
+@:cppFileCode('
+#include <emscripten.h>
+
+EM_JS(void, se_set_loading, (const char *text, double progress), {
+	if (Module["limeSetLoading"])
+		Module["limeSetLoading"](UTF8ToString(text), progress);
+});
+')
+#end
 class FunkinPreloader extends FlxBasePreloader
 {
 	static final BASE_WIDTH:Float = 1280;
@@ -63,6 +77,10 @@ class FunkinPreloader extends FlxBasePreloader
 	var touchHereToPlay:Bitmap;
 	var touchHereSprite:Sprite;
 	#end
+	#if emscripten
+	var pageText:Null<String> = '';
+	var pagePercentage:Int = -1;
+	#end
 	var progressBarPieces:Array<Sprite>;
 	var progressLeftText:TextField;
 	var progressRightText:TextField;
@@ -91,10 +109,12 @@ class FunkinPreloader extends FlxBasePreloader
 		super.create();
 
 		setupStage();
+		#if !emscripten
 		setupProgressBar();
 		setupTextFields();
 		setupRTextGroup();
 		setupVFD();
+		#end
 		#if TOUCH_HERE_TO_PLAY
 		setupTouchHereToPlay();
 		#end
@@ -351,7 +371,6 @@ class FunkinPreloader extends FlxBasePreloader
 			{
 				touchHereSprite.buttonMode = true;
 				touchHereToPlay.alpha = 1.0;
-				removeChild(vfdBitmap);
 				touchHereSprite.addEventListener(MouseEvent.MOUSE_DOWN, mouseDownTouchHereToPlay);
 				touchHereSprite.addEventListener(GamepadButtonEvent.BUTTON_DOWN, mouseDownTouchHereToPlay);
 			}
@@ -407,16 +426,16 @@ class FunkinPreloader extends FlxBasePreloader
 
 	function updateGraphics(percent:Float, elapsed:Float):Void
 	{
+		#if emscripten
+		if (currentState == STATE_COMPLETE)
+			currentState = STATE_TOUCH_HERE_TO_PLAY;
+		#else
 		if (completeTime > 0.0)
 		{
 			var elapsedFinished:Float = renderDisplayFadeOut(elapsed);
 			if (elapsedFinished > FADE_TIME)
 			{
-				#if TOUCH_HERE_TO_PLAY
-				currentState = STATE_TOUCH_HERE_TO_PLAY;
-				#else
 				immediatelyStartGame();
-				#end
 			}
 		}
 		else
@@ -427,6 +446,7 @@ class FunkinPreloader extends FlxBasePreloader
 				piece.alpha = i <= piecesToRender ? 0.9 : 0.1;
 			}
 		}
+		#end
 
 		var ellipsisCount:Int = Std.int(elapsed / ELLIPSIS_TIME) % 3 + 1;
 		var ellipsis:String = [for (i in 0...ellipsisCount) '.'].join('');
@@ -441,15 +461,21 @@ class FunkinPreloader extends FlxBasePreloader
 			statusText = 'Compiling shaders \n2/$TOTAL_STEPS ' + ellipsis;
 		else if (currentState == STATE_COMPLETE)
 			statusText = 'Finishing up \n$TOTAL_STEPS/$TOTAL_STEPS ' + ellipsis;
-		#if TOUCH_HERE_TO_PLAY
-		else if (currentState == STATE_TOUCH_HERE_TO_PLAY)
-			statusText = null;
-		#end
 		else
 			statusText = null;
 
+		#if emscripten
+		if (statusText != pageText || percentage != pagePercentage)
+		{
+			pageText = statusText;
+			pagePercentage = percentage;
+			final text:String = statusText ?? '';
+			untyped __cpp__('se_set_loading({0}.utf8_str(), {1})', text, percent);
+		}
+		#else
 		updateProgressLeftText(statusText);
 		progressRightText.text = '$percentage%';
+		#end
 
 		#if TOUCH_HERE_TO_PLAY
 		if (currentState == STATE_TOUCH_HERE_TO_PLAY && touchHereToPlay != null)
