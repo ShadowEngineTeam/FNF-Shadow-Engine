@@ -6,7 +6,6 @@ import openfl.utils.Promise;
 import lime.app.Future;
 import openfl.events.GamepadButtonEvent;
 import openfl.events.MouseEvent;
-import openfl.events.TouchEvent;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.Lib;
@@ -353,7 +352,7 @@ class FunkinPreloader extends FlxBasePreloader
 				touchHereSprite.buttonMode = true;
 				touchHereToPlay.alpha = 1.0;
 				removeChild(vfdBitmap);
-				touchHereSprite.addEventListener(#if mobile TouchEvent.TOUCH_TAP #else MouseEvent.MOUSE_DOWN #end, mouseDownTouchHereToPlay);
+				touchHereSprite.addEventListener(MouseEvent.MOUSE_DOWN, mouseDownTouchHereToPlay);
 				touchHereSprite.addEventListener(GamepadButtonEvent.BUTTON_DOWN, mouseDownTouchHereToPlay);
 			}
 			return 1.0;
@@ -392,7 +391,7 @@ class FunkinPreloader extends FlxBasePreloader
 
 		haxe.Timer.delay(function():Void
 		{
-			touchHereSprite.removeEventListener(#if mobile TouchEvent.TOUCH_TAP #else MouseEvent.MOUSE_DOWN #end, mouseDownTouchHereToPlay);
+			touchHereSprite.removeEventListener(MouseEvent.MOUSE_DOWN, mouseDownTouchHereToPlay);
 			touchHereSprite.removeEventListener(GamepadButtonEvent.BUTTON_DOWN, mouseDownTouchHereToPlay);
 			immediatelyStartGame();
 		}, 1000);

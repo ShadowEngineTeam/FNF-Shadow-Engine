@@ -37,6 +37,7 @@
 - GF and Nene react to combos and drops
 - Updated receptor art with glow animations, aligned notes to it and centered middlescroll
 - The timer sits at the top in both scroll directions
+- Android and iOS start without the "Touch Here to Play" screen, only the web keeps it
 - The title screen uses Funkin's "Press Enter to Begin" and "Tap to Begin" text
 - Text cutscenes can be skipped with Escape, Back on Android or the touch P button
 - Reworked the rating and combo pop-ups
