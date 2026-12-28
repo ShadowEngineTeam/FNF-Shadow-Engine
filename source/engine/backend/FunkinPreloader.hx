@@ -446,13 +446,12 @@ class FunkinPreloader extends FlxBasePreloader
 		#end
 
 		var ellipsisCount:Int = Std.int(elapsed / ELLIPSIS_TIME) % 3 + 1;
-		// The page has its own dots
-		var ellipsis:String = #if emscripten '' #else [for (i in 0...ellipsisCount) '.'].join('') #end;
+		var ellipsis:String = [for (i in 0...ellipsisCount) '.'].join('');
 		var percentage:Int = Math.floor(percent * 100);
 
 		var statusText:String;
 		if (currentState == STATE_NOT_STARTED)
-			statusText = #if emscripten 'Downloading assets \n1/$TOTAL_STEPS ' #else 'Loading \n0/$TOTAL_STEPS ' + ellipsis #end;
+			statusText = #if emscripten 'Downloading assets ' #else 'Loading \n0/$TOTAL_STEPS ' + ellipsis #end;
 		else if (currentState == STATE_DOWNLOADING_ASSETS)
 			statusText = 'Downloading assets \n1/$TOTAL_STEPS ' + ellipsis;
 		else if (currentState == STATE_COMPILING_SHADERS)
@@ -463,6 +462,8 @@ class FunkinPreloader extends FlxBasePreloader
 			statusText = null;
 
 		#if emscripten
+		// The page has its own dots, and says "Downloading assets" before this does, without a step number
+		statusText = statusText?.split('\n')[0];
 		if (statusText != pageText || percentage != pagePercentage)
 		{
 			pageText = statusText;
