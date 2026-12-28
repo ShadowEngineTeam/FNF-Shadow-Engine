@@ -19,6 +19,7 @@ import flixel.math.FlxPoint;
 import flixel.system.FlxAssets;
 import flixel.system.replay.MouseRecord;
 import flixel.util.FlxDestroyUtil;
+import flixel.util.FlxSignal;
 #if FLX_NATIVE_CURSOR
 import openfl.Vector;
 import openfl.geom.Matrix;
@@ -77,6 +78,33 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	 * Tells flixel to use the default system mouse cursor instead of custom Flixel mouse cursors.
 	 */
 	public var useSystemCursor(default, set):Bool = false;
+
+	/**
+	 * Whether the game holds the mouse: the cursor is hidden and stays in place, and only
+	 * `movementX` and `movementY` tell how the mouse moves. For cameras that look around.
+	 *
+	 * After setting it to `true` it is `true` once the mouse is really held. A browser only gives
+	 * it after a click or a key press; set it to `true` again to ask again.
+	 */
+	public var locked(get, set):Bool;
+
+	/**
+	 * Dispatched when the mouse gets away from the game while `locked`: the window lost its focus,
+	 * or on the web Escape was pressed, a key the game does not get then. A good time to pause.
+	 */
+	public var onLockLost(default, null):FlxSignal = new FlxSignal();
+
+	/**
+	 * How far the mouse moved since the last frame in the X direction, in pixels of the window.
+	 * Unlike `deltaX`, it goes on past the edges of the window while `locked`.
+	 */
+	public var movementX(default, null):Float = 0;
+
+	/**
+	 * How far the mouse moved since the last frame in the Y direction, in pixels of the window.
+	 * Unlike `deltaY`, it goes on past the edges of the window while `locked`.
+	 */
+	public var movementY(default, null):Float = 0;
 
 	/**
 	 * Check to see if mouse has just been moved upwards.
@@ -269,6 +297,8 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	var _cursor(get, set):Bitmap;
 	var _cursorBitmapData:BitmapData;
 	var _wheelUsed:Bool = false;
+	var _movedX:Float = 0;
+	var _movedY:Float = 0;
 	var _visibleWhenFocusLost:Null<Bool> = null;
 
 	/**
@@ -506,6 +536,8 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 			#end
 
 			_stage.removeEventListener(MouseEvent.MOUSE_WHEEL, onMouseWheel);
+			_stage.window?.onMouseMoveRelative.remove(onMouseMoveRelative);
+			_stage.window?.onMouseLockLost.remove(onLockLost.dispatch);
 		}
 
 		cursorContainer = null;
@@ -576,6 +608,8 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 		#end
 
 		_stage.addEventListener(MouseEvent.MOUSE_WHEEL, onMouseWheel);
+		_stage.window.onMouseMoveRelative.add(onMouseMoveRelative);
+		_stage.window.onMouseLockLost.add(onLockLost.dispatch);
 
 		FlxG.signals.postGameStart.add(onGameStart);
 		Mouse.hide();
@@ -594,6 +628,10 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 		_prevViewX = viewX;
 		_prevViewY = viewY;
 
+		movementX = _movedX;
+		movementY = _movedY;
+		_movedX = _movedY = 0;
+
 		#if FLX_UNIT_TEST // Travis segfaults when game.mouseX / Y is accessed
 		setRawPositionUnsafe(0, 0);
 		#else
@@ -604,6 +642,8 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 		{
 			cursorContainer.x = FlxG.game.mouseX;
 			cursorContainer.y = FlxG.game.mouseY;
+			if (!useSystemCursor)
+				cursorContainer.visible = !locked;
 		}
 		#end
 
@@ -717,6 +757,15 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 		}
 	}
 
+	function onMouseMoveRelative(x:Float, y:Float):Void
+	{
+		if (enabled)
+		{
+			_movedX += x;
+			_movedY += y;
+		}
+	}
+
 	#if FLX_MOUSE_ADVANCED
 	/**
 	 * We're detecting the mouse leave event to prevent a bug where `pressed` remains true
@@ -728,6 +777,14 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 		_middleButton.onUp();
 	}
 	#end
+
+	@:noCompletion
+	inline function get_locked():Bool
+		return _stage.window.mouseLock;
+
+	@:noCompletion
+	inline function set_locked(value:Bool):Bool
+		return _stage.window.mouseLock = value;
 
 	@:noCompletion
 	function get_justMoved():Bool
