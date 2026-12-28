@@ -31,16 +31,6 @@ class TouchHereToPlayImage extends BitmapData
  * On the web the page draws the loading screen, from before the game is downloaded, and this only updates it.
  * Its look is in `templates/webassembly/template/loading.css`.
  */
-#if emscripten
-@:cppFileCode('
-#include <emscripten.h>
-
-EM_JS(void, se_set_loading, (const char *text, double progress), {
-	if (Module["limeSetLoading"])
-		Module["limeSetLoading"](UTF8ToString(text), progress);
-});
-')
-#end
 class FunkinPreloader extends FlxBasePreloader
 {
 	static final BASE_WIDTH:Float = 1280;
@@ -101,6 +91,7 @@ class FunkinPreloader extends FlxBasePreloader
 	public function new()
 	{
 		super(0.0);
+		lime.utils.Preloader.usesLoadingScreen = true;
 		// trace('Initializing custom preloader...');
 	}
 
@@ -469,8 +460,7 @@ class FunkinPreloader extends FlxBasePreloader
 		{
 			pageText = statusText;
 			pagePercentage = percentage;
-			final text:String = statusText ?? '';
-			untyped __cpp__('se_set_loading({0}.utf8_str(), {1})', text, percent);
+			lime.utils.Preloader.setLoadingScreen(statusText ?? '', percent);
 		}
 		#else
 		updateProgressLeftText(statusText);

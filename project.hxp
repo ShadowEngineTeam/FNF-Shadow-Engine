@@ -257,10 +257,6 @@ class Project extends HXProject
 		if (isWeb())
 			setDefine("lime-web-persist", "/home/web_user");
 
-		// The page's loading screen stays up while FunkinPreloader loads the rest
-		if (isWeb())
-			setDefine("lime-web-loading");
-
 		if (FEATURE_FUNKIN_CONTENT.isEnabled())
 			FEATURE_HSCRIPT.integrate(true);
 
