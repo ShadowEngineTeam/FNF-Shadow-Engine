@@ -1768,7 +1768,8 @@ class PlayState extends MusicBeatState
 	{
 		stagesFunc((stage:BaseStage) -> stage.closeSubState());
 
-		if (paused && !closedFromPause)
+		final resumed:Bool = paused && !closedFromPause;
+		if (resumed)
 		{
 			if (FlxG.sound.music != null && !startingSong)
 				resyncVocals();
@@ -1776,7 +1777,8 @@ class PlayState extends MusicBeatState
 			FlxTimer.globalManager.forEach((tmr:FlxTimer) -> if (!tmr.finished) tmr.active = true);
 			FlxTween.globalManager.forEach((twn:FlxTween) -> if (!twn.finished) twn.active = true);
 
-			paused = closedFromPause =  false;
+			paused = closedFromPause = false;
+			callOnScripts('onResume');
 
 			#if FEATURE_MOBILE_CONTROLS
 			syncGameplayTouchControls();
@@ -1789,6 +1791,9 @@ class PlayState extends MusicBeatState
 			#end
 		}
 		super.closeSubState();
+
+		if (resumed)
+			callOnScripts('onResumePost');
 	}
 
 	override public function onFocus():Void
@@ -1880,11 +1885,7 @@ class PlayState extends MusicBeatState
 
 		if (!skipDialoguePressed && (Funkin.controls.PAUSE #if android || FlxG.android.justReleased.BACK #end
 			#if FEATURE_MOBILE_CONTROLS || (touchPad.visible && touchPad.buttonP.justPressed) #end) && startedCountdown && canPause)
-		{
-			var ret:Dynamic = callOnScripts('onPause', null, true);
-			if (ret != ScriptResult.Stop)
-				openPauseMenu();
-		}
+			openPauseMenu();
 
 		if (!endingSong && !inCutscene && allowDebugKeys)
 		{
@@ -2225,6 +2226,9 @@ class PlayState extends MusicBeatState
 
 	function openPauseMenu()
 	{
+		if (callOnScripts('onPause', null, true) == ScriptResult.Stop)
+			return;
+
 		FlxG.camera.followLerp = 0;
 		persistentUpdate = false;
 		persistentDraw = true;
@@ -2245,6 +2249,8 @@ class PlayState extends MusicBeatState
 		if (autoUpdateRPC)
 			DiscordClient.changePresence(detailsPausedText, discordSongText(), iconP2.getCharacter());
 		#end
+
+		callOnScripts('onPausePost');
 	}
 
 	public function pauseForBackground():Void
