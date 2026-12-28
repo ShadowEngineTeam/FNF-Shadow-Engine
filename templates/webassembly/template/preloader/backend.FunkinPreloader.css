@@ -1,25 +1,25 @@
 /* The preloader on the web. Lime shows it while the game downloads, then FunkinPreloader updates it */
-@font-face { font-family: "DS-Digital"; src: url("./loading/DS-DIGI.TTF"); }
-@font-face { font-family: "Quantico"; src: url("./loading/Quantico-Regular.ttf"); }
-@font-face { font-family: "Inconsolata Bold"; src: url("./loading/Inconsolata-Bold.ttf"); }
-@font-face { font-family: "Inconsolata Black"; src: url("./loading/Inconsolata-Black.ttf"); }
+@font-face { font-family: "DS-Digital"; src: url("../loading/DS-DIGI.TTF"); }
+@font-face { font-family: "Quantico"; src: url("../loading/Quantico-Regular.ttf"); }
+@font-face { font-family: "Inconsolata Bold"; src: url("../loading/Inconsolata-Bold.ttf"); }
+@font-face { font-family: "Inconsolata Black"; src: url("../loading/Inconsolata-Black.ttf"); }
 
 /* One colon in :before and :after, two are Lime's template syntax */
 #status, #status * { box-sizing: border-box; }
-#status { position: fixed; inset: 0; z-index: 1; display: block; background: #000; color: #a4ff11; pointer-events: none; transition: opacity 0.8s; }
-#status[hidden] { display: block; opacity: 0; }
+#status { position: fixed; inset: 0; z-index: 1; display: block; background: #000; color: #a4ff11; pointer-events: none; }
+#status[hidden] { display: block; opacity: 0; visibility: hidden; transition: opacity 0.8s, visibility 0.8s; }
 
 #statusLabel { position: absolute; left: 20px; bottom: calc(33% + 14px); text-align: left; white-space: pre-line; font: bold min(32px, 5vw)/1.15 "DS-Digital", monospace; }
 #statusLabel:before { content: ""; position: fixed; left: -2px; right: -2px; top: 67%; height: 30px; border: 2px solid #a4ff11; }
 #statusLabel:after { content: ""; position: fixed; inset: 0; z-index: 1; background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.35) 2px 4px); }
 
 /* 16 pieces with a gap of 8px */
-#statusBar { position: absolute; left: 20px; right: 20px; top: calc(67% + 9px); height: 12px; overflow: hidden; background: rgba(164, 255, 17, 0.1); -webkit-mask: linear-gradient(90deg, #000 calc(100% - 8px), transparent 0) 0 0 / 6.25% 100%; mask: linear-gradient(90deg, #000 calc(100% - 8px), transparent 0) 0 0 / 6.25% 100%; }
-#statusFill { width: 0; height: 100%; background: #a4ff11; opacity: 0.9; }
+#statusBar { position: absolute; left: 20px; right: 20px; width: auto; border-radius: 0; top: calc(67% + 9px); height: 12px; overflow: hidden; background: rgba(164, 255, 17, 0.1); -webkit-mask: linear-gradient(90deg, #000 calc(100% - 8px), transparent 0) 0 0 / 6.25% 100%; mask: linear-gradient(90deg, #000 calc(100% - 8px), transparent 0) 0 0 / 6.25% 100%; }
+#statusFill { width: 0; height: 100%; border-radius: 0; background: #a4ff11; opacity: 0.9; }
 #statusBar.indeterminate #statusFill { width: 25%; animation: statusSlide 1.4s steps(20) infinite; }
 @keyframes statusSlide { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
 
-#statusPercent { position: absolute; right: 20px; bottom: 20px; font: bold 16px "DS-Digital", monospace; }
+#statusPercent { display: block; position: absolute; right: 20px; bottom: 20px; font: bold 16px "DS-Digital", monospace; }
 
 #status:before { content: "NATURAL STEREO"; position: absolute; left: 64%; bottom: calc(33% + 40px); white-space: nowrap; font: min(36px, 4vw)/1 "Inconsolata Bold", monospace; }
 #status:after { content: "ENHANCED"; position: absolute; left: calc(64% + 138px); bottom: calc(33% + 16px); font: 16px/20px "Inconsolata Black", monospace; }

@@ -410,7 +410,7 @@ class Project extends HXProject
 		addAssetPath("assets/embed", null, true);
 		addAssetPath("assets/fonts", null, true);
 
-		// For templates/webassembly/template/loading.css, which is shown before the game is there
+		// For templates/webassembly/template/preloader/backend.FunkinPreloader.css, which is shown before the game is there
 		if (isWeb())
 			for (font in ["DS-DIGI.TTF", "Quantico-Regular.ttf", "Inconsolata-Bold.ttf", "Inconsolata-Black.ttf"])
 				assets.push(new Asset('assets/fonts/$font', 'loading/$font', TEMPLATE));

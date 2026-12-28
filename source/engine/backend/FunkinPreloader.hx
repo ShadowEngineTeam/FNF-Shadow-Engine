@@ -29,7 +29,7 @@ class TouchHereToPlayImage extends BitmapData
 
 /**
  * On the web the page draws the loading screen, from before the game is downloaded, and this only updates it.
- * Its look is in `templates/webassembly/template/loading.css`.
+ * Its look is in `templates/webassembly/template/preloader/backend.FunkinPreloader.css`.
  */
 class FunkinPreloader extends FlxBasePreloader
 {
