@@ -227,12 +227,7 @@ jobs:
             "Linux x86_64") haxelib run lime rebuild linux -64 -release -D HXCPP_M64 -D HXCPP_LTO_THIN ;;
             "Linux ARMV7") haxelib run lime rebuild linux -armv7 -release -D HXCPP_ARMV7 -D HXCPP_LTO_THIN ;;
             "Linux ARM64") haxelib run lime rebuild linux -arm64 -release -D HXCPP_ARM64 -D HXCPP_LTO_THIN ;;
-            "Android")
-              [[ "${{ inputs.buildArgs }}" == *ONLY_ARM64* ]] || haxelib run lime rebuild android -release -ONLY_ARMV7 -D HXCPP_LTO_THIN
-              haxelib run lime rebuild android -release -ONLY_ARM64 -D HXCPP_LTO_THIN
-              ;;
-            "iOS") haxelib run lime rebuild ios -arm64 -release -D HXCPP_ARM64 -D HXCPP_LTO_THIN ;;
-            "iOS (Simulator)") haxelib run lime rebuild ios -arm64 -simulator -release -D HXCPP_ARM64 -D HXCPP_LTO_THIN ;;
+            "Android"|"iOS"|"iOS (Simulator)") haxelib run lime rebuild ${{ inputs.buildArgs }} -release -D HXCPP_LTO_THIN ;;
             "macOS x86_64") haxelib run lime rebuild mac -64 -release -D HXCPP_M64 -D HXCPP_LTO_THIN ;;
             "macOS ARM64") haxelib run lime rebuild mac -arm64 -release -D HXCPP_ARM64 -D HXCPP_LTO_THIN ;;
             "Emscripten") haxelib run lime rebuild webassembly -release -nocffi ;;
