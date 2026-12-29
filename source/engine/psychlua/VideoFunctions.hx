@@ -7,6 +7,10 @@ import objects.VideoSprite;
 
 class VideoFunctions
 {
+	#if FEATURE_VIDEOS
+	static final looped:haxe.ds.WeakMap<FlxVideoSprite, Bool> = new haxe.ds.WeakMap();
+	#end
+
 	public static function implement(funk:FunkinLua)
 	{
 		#if FEATURE_VIDEOS
@@ -38,6 +42,12 @@ class VideoFunctions
 			});
 			videoSprite.bitmap.onEndReached.add(function()
 			{
+				if (looped.exists(videoSprite))
+				{
+					videoSprite.bitmap.time = 0;
+					videoSprite.play();
+					return;
+				}
 				funk.call('onVideoFinished', [tag]);
 				removeLuaVideo(tag, state);
 			});
@@ -109,7 +119,54 @@ class VideoFunctions
 			var video = getLuaVideo(tag);
 			return (video != null) ? video.bitmap.rate : 1.0;
 		});
+
+		funk.set("setLuaVideoTime", function(tag:String, time:Float):Void
+		{
+			final video = getLuaVideo(tag);
+			if (video != null) video.bitmap.time = haxe.Int64.fromFloat(time * 1000);
+		});
+
+		funk.set("setLuaVideoLooped", function(tag:String, loop:Bool):Void
+		{
+			final video = getLuaVideo(tag);
+			if (video == null) return;
+			if (loop) looped.set(video, true);
+			else looped.remove(video);
+		});
+
+		funk.set("getLuaVideoAudioTracks", function(tag:String):Array<String>
+		{
+			final video = getLuaVideo(tag);
+			return video != null ? [for (i in 0...video.bitmap.audioTrackCount) video.bitmap.getAudioTrackName(i) ?? ''] : [];
+		});
+
+		funk.set("setLuaVideoAudioTrack", function(tag:String, track:Int):Void
+		{
+			final video = getLuaVideo(tag);
+			if (video != null) video.bitmap.audioTrack = track - 1;
+		});
+
+		funk.set("getLuaVideoSubtitleTracks", function(tag:String):Array<String>
+		{
+			final video = getLuaVideo(tag);
+			return video != null ? [for (i in 0...video.bitmap.spuTrackCount) video.bitmap.getSubtitleTrackName(i) ?? ''] : [];
+		});
+
+		funk.set("setLuaVideoSubtitleTrack", function(tag:String, track:Int):Void
+		{
+			final video = getLuaVideo(tag);
+			if (video != null) video.bitmap.spuTrack = track - 1;
+		});
+
+		funk.set("getLuaVideoSubtitle", function(tag:String):String return getLuaVideo(tag)?.bitmap.subtitle ?? '');
 		#else
+		funk.set("setLuaVideoTime", function(tag:String, time:Float) {});
+		funk.set("setLuaVideoLooped", function(tag:String, loop:Bool) {});
+		funk.set("getLuaVideoAudioTracks", function(tag:String):Array<String> return []);
+		funk.set("setLuaVideoAudioTrack", function(tag:String, track:Int) {});
+		funk.set("getLuaVideoSubtitleTracks", function(tag:String):Array<String> return []);
+		funk.set("setLuaVideoSubtitleTrack", function(tag:String, track:Int) {});
+		funk.set("getLuaVideoSubtitle", function(tag:String):String return '');
 		funk.set("playLuaVideoSprite", function(tag:String, path:String, ?x:Float = 0, ?y:Float = 0, ?front:Bool = false)
 		{
 			FunkinLua.luaTrace('playLuaVideoSprite: Video support is not enabled!', false, false, FlxColor.RED);

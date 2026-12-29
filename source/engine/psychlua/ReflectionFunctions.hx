@@ -41,7 +41,6 @@ class ReflectionFunctions
 				return null;
 			}
 
-			variable = OldNames.settingPath(myClass, variable);
 			var split:Array<String> = variable.split('.');
 			if (split.length > 1)
 			{
@@ -64,7 +63,6 @@ class ReflectionFunctions
 				return null;
 			}
 
-			variable = OldNames.settingPath(myClass, variable);
 			var split:Array<String> = variable.split('.');
 			if (split.length > 1)
 			{

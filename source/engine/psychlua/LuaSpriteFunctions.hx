@@ -185,7 +185,14 @@ class LuaSpriteFunctions
 		funk.set("removeLuaSprite", function(tag:String, destroy:Bool = true)
 		{
 			if (!game.modchartSprites.exists(tag))
+			{
+				final object:Dynamic = game.variables.get(tag);
+				if (destroy)
+					LuaUtils.resetSpriteTag(tag);
+				else if (object is FlxSprite)
+					LuaUtils.getTargetInstance().remove(object, true);
 				return;
+			}
 
 			var pee:ModchartSprite = cast(game.modchartSprites.get(tag), ModchartSprite);
 			LuaUtils.getTargetInstance().remove(pee, true);

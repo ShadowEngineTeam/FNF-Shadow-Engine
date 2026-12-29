@@ -6,8 +6,6 @@ class OldNames
 	// Classes had no package before 0.7
 	static final PACKAGES:Array<String> = ['backend', 'states', 'objects', 'substates', 'cutscenes', 'psychlua', 'shaders', 'options', 'states.editors'];
 
-	static final SETTINGS:Array<String> = Type.getInstanceFields(backend.ClientPrefs.SaveVariables);
-
 	/** The class with this name, or the one that has it as its last part if there is none. */
 	public static function findClass(name:String):Class<Dynamic>
 	{
@@ -23,21 +21,6 @@ class OldNames
 				return moved;
 		}
 		return shortName == 'Boyfriend' ? objects.Character : null;
-	}
-
-	/** Settings were static variables of ClientPrefs before 0.7, and are in its `data` now. */
-	public static function settingPath(myClass:Class<Dynamic>, variable:String):String
-	{
-		if (myClass != ClientPrefs)
-			return variable;
-
-		final name:String = switch (variable)
-		{
-			case 'globalAntialiasing': 'antialiasing';
-			case 'cursing' | 'violence': 'naughtyness';
-			default: variable;
-		}
-		return SETTINGS.contains(name) ? 'data.$name' : variable;
 	}
 }
 

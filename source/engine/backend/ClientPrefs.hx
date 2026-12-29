@@ -6,6 +6,7 @@ import flixel.input.gamepad.FlxGamepadInputID;
 import states.TitleState;
 
 // Add a variable here and it will get automatically saved
+@:build(macros.SettingsMacro.collect())
 @:structInit class SaveVariables
 {
 	// Mobile and Mobile Controls Releated
@@ -115,6 +116,7 @@ import states.TitleState;
 	public var showNoteTiming:Bool = false;
 }
 
+@:build(macros.SettingsMacro.build())
 class ClientPrefs
 {
 	public static var data:SaveVariables = {};

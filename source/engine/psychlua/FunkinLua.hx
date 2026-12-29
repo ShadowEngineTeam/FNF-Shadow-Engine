@@ -71,22 +71,8 @@ class FunkinLua
 	];*/
 	#end
 
-	// What LuaJIT had and scripts use. Running programs and opening files stays out, and says so the way Lua does.
-	static final LUAJIT_LIBRARIES:String = "
-		local function signed(n) return n >= 2147483648 and n - 4294967296 or n end
-		bit = {}
-		for name, run in pairs(bit32) do bit[name] = function(...) return signed(run(...)) end end
-		bit.tobit = function(n) return signed(bit32.band(n)) end
-		debug.getinfo = function(level)
-			local source, line, name = debug.info(type(level) == 'number' and level + 1 or level, 'sln')
-			return {source = '@'..source, short_src = source, currentline = line, name = name}
-		end
-		collectgarbage = function(option) return option == 'count' and gcinfo() or 0 end
-		os.execute = function() return nil end
-		os.exit = os.execute
-		os.getenv = os.execute
-		io = {open = function(path) return nil, path..': scripts can not open files, use getTextFromFile and saveFile' end}
-	";
+	/** What the script opened with `io.open` to write to. */
+	public var openFiles:Array<sys.io.FileOutput> = [];
 
 	public function new(scriptName:String)
 	{
@@ -94,7 +80,8 @@ class FunkinLua
 		var times:Float = Date.now().getTime();
 		lua = LuaL.newstate();
 		LuaL.openlibs(lua);
-		LuaL.dostring(lua, LUAJIT_LIBRARIES);
+		SystemFunctions.implementLibraries(this);
+		LuaL.dostring(lua, SystemFunctions.LIBRARIES);
 		Cffi.register(lua); 
 
 		// trace('Luau version: ' + Lua.VERSION);
@@ -1111,6 +1098,8 @@ class FunkinLua
 		#if FEATURE_HSCRIPT HScript.implement(this); #end
 		ScriptedState.implement(this);
 		CustomSubstate.implement(this);
+		AddonFunctions.implement(this);
+		SystemFunctions.implement(this);
 		ReflectionFunctions.implement(this);
 		TextFunctions.implement(this);
 		ExtraFunctions.implement(this);
@@ -1299,6 +1288,7 @@ class FunkinLua
 		{
 			return;
 		}
+		SystemFunctions.closeFiles(openFiles);
 		LuaFunction.closing(lua);
 		Lua.close(lua);
 		lua = null;

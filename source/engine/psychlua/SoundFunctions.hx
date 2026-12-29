@@ -205,7 +205,7 @@ class SoundFunctions
 	 * The sound tagged `tag`, or the music for an empty tag, `music` or `inst`, and the song's vocals for `vocals` and
 	 * `opponentVocals`.
 	 */
-	static function getSound(game:Dynamic, tag:String):Null<FlxSound>
+	public static function getSound(game:Dynamic, tag:String):Null<FlxSound>
 	{
 		if (tag == null || tag.length == 0)
 			return FlxG.sound.music;

@@ -502,6 +502,13 @@ class LuaUtils
 		#if FEATURE_LUA
 		if (!FunkinLua.getCurrentMusicState().modchartSprites.exists(tag))
 		{
+			final object:Dynamic = FunkinLua.getCurrentMusicState().variables.get(tag);
+			if (object is FlxSprite)
+			{
+				getTargetInstance().remove(object, true);
+				object.destroy();
+				FunkinLua.getCurrentMusicState().variables.remove(tag);
+			}
 			return;
 		}
 

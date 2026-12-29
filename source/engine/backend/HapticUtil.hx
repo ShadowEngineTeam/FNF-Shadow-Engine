@@ -55,6 +55,19 @@ class HapticUtil
 		#end
 	}
 
+	/** Several vibrations after each other. An amplitude of 0 is a pause. */
+	public static function vibratePattern(durations:Array<Float>, amplitudes:Array<Float>, ?sharpnesses:Array<Float>, type:VibrationType = GAMEPLAY):Void
+	{
+		if (!isEnabled(type) || durations.length == 0)
+			return;
+
+		sharpnesses ??= [for (_ in durations) DEFAULT_VIBRATION_SHARPNESS];
+		rumbleGamepads(durations[0], amplitudes[0], sharpnesses[0]);
+		#if FEATURE_HAPTICS
+		Haptic.vibratePattern(durations, amplitudes, sharpnesses);
+		#end
+	}
+
 	static function rumbleGamepads(duration:Float, amplitude:Float, sharpness:Float):Void
 	{
 		if (Controls.instance == null || !Controls.instance.controllerMode || amplitude <= 0)
