@@ -10,6 +10,10 @@
 #status[hidden] { display: block; opacity: 0; visibility: hidden; transition: opacity 2.5s cubic-bezier(0.785, 0.135, 0.15, 0.86), visibility 2.5s; }
 
 #statusLabel { position: absolute; left: calc(23px + env(safe-area-inset-left)); top: calc(67% - 94px); text-align: left; white-space: pre; font: min(32px, 3.9vw)/32px "DS-Digital", monospace; letter-spacing: 0.3px; }
+/* The steps before the game runs, which numbers the rest itself */
+#status[data-step="1"] #statusText:after { content: "\a 1/5 - "; }
+#status[data-step="2"] #statusText:after { content: "\a 2/5 "; }
+#status[data-step="3"] #statusText:after { content: "\a 3/5 "; }
 #statusPercent { display: block; position: absolute; right: calc(22px + env(safe-area-inset-right)); bottom: 33px; font: 16px/16px "DS-Digital", monospace; }
 
 /* The two lines, and the 16 pieces between them. A piece lights up whole */

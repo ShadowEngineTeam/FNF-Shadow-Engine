@@ -39,7 +39,9 @@ class FunkinPreloader extends FlxBasePreloader
 	static final BAR_HEIGHT:Int = 12;
 	static final PIECES_COUNT:Int = 16;
 	static final FADE_TIME:Float = 2.5;
-	static final TOTAL_STEPS:Int = 3;
+	// The page downloads and compiles the WASM before this starts
+	static final STEPS_BEFORE:Int = #if emscripten 2 #else 0 #end;
+	static final TOTAL_STEPS:Int = STEPS_BEFORE + 3;
 	static final ELLIPSIS_TIME:Float = 0.5;
 
 	static final STATE_NOT_STARTED:String = "NotStarted";
@@ -446,24 +448,23 @@ class FunkinPreloader extends FlxBasePreloader
 		#end
 
 		var ellipsisCount:Int = Std.int(elapsed / ELLIPSIS_TIME) % 3 + 1;
-		var ellipsis:String = [for (i in 0...ellipsisCount) '.'].join('');
+		// The page has its own dots
+		var ellipsis:String = #if emscripten '' #else [for (i in 0...ellipsisCount) '.'].join('') #end;
 		var percentage:Int = Math.floor(percent * 100);
 
 		var statusText:String;
 		if (currentState == STATE_NOT_STARTED)
-			statusText = #if emscripten 'Downloading assets ' #else 'Loading \n0/$TOTAL_STEPS ' + ellipsis #end;
+			statusText = #if emscripten 'Downloading assets \n${STEPS_BEFORE + 1}/$TOTAL_STEPS ' #else 'Loading \n0/$TOTAL_STEPS ' #end + ellipsis;
 		else if (currentState == STATE_DOWNLOADING_ASSETS)
-			statusText = 'Downloading assets \n1/$TOTAL_STEPS ' + ellipsis;
+			statusText = 'Downloading assets \n${STEPS_BEFORE + 1}/$TOTAL_STEPS ' + ellipsis;
 		else if (currentState == STATE_COMPILING_SHADERS)
-			statusText = 'Compiling shaders \n2/$TOTAL_STEPS ' + ellipsis;
+			statusText = 'Compiling shaders \n${STEPS_BEFORE + 2}/$TOTAL_STEPS ' + ellipsis;
 		else if (currentState == STATE_COMPLETE)
 			statusText = 'Finishing up \n$TOTAL_STEPS/$TOTAL_STEPS ' + ellipsis;
 		else
 			statusText = null;
 
 		#if emscripten
-		// The page has its own dots, and says "Downloading assets" before this does, without a step number
-		statusText = statusText?.split('\n')[0];
 		if (statusText != pageText || percentage != pagePercentage)
 		{
 			pageText = statusText;
