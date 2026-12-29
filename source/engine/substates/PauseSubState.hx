@@ -7,6 +7,7 @@ import flixel.addons.transition.FlxTransitionableState;
 import states.FreeplayState;
 import options.OptionsState;
 import effects.RetroCameraFade;
+import openfl.media.Sound;
 
 class PauseSubState extends MusicBeatSubstate
 {
@@ -63,7 +64,7 @@ class PauseSubState extends MusicBeatSubstate
 
 		difficultyChoices.push('BACK');
 
-		pauseMusic = createPauseMusic();
+		pauseMusic = createPauseMusic(() -> exists);
 		FlxG.sound.list.add(pauseMusic);
 
 		var bg:FlxSprite = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
@@ -202,7 +203,30 @@ class PauseSubState extends MusicBeatSubstate
 		}));
 	}
 
-	public static function createPauseMusic():FlxSound
+	/**
+	 * Plays the pause song picked in the options as the menu music, once it is downloaded on the web.
+	 * @param wanted Asked when it is, whether it should still play.
+	 */
+	public static function playSelectedMusic(volume:Float = 1, ?wanted:Void->Bool, ?callback:FlxSound->Void):Void
+	{
+		final selected:String = ClientPrefs.data.pauseMusic;
+		final state:FlxState = FlxG.state;
+		Paths.loadStreamedSoundAsync('music', Paths.formatToSongPath(selected), (music:Null<Sound>) ->
+		{
+			if (music == null || ClientPrefs.data.pauseMusic != selected || (wanted != null && !wanted())
+				|| (FlxG.state != state && !(FlxG.state is OptionsState)))
+				return;
+
+			FlxG.sound.playMusic(music, volume);
+			if (callback != null)
+				callback(FlxG.sound.music);
+		});
+	}
+
+	/**
+	 * @param wanted Asked when the song is downloaded, whether its menu is still open.
+	 */
+	public static function createPauseMusic(wanted:Void->Bool):FlxSound
 	{
 		final sound:FlxSound = new FlxSound();
 		try
@@ -210,9 +234,15 @@ class PauseSubState extends MusicBeatSubstate
 			final pauseSong:Null<String> = getPauseSong();
 			if (pauseSong != null)
 			{
-				sound.loadAudio(Paths.music(pauseSong), false, true);
 				sound.volume = 0;
-				sound.play(false, FlxG.random.int(0, Std.int(sound.length / 2)));
+				Paths.loadStreamedSoundAsync('music', pauseSong, (music:Null<Sound>) ->
+				{
+					if (music == null || !wanted())
+						return;
+
+					sound.loadAudio(music, false, true);
+					sound.play(false, FlxG.random.int(0, Std.int(sound.length / 2)));
+				});
 			}
 		}
 		catch (e:Dynamic)
@@ -245,10 +275,18 @@ class PauseSubState extends MusicBeatSubstate
 	 */
 	public static function preloadMusic():Void
 	{
-		#if !lime_miniaudio
+		#if (ON_DEMAND_ASSETS || !lime_miniaudio)
 		final pauseSong:Null<String> = getPauseSong();
-		if (pauseSong != null)
-			Paths.loadSoundAsync('music', pauseSong, _ -> {});
+		if (pauseSong == null)
+			return;
+
+		#if lime_miniaudio
+		final found:Null<{key:String, file:String, mod:Bool}> = Paths.findSoundFile('music', pauseSong);
+		if (found != null && !found.mod)
+			backend.WebAssets.download(found.file, () -> {});
+		#else
+		Paths.loadSoundAsync('music', pauseSong, _ -> {});
+		#end
 		#end
 	}
 
@@ -424,9 +462,13 @@ class PauseSubState extends MusicBeatSubstate
 					Funkin.switchState(OptionsState);
 					if (ClientPrefs.data.pauseMusic != 'None')
 					{
-						FlxG.sound.playMusic(Paths.music(Paths.formatToSongPath(ClientPrefs.data.pauseMusic)), pauseMusic.volume);
-						FlxTween.tween(FlxG.sound.music, {volume: 1}, 0.8);
-						FlxG.sound.music.time = pauseMusic.time;
+						final volume:Float = pauseMusic.volume;
+						final time:Float = pauseMusic.time;
+						playSelectedMusic(volume, (music:FlxSound) ->
+						{
+							FlxTween.tween(music, {volume: 1}, 0.8);
+							music.time = time;
+						});
 					}
 					OptionsState.onPlayState = true;
 					close();

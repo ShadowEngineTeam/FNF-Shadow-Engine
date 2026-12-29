@@ -14,6 +14,7 @@
 - Shader mods can use HLSL (`.hlsl`) as well as GLSL, with more file name endings
 - Added a web build: assets download on demand, mods, Lua and videos work, touch devices get the touch controls, and mods, `modsList.txt` and saves are kept between visits (threaded unless built with `HXCPP_NO_WASM_PTHREADS`)
 - The web build has ASTC, BC and PNG images, and downloads only the best ones the device supports
+- The web build downloads the pause and offset songs when they are needed instead of at startup
 - Added `env.txt` on Android and iOS to set environment variables before the game starts
 - Added a fourth FPS counter mode with bgfx's stats, and a Debug Display option to pick the mode on iOS and the web
 - Added a Screenshot key on desktop and the web (F10 by default)

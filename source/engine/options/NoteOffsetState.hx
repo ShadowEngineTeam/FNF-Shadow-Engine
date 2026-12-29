@@ -440,7 +440,7 @@ class NoteOffsetState extends MusicBeatState
 			if (OptionsState.onPlayState)
 			{
 				if (ClientPrefs.data.pauseMusic != 'None')
-					FlxG.sound.playMusic(Paths.music(Paths.formatToSongPath(ClientPrefs.data.pauseMusic)));
+					substates.PauseSubState.playSelectedMusic();
 				else
 					FlxG.sound.music.volume = 0;
 			}
