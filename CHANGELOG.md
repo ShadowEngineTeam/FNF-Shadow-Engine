@@ -3,6 +3,7 @@
 ## 0.11.0 - Unreleased
 
 - Switched rendering to bgfx and removed the old OpenGL renderer
+- Text, shapes and gradients are drawn on the GPU with NanoVG instead of on the CPU with Cairo
 - Added a Renderer option (Vulkan/Metal first, then OpenGL; also `SDL_LIME_BGFX_RENDERER`), and a renderer that can't start falls back to another, Vulkan before OpenGL on Windows; the web offers WebGPU or WebGL
 - Added a Low Latency (NVIDIA Reflex) option, and desktop windows are high DPI
 - Render Scale (Native, Quality, Balanced, Performance) replaces Downscale Game on mobile and is available on every platform
@@ -39,6 +40,7 @@
 - The timer sits at the top in both scroll directions
 - Android and iOS start without the "Touch Here to Play" screen, only the web keeps it
 - The web build has one loading screen from the download to the game, and needs far less memory to start, which closed the tab on phones
+- The web build no longer leaves fullscreen when the game starts
 - The title screen uses Funkin's "Press Enter to Begin" and "Tap to Begin" text
 - Text cutscenes can be skipped with Escape, Back on Android or the touch P button
 - Reworked the rating and combo pop-ups
