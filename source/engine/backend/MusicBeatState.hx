@@ -283,9 +283,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 		#if (FEATURE_LUA || FEATURE_HSCRIPT)
 		currentClassName = Std.string(Type.getClassName(Type.getClass(this))).replace('states.', '').replace('.', '/');
 		#end
-		callOnScripts('onNew');
 		super();
-		callOnScripts('onNewPost');
 	}
 
 	override function create()

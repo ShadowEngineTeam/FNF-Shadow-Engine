@@ -213,10 +213,18 @@ class ExtraFunctions
 			}
 			return false;
 		});
-		funk.set("deleteFile", function(path:String, ?ignoreModFolders:Bool = false)
+		funk.set("deleteFile", function(path:String, ?ignoreModFolders:Bool = false, ?absolute:Bool = false)
 		{
 			try
 			{
+				if (absolute)
+				{
+					if (!FileSystem.exists(path))
+						return false;
+					FileSystem.deleteFile(path);
+					return true;
+				}
+
 				#if FEATURE_MODS
 				if (!ignoreModFolders)
 				{

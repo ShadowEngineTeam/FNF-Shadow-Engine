@@ -34,6 +34,7 @@ class LuaUtils
 
 	public static function getLuaTween(options:Dynamic)
 	{
+		options ??= {};
 		return {
 			type: getTweenTypeByString(options.type),
 			startDelay: options.startDelay,
@@ -258,7 +259,20 @@ class LuaUtils
 				case "noteSplashA":
 					note.noteSplashData.a = value;
 					return value;
+				case "noteSplashSat":
+					return note.noteSplashSaturation = value;
+				case "noteSplashBrt":
+					return note.noteSplashBrightness = value;
 			}
+		}
+
+		// Only skins with colors of their own can change them this way
+		if (variable.startsWith('colorSwap.') && (leArray is Note || leArray is objects.StrumNote) && leArray.colorSwap == null)
+		{
+			if (!leArray.ownColors)
+				return value;
+			leArray.colorSwap = new shaders.ColorSwap();
+			leArray.shader = leArray.colorSwap.shader;
 		}
 
 		var split:Array<String> = variable.split('.');
@@ -299,6 +313,10 @@ class LuaUtils
 					return note.noteSplashData.b;
 				case "noteSplashA":
 					return note.noteSplashData.a;
+				case "noteSplashSat":
+					return note.noteSplashSaturation;
+				case "noteSplashBrt":
+					return note.noteSplashBrightness;
 			}
 		}
 
@@ -361,6 +379,35 @@ class LuaUtils
 		return false;
 	}
 
+	/** Moves an object to where another one is, which makes room for it, as if it was removed and inserted there. */
+	public static function setOrder(members:Array<flixel.FlxBasic>, object:flixel.FlxBasic, position:Int):Void
+	{
+		final old:Int = object.zIndex;
+		if (members.contains(object) && Lambda.exists(members, member -> member != null && member != object && member.zIndex == position))
+			for (member in members)
+			{
+				if (member == null || member == object)
+					continue;
+				@:privateAccess
+				if (member.zIndex >= position && member.zIndex < old)
+					member._zIndex++;
+				else if (member.zIndex > old && member.zIndex <= position)
+					member._zIndex--;
+			}
+		object.zIndex = position;
+	}
+
+	/** The group a part of the HUD is in. They were all right in the state before 0.7, where scripts put them in order. */
+	public static function getHudGroup(object:flixel.FlxBasic):flixel.FlxBasic
+	{
+		final game:PlayState = PlayState.instance;
+		if (game == null || getTargetInstance() != game)
+			return null;
+		if (object is FlxSprite && game.uiGroup.members.contains(cast object))
+			return game.uiGroup;
+		return game.noteGroup.members.contains(object) ? game.noteGroup : null;
+	}
+
 	public static inline function getTargetInstance()
 	{
 		return FunkinLua.getCurrentMusicState() is PlayState ? PlayState.instance.isDead ? GameOverSubstate.instance : PlayState.instance : FunkinLua.getCurrentMusicState().stateInstance;
@@ -387,25 +434,20 @@ class LuaUtils
 		return group;
 	}
 
+	/** "0,1,2" or a table. */
+	public static function parseIndices(indices:Any):Array<Int>
+	{
+		if (indices is String)
+			return [for (index in (indices : String).trim().split(',')) Std.parseInt(index)];
+		return indices ?? [0];
+	}
+
 	public static function addAnimByIndices(obj:String, name:String, prefix:String, indices:Any = null, framerate:Int = 24, loop:Bool = false)
 	{
 		var obj:Dynamic = LuaUtils.getObjectDirectly(obj, false);
 		if (obj != null && obj.animation != null)
 		{
-			if (indices == null)
-				indices = [0];
-			else if (Std.isOfType(indices, String))
-			{
-				var strIndices:Array<String> = cast(indices, String).trim().split(',');
-				var myIndices:Array<Int> = [];
-				for (i in 0...strIndices.length)
-				{
-					myIndices.push(Std.parseInt(strIndices[i]));
-				}
-				indices = myIndices;
-			}
-
-			obj.animation.addByIndices(name, prefix, indices, '', framerate, loop);
+			obj.animation.addByIndices(name, prefix, parseIndices(indices), '', framerate, loop);
 			if (obj.animation.curAnim == null)
 			{
 				if (obj.playAnim != null)
@@ -432,6 +474,8 @@ class LuaUtils
 				spr.frames = Paths.getPackerAtlas(image);
 			case "texture" | "textureatlas" | "tex":
 				spr.frames = Paths.getTextureAtlas(image, animateSettings != null ? {swfMode: animateSettings.swfMode ?? false, cacheOnLoad: animateSettings.cacheOnLoad ?? false} : null);
+			case "auto":
+				spr.frames = Paths.getAtlas(image);
 			default:
 				spr.frames = Paths.getSparrowAtlas(image);
 		}

@@ -17,7 +17,7 @@ class SoundFunctions
 		{
 			FlxG.sound.playMusic(Paths.music(sound), volume, loop);
 		});
-		funk.set("playSound", function(sound:String, volume:Float = 1, ?tag:String = null)
+		funk.set("playSound", function(sound:String, volume:Float = 1, ?tag:String = null, ?loop:Bool = false)
 		{
 			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
 			if (tag != null && tag.length > 0)
@@ -27,14 +27,16 @@ class SoundFunctions
 				{
 					game.modchartSounds.get(tag).stop();
 				}
-				game.modchartSounds.set(tag, FlxG.sound.play(Paths.sound(sound), volume, false, null, true, function()
+				game.modchartSounds.set(tag, FlxG.sound.play(Paths.sound(sound), volume, loop, null, true, function()
 				{
+					if (loop)
+						return;
 					game.modchartSounds.remove(tag);
 					game.callOnLuas('onSoundFinished', [tag]);
 				}));
 				return;
 			}
-			FlxG.sound.play(Paths.sound(sound), volume);
+			FlxG.sound.play(Paths.sound(sound), volume, loop);
 		});
 		funk.set("stopSound", function(tag:String)
 		{

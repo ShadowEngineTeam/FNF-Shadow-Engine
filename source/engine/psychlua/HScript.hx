@@ -157,6 +157,7 @@ class HScript extends SScript
 		setGlobal('StringTools', StringTools);
 		setGlobal('ScriptedState', psychlua.ScriptedState);
 		setGlobal('ScriptedSubState', psychlua.ScriptedSubState);
+		setGlobal('CustomSubstate', psychlua.CustomSubstate);
 		setGlobal('Mods', backend.Mods);
 		setGlobal('Difficulty', backend.Difficulty);
 		setGlobal('Highscore', backend.Highscore);
@@ -372,7 +373,7 @@ class HScript extends SScript
 				if (libPackage.length > 0)
 					str = libPackage + '.';
 
-				set(libName, Type.resolveClass(str + libName));
+				set(libName, OldNames.findClass(str + libName));
 			}
 			catch (e:Dynamic)
 			{
@@ -543,7 +544,7 @@ class HScript extends SScript
 			else if (libName == null)
 				libName = '';
 
-			var c:Dynamic = Type.resolveClass(str + libName);
+			var c:Dynamic = OldNames.findClass(str + libName);
 			if (c == null)
 				c = Type.resolveEnum(str + libName);
 

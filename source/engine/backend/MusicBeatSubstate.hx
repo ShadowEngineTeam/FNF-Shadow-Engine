@@ -286,9 +286,7 @@ class MusicBeatSubstate extends FlxSubState implements IMusicState
 			.replace('.', '/');
 		#end
 		Funkin.controls.isInSubstate = true;
-		callOnScripts('onNew');
 		super();
-		callOnScripts('onNewPost');
 	}
 
 	override function create()

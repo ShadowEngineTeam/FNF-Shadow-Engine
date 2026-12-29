@@ -25,7 +25,7 @@ class LuaSpriteFunctions
 			leSprite.active = true;
 		});
 
-		funk.set("makeAnimatedLuaSprite", function(tag:String, ?image:String = null, ?x:Float = 0, ?y:Float = 0, ?spriteType:String = "sparrow",
+		funk.set("makeAnimatedLuaSprite", function(tag:String, ?image:String = null, ?x:Float = 0, ?y:Float = 0, ?spriteType:String = "auto",
 				swfMode:Bool = false, cacheOnLoad:Bool = false)
 		{
 			tag = tag.replace('.', '');
@@ -60,12 +60,12 @@ class LuaSpriteFunctions
 			return false;
 		});
 
-		funk.set("addAnimation", function(obj:String, name:String, frames:Array<Int>, framerate:Int = 24, loop:Bool = true)
+		funk.set("addAnimation", function(obj:String, name:String, frames:Any, framerate:Int = 24, loop:Bool = true)
 		{
 			var obj:Dynamic = LuaUtils.getObjectDirectly(obj, false);
 			if (obj != null && obj.animation != null)
 			{
-				obj.animation.add(name, frames, framerate, loop);
+				obj.animation.add(name, LuaUtils.parseIndices(frames), framerate, loop);
 				if (obj.animation.curAnim == null)
 					obj.animation.play(name, true);
 				return true;
@@ -73,7 +73,7 @@ class LuaSpriteFunctions
 			return false;
 		});
 
-		funk.set("addAnimationByIndices", function(obj:String, name:String, prefix:String, indices:String, framerate:Int = 24, loop:Bool = false)
+		funk.set("addAnimationByIndices", function(obj:String, name:String, prefix:String, indices:Any, framerate:Int = 24, loop:Bool = false)
 		{
 			return LuaUtils.addAnimByIndices(obj, name, prefix, indices, framerate, loop);
 		});

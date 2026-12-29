@@ -4,6 +4,23 @@ class FlixelAnimateFunctions
 {
 	public static function implement(funk:FunkinLua)
 	{
+		// Their Psych Engine names, as makeAnimatedLuaSprite and loadFrames do the same
+		funk.set("makeFlxAnimateSprite", function(tag:String, ?x:Float = 0, ?y:Float = 0, ?loadFolder:String)
+		{
+			tag = tag.replace('.', '');
+			LuaUtils.resetSpriteTag(tag);
+			final sprite:ModchartSprite = new ModchartSprite(x, y);
+			if (loadFolder != null)
+				LuaUtils.loadFrames(sprite, loadFolder, 'texture');
+			FunkinLua.getCurrentMusicState().modchartSprites.set(tag, sprite);
+		});
+		funk.set("loadAnimateAtlas", function(tag:String, folder:String, ?spriteJson:String, ?animationJson:String)
+		{
+			final sprite:FlxSprite = LuaUtils.getObjectDirectly(tag, false);
+			if (sprite != null)
+				LuaUtils.loadFrames(sprite, folder, 'texture');
+		});
+
 		funk.set("addAnimationBySymbol", function(obj:String, name:String, symbol:String, framerate:Int = 24, loop:Bool = true)
 		{
 			var animate:ModchartSprite = LuaUtils.getObjectDirectly(obj, false);

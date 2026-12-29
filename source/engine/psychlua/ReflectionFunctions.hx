@@ -14,27 +14,15 @@ class ReflectionFunctions
 	{
 		funk.set("getProperty", function(variable:String, ?allowMaps:Bool = false)
 		{
-			/*switch (variable)
-			{
-				case 'camFollowPos.x':
-					return PlayState.instance.camFollow.x;
-				case 'camFollowPos.y':
-					return PlayState.instance.camFollow.y;
-			}*/
 			var split:Array<String> = variable.split('.');
 			if (split.length > 1)
 				return LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split, true, true, allowMaps), split[split.length - 1], allowMaps);
 			return LuaUtils.getVarInArray(LuaUtils.getTargetInstance(), variable, allowMaps);
 		});
-		funk.set("setProperty", function(variable:String, value:Dynamic, allowMaps:Bool = false)
+		funk.set("setProperty", function(variable:String, value:Dynamic, allowMaps:Bool = false, ?allowInstances:Bool = false)
 		{
-			/*switch (variable)
-			{
-				case 'camFollowPos.x':
-					return PlayState.instance.camFollow.x;
-				case 'camFollowPos.y':
-					return PlayState.instance.camFollow.y;
-			}*/
+			if (allowInstances)
+				value = parseInstances([value])[0];
 			var split:Array<String> = variable.split('.');
 			if (split.length > 1)
 			{
@@ -46,27 +34,14 @@ class ReflectionFunctions
 		});
 		funk.set("getPropertyFromClass", function(classVar:String, variable:String, ?allowMaps:Bool = false)
 		{
-			if (classVar == 'ClientPrefs')
-			{
-				classVar = 'backend.ClientPrefs';
-				if (variable == 'globalAntialiasing')
-					variable = 'antialiasing';
-				variable = 'data.' + variable;
-			}
-			else if (classVar == 'Conductor')
-				classVar = 'backend.Conductor';
-			else if (classVar == 'GameOverSubstate')
-				classVar = 'substates.GameOverSubstate';
-			else if (classVar == 'PlayState') // I swear why people use PlayState??? wtf
-				classVar = 'states.PlayState';
-
-			var myClass:Dynamic = Type.resolveClass(classVar);
+			var myClass:Dynamic = OldNames.findClass(classVar);
 			if (myClass == null)
 			{
 				FunkinLua.luaTrace('getPropertyFromClass: Class $classVar not found', false, false, FlxColor.RED);
 				return null;
 			}
 
+			variable = OldNames.settingPath(myClass, variable);
 			var split:Array<String> = variable.split('.');
 			if (split.length > 1)
 			{
@@ -78,29 +53,18 @@ class ReflectionFunctions
 			}
 			return LuaUtils.getVarInArray(myClass, variable, allowMaps);
 		});
-		funk.set("setPropertyFromClass", function(classVar:String, variable:String, value:Dynamic, ?allowMaps:Bool = false)
+		funk.set("setPropertyFromClass", function(classVar:String, variable:String, value:Dynamic, ?allowMaps:Bool = false, ?allowInstances:Bool = false)
 		{
-			if (classVar == 'ClientPrefs')
-			{
-				classVar = 'backend.ClientPrefs';
-				if (variable == 'globalAntialiasing')
-					variable = 'antialiasing';
-				variable = 'data.' + variable;
-			}
-			else if (classVar == 'Conductor')
-				classVar = 'backend.Conductor';
-			else if (classVar == 'GameOverSubstate')
-				classVar = 'substates.GameOverSubstate';
-			else if (classVar == 'PlayState') // I swear why people use PlayState??? wtf
-				classVar = 'states.PlayState';
-
-			var myClass:Dynamic = Type.resolveClass(classVar);
+			if (allowInstances)
+				value = parseInstances([value])[0];
+			var myClass:Dynamic = OldNames.findClass(classVar);
 			if (myClass == null)
 			{
 				FunkinLua.luaTrace('getPropertyFromClass: Class $classVar not found', false, false, FlxColor.RED);
 				return null;
 			}
 
+			variable = OldNames.settingPath(myClass, variable);
 			var split:Array<String> = variable.split('.');
 			if (split.length > 1)
 			{
@@ -142,8 +106,10 @@ class ReflectionFunctions
 			FunkinLua.luaTrace("getPropertyFromGroup: Object #" + index + " from group: " + obj + " doesn't exist!", false, false, FlxColor.RED);
 			return null;
 		});
-		funk.set("setPropertyFromGroup", function(obj:String, index:Int, variable:Dynamic, value:Dynamic, ?allowMaps:Bool = false)
+		funk.set("setPropertyFromGroup", function(obj:String, index:Int, variable:Dynamic, value:Dynamic, ?allowMaps:Bool = false, ?allowInstances:Bool = false)
 		{
+			if (allowInstances)
+				value = parseInstances([value])[0];
 			var split:Array<String> = obj.split('.');
 			var realObject:Dynamic = null;
 			if (split.length > 1)
@@ -204,9 +170,18 @@ class ReflectionFunctions
 			else
 				groupOrArray.insert(index, obj);
 		});
-		funk.set("removeFromGroup", function(obj:String, index:Int, dontDestroy:Bool = false)
+		// Psych Engine 1.0 has (group, index, tag, destroy)
+		funk.set("removeFromGroup", function(obj:String, ?index:Int = -1, ?tagOrDontDestroy:Dynamic, ?destroy:Bool = true)
 		{
 			var groupOrArray:Dynamic = Reflect.getProperty(LuaUtils.getTargetInstance(), obj);
+			final dontDestroy:Bool = tagOrDontDestroy is Bool ? tagOrDontDestroy : !destroy;
+			if (tagOrDontDestroy is String)
+			{
+				final members:Array<Dynamic> = groupOrArray is Array ? groupOrArray : groupOrArray.members;
+				index = members.indexOf(LuaUtils.getObjectDirectly(tagOrDontDestroy));
+				if (index < 0)
+					return;
+			}
 			if (Std.isOfType(groupOrArray, FlxTypedGroup))
 			{
 				var sex = groupOrArray.members[index];
@@ -224,7 +199,7 @@ class ReflectionFunctions
 		});
 		funk.set("callMethodFromClass", function(className:String, funcToRun:String, ?args:Array<Dynamic> = null)
 		{
-			return callMethodFromObject(Type.resolveClass(className), funcToRun, parseInstances(args));
+			return callMethodFromObject(OldNames.findClass(className), funcToRun, parseInstances(args));
 		});
 
 		funk.set("createInstance", function(variableToSave:String, className:String, ?args:Array<Dynamic> = null)
@@ -234,7 +209,7 @@ class ReflectionFunctions
 			{
 				if (args == null)
 					args = [];
-				var myType:Dynamic = Type.resolveClass(className);
+				var myType:Dynamic = OldNames.findClass(className);
 
 				if (myType == null)
 				{
@@ -299,7 +274,7 @@ class ReflectionFunctions
 					var lastIndex:Int = myArg.lastIndexOf('::');
 
 					var split:Array<String> = myArg.split('.');
-					args[i] = (lastIndex > -1) ? Type.resolveClass(myArg.substring(0, lastIndex)) : FunkinLua.getCurrentMusicState();
+					args[i] = (lastIndex > -1) ? OldNames.findClass(myArg.substring(0, lastIndex)) : FunkinLua.getCurrentMusicState();
 					for (j in 0...split.length)
 					{
 						// trace('Op2: ${Type.getClass(args[i])}, ${split[j]}');

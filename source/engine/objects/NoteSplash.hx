@@ -112,7 +112,7 @@ class NoteSplash extends FlxSprite
 		}
 		else
 		{
-			if ((note == null || note.noteSplashData.useRGBShader) && (PlayState.SONG == null || !PlayState.SONG.disableNoteCustomColor))
+			if ((note == null || note.noteSplashData.useRGBShader) && (PlayState.SONG == null || !PlayState.SONG.disableNoteCustomColor) && !Note.hasOwnColors(texture))
 			{
 				if (note != null && !note.noteSplashData.useGlobalShader)
 				{
@@ -294,7 +294,7 @@ class NoteSplash extends FlxSprite
 
 	@:noCompletion
 	private static function get_defaultNoteSplash():String
-		return !ClientPrefs.data.disableRGBNotes ? 'noteSplashes/noteSplashes' : 'noteSplashes';
+		return !ClientPrefs.data.disableRGBNotes && !Note.modReplaces('noteSplashes', 'noteSplashes/noteSplashes') ? 'noteSplashes/noteSplashes' : 'noteSplashes';
 
 	@:noCompletion
 	private static function set_usePixelTextures(value:Null<Bool>):Null<Bool>

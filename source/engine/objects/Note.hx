@@ -305,7 +305,7 @@ class Note extends FlxSkewedSprite
 				case 'Hurt Note':
 					ignoreNote = mustPress;
 
-					if (ClientPrefs.data.disableRGBNotes)
+					if (ClientPrefs.data.disableRGBNotes || ownColors)
 					{
 						reloadNote('HURTNOTE_assets');
 						// note and splash data colors
@@ -404,7 +404,7 @@ class Note extends FlxSkewedSprite
 			{
 				if (rgbShader == null)
 					rgbShader = new RGBShaderReference(this, initializeGlobalRGBShader(noteData));
-				if (PlayState.SONG != null && PlayState.SONG.disableNoteCustomColor)
+				if (ownColors || (PlayState.SONG != null && PlayState.SONG.disableNoteCustomColor))
 					rgbShader.enabled = false;
 			}
 
@@ -530,6 +530,9 @@ class Note extends FlxSkewedSprite
 	public var originalHeight:Float = 6;
 	public var correctionOffset:Float = 0; // dont mess with this
 
+	/** Whether the skin has colors of its own. */
+	public var ownColors(default, null):Bool = false;
+
 	public function reloadNote(texture:String = '', postfix:String = '')
 	{
 		if (texture == null)
@@ -566,6 +569,13 @@ class Note extends FlxSkewedSprite
 				_customSkinCache.set(fullPath, customExists = Paths.fileExists(fullPath + '.${Paths.IMAGE_EXT}', Paths.getImageAssetType(Paths.IMAGE_EXT)));
 			if (customExists)
 				skin = customSkin;
+		}
+
+		if (ownColors != hasOwnColors(skin))
+		{
+			ownColors = !ownColors;
+			if (rgbShader != null)
+				rgbShader.enabled = !ownColors && !PlayState.SONG?.disableNoteCustomColor;
 		}
 
 		var graphic:FlxGraphic;
@@ -770,5 +780,24 @@ class Note extends FlxSkewedSprite
 	}
 
 	private static function get_defaultNoteSkin():String
-		return !ClientPrefs.data.disableRGBNotes ? 'noteSkins/NOTE_assets' : 'NOTE_assets';
+		return !ClientPrefs.data.disableRGBNotes && !modReplaces('NOTE_assets', 'noteSkins/NOTE_assets') ? 'noteSkins/NOTE_assets' : 'NOTE_assets';
+
+	/** Skins were outside of these folders before 0.7, and had colors of their own that the shader must not change. */
+	public static function hasOwnColors(skin:String):Bool
+		return skin != null && !skin.startsWith('noteSkins/') && !skin.startsWith('noteSplashes/');
+
+	/** Whether the mod has the picture where it was before 0.7, and not where it is now. */
+	public static function modReplaces(old:String, current:String):Bool
+	{
+		#if FEATURE_MODS
+		final folder:String = PlayState.isPixelStage.priorityBool(usePixelTextures) ? 'pixelUI/' : '';
+		final key:String = '${Mods.currentModDirectory}:$folder$old';
+		var replaces:Null<Bool> = _customSkinCache.get(key);
+		if (replaces == null)
+			_customSkinCache.set(key, replaces = FileSystem.exists(Paths.modsImages(folder + old)) && !FileSystem.exists(Paths.modsImages(folder + current)));
+		return replaces;
+		#else
+		return false;
+		#end
+	}
 }

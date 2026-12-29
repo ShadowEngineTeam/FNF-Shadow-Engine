@@ -93,6 +93,14 @@ class Song
 			songJson.arrowSkin == null;
 		}
 
+		// The default ones before 0.7. Unless the mod brings its own, that means the default ones now.
+		if (songJson.playerArrowSkin == 'NOTE_assets' && !objects.Note.modReplaces('NOTE_assets', ''))
+			songJson.playerArrowSkin = null;
+		if (songJson.opponentArrowSkin == 'NOTE_assets' && !objects.Note.modReplaces('NOTE_assets', ''))
+			songJson.opponentArrowSkin = null;
+		if (songJson.splashSkin == 'noteSplashes' && !objects.Note.modReplaces('noteSplashes', ''))
+			songJson.splashSkin = null;
+
 		if (songJson.disableNoteRGB != null)
 		{
 			songJson.disableNoteCustomColor = songJson.disableNoteRGB;

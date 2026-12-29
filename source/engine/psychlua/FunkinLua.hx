@@ -71,12 +71,30 @@ class FunkinLua
 	];*/
 	#end
 
+	// What LuaJIT had and scripts use. Running programs and opening files stays out, and says so the way Lua does.
+	static final LUAJIT_LIBRARIES:String = "
+		local function signed(n) return n >= 2147483648 and n - 4294967296 or n end
+		bit = {}
+		for name, run in pairs(bit32) do bit[name] = function(...) return signed(run(...)) end end
+		bit.tobit = function(n) return signed(bit32.band(n)) end
+		debug.getinfo = function(level)
+			local source, line, name = debug.info(type(level) == 'number' and level + 1 or level, 'sln')
+			return {source = '@'..source, short_src = source, currentline = line, name = name}
+		end
+		collectgarbage = function(option) return option == 'count' and gcinfo() or 0 end
+		os.execute = function() return nil end
+		os.exit = os.execute
+		os.getenv = os.execute
+		io = {open = function(path) return nil, path..': scripts can not open files, use getTextFromFile and saveFile' end}
+	";
+
 	public function new(scriptName:String)
 	{
 		#if FEATURE_LUA
 		var times:Float = Date.now().getTime();
 		lua = LuaL.newstate();
 		LuaL.openlibs(lua);
+		LuaL.dostring(lua, LUAJIT_LIBRARIES);
 		Cffi.register(lua); 
 
 		// trace('Luau version: ' + Lua.VERSION);
@@ -140,6 +158,12 @@ class FunkinLua
 			set('difficultyName', Difficulty.diffToString(Difficulty.getByIndex()));
 			set('difficultyPath', Paths.formatToSongPath(Difficulty.diffToString(Difficulty.getByIndex())));
 			set('isErect', game.isErect);
+			set('difficultyNameTranslation', Difficulty.diffToString(Difficulty.getByIndex()));
+			set('loadedSongName', PlayState.SONG.song);
+			set('loadedSongPath', Paths.formatToSongPath(PlayState.SONG.song));
+			set('deaths', PlayState.deathCounter);
+			set('totalPlayed', 0);
+			set('totalNotesHit', 0);
 			set('weekRaw', PlayState.storyWeek);
 			set('week', WeekData.weeksList[PlayState.storyWeek]);
 			set('seenCutscene', PlayState.seenCutscene);
@@ -205,7 +229,7 @@ class FunkinLua
 			});
 
 			// others
-			set("triggerEvent", function(name:String, arg1:Dynamic, arg2:Dynamic)
+			set("triggerEvent", function(name:String, ?arg1:Dynamic = '', ?arg2:Dynamic = '')
 			{
 				var value1:String = arg1;
 				var value2:String = arg2;
@@ -329,6 +353,26 @@ class FunkinLua
 				PlayState.instance.moveCamera(isDad);
 				return isDad;
 			});
+			set("setCameraScroll", (x:Float, y:Float) -> PlayState.instance.camFollowPos.setPosition(x, y));
+			set("addCameraScroll", function(?x:Float = 0, ?y:Float = 0)
+			{
+				FlxG.camera.scroll.x += x;
+				FlxG.camera.scroll.y += y;
+			});
+			set("getCameraScrollX", () -> PlayState.instance.camFollowPos.x);
+			set("getCameraScrollY", () -> PlayState.instance.camFollowPos.y);
+			set("setCameraFollowPoint", (x:Float, y:Float) -> PlayState.instance.camFollow.setPosition(x, y));
+			set("addCameraFollowPoint", function(?x:Float = 0, ?y:Float = 0)
+			{
+				PlayState.instance.camFollow.x += x;
+				PlayState.instance.camFollow.y += y;
+			});
+			set("getCameraFollowX", () -> PlayState.instance.camFollow.x);
+			set("getCameraFollowY", () -> PlayState.instance.camFollow.y);
+			set("updateScoreText", () -> PlayState.instance.updateScore());
+			set("changeNoteSkin", (player:Bool, skin:String) -> PlayState.instance.changeNoteSkin(player, skin));
+			set("setSongTime", (time:Float) -> PlayState.instance.setSongTime(time));
+
 			set("setRatingPercent", function(value:Float)
 			{
 				PlayState.instance.ratingPercent = value;
@@ -477,6 +521,8 @@ class FunkinLua
 		set('lowQuality', ClientPrefs.data.lowQuality);
 		set('shadersEnabled', ClientPrefs.data.shaders);
 		set('scriptName', scriptName);
+		set('modFolder', this.modFolder);
+		set('scoreZoom', ClientPrefs.data.scoreZoom);
 		set('currentModDirectory', Mods.currentModDirectory);
 
 		// Noteskin/Splash
@@ -803,7 +849,7 @@ class FunkinLua
 				spr.loadGraphic(Paths.image(image), animated, gridX, gridY);
 			}
 		});
-		set("loadFrames", function(variable:String, image:String, spriteType:String = "sparrow")
+		set("loadFrames", function(variable:String, image:String, spriteType:String = "auto")
 		{
 			var split:Array<String> = variable.split('.');
 			var spr:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
@@ -817,6 +863,21 @@ class FunkinLua
 				LuaUtils.loadFrames(spr, image, spriteType);
 			}
 		});
+		set("loadMultipleFrames", function(variable:String, images:Array<String>)
+		{
+			final split:Array<String> = variable.split('.');
+			final spr:FlxSprite = split.length > 1 ? LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]) : LuaUtils.getObjectDirectly(variable);
+			if (spr == null || images == null || images.length == 0)
+				return;
+
+			final atlases = [for (image in images) Paths.getAtlas(image.trim())].filter(atlas -> atlas != null);
+			if (atlases.length == 0)
+				return;
+			final frames = new flixel.graphics.frames.FlxAtlasFrames(atlases[0].parent);
+			for (atlas in atlases)
+				frames.addAtlas(atlas, true);
+			spr.frames = frames;
+		});
 
 		// shitass stuff for epic coders like me B)  *image of obama giving himself a medal*
 		// You ain't no epic coda i am :3
@@ -828,6 +889,9 @@ class FunkinLua
 			var leObj:FlxBasic = LuaUtils.getObjectDirectly(obj);
 			if (leObj != null)
 			{
+				final hudGroup:FlxBasic = group == null ? LuaUtils.getHudGroup(leObj) : null;
+				if (hudGroup != null)
+					return hudGroup.zIndex;
 				if (leObj.zIndex == -1)
 					luaTrace('getObjectOrder: Object $obj doesn\'t belong to any group!', false, false, FlxColor.RED);
 
@@ -859,7 +923,7 @@ class FunkinLua
 								leObj.zIndex = position;
 								groupOrArray.sort(sortZIndex.bind(flixel.util.FlxSort.ASCENDING));
 							default: // Is Group
-								leObj.zIndex = position;
+								LuaUtils.setOrder(groupOrArray.members, leObj, position);
 								groupOrArray.refresh();
 						}
 					}
@@ -869,7 +933,15 @@ class FunkinLua
 				else
 				{
 					var inst:Dynamic = LuaUtils.getTargetInstance();
-					leObj.zIndex = position;
+					final hudGroup:FlxBasic = LuaUtils.getHudGroup(leObj);
+					if (hudGroup != null)
+					{
+						final cameras:Array<FlxCamera> = hudGroup.cameras.copy();
+						(hudGroup : Dynamic).remove(leObj, true);
+						inst.add(leObj);
+						leObj.cameras = cameras;
+					}
+					LuaUtils.setOrder(inst.members, leObj, position);
 					inst.refresh();
 				}
 				return;
@@ -877,7 +949,7 @@ class FunkinLua
 			luaTrace('setObjectOrder: Object $obj doesn\'t exist!', false, false, FlxColor.RED);
 		});
 
-		set("mouseClicked", function(button:String)
+		set("mouseClicked", function(button:String = 'left')
 		{
 			var click:Bool = FlxG.mouse.justPressed;
 			switch (button.trim().toLowerCase())
@@ -889,7 +961,7 @@ class FunkinLua
 			}
 			return click;
 		});
-		set("mousePressed", function(button:String)
+		set("mousePressed", function(button:String = 'left')
 		{
 			var press:Bool = FlxG.mouse.pressed;
 			switch (button.trim().toLowerCase())
@@ -901,7 +973,7 @@ class FunkinLua
 			}
 			return press;
 		});
-		set("mouseReleased", function(button:String)
+		set("mouseReleased", function(button:String = 'left')
 		{
 			var released:Bool = FlxG.mouse.justReleased;
 			switch (button.trim().toLowerCase())
@@ -937,9 +1009,9 @@ class FunkinLua
 		{
 			LuaUtils.cameraFromString(camera).flash(CoolUtil.colorFromString(color), duration, null, forced);
 		});
-		set("cameraFade", function(camera:String, color:String, duration:Float, forced:Bool)
+		set("cameraFade", function(camera:String, color:String, duration:Float, forced:Bool, ?fadeOut:Bool = false)
 		{
-			LuaUtils.cameraFromString(camera).fade(CoolUtil.colorFromString(color), duration, false, null, forced);
+			LuaUtils.cameraFromString(camera).fade(CoolUtil.colorFromString(color), duration, fadeOut, null, forced);
 		});
 		final positionPoint:FlxPoint = new FlxPoint();
 		function getPositionSprite(variable:String):Null<FlxSprite>
@@ -947,11 +1019,11 @@ class FunkinLua
 			return LuaUtils.getPropertyLoop(variable.split('.'), true, false);
 		}
 
-		set("getMouseX", function(camera:String)
+		set("getMouseX", function(?camera:String)
 		{
 			return FlxG.mouse.getViewPosition(camera == null ? null : LuaUtils.cameraFromString(camera), positionPoint).x;
 		});
-		set("getMouseY", function(camera:String)
+		set("getMouseY", function(?camera:String)
 		{
 			return FlxG.mouse.getViewPosition(camera == null ? null : LuaUtils.cameraFromString(camera), positionPoint).y;
 		});
@@ -1019,7 +1091,14 @@ class FunkinLua
 		});
 		#end
 
-		set("debugPrint", function(text:Dynamic = '', color:String = 'WHITE') FunkinLua.getCurrentMusicState().addTextToDebug(text, CoolUtil.colorFromString(color)));
+		// Before 0.7 it took up to five texts
+		set("debugPrint", function(text:Dynamic = '', ?color:Dynamic = 'WHITE', ?text3:Dynamic, ?text4:Dynamic, ?text5:Dynamic)
+		{
+			final isColor:Bool = color is String && text3 == null && (FlxColor.fromString(color) ?? FlxColor.fromString('#$color')) != null;
+			if (!isColor)
+				text = [text, color, text3, text4, text5].map(part -> part != null ? Std.string(part) : '').join('');
+			FunkinLua.getCurrentMusicState().addTextToDebug(text, isColor ? CoolUtil.colorFromString(color) : FlxColor.WHITE);
+		});
 
 		addLocalCallback("close", function()
 		{
@@ -1031,6 +1110,7 @@ class FunkinLua
 		#if FEATURE_DISCORD_RPC DiscordClient.addLuaCallbacks(this); #end
 		#if FEATURE_HSCRIPT HScript.implement(this); #end
 		ScriptedState.implement(this);
+		CustomSubstate.implement(this);
 		ReflectionFunctions.implement(this);
 		TextFunctions.implement(this);
 		ExtraFunctions.implement(this);
@@ -1392,7 +1472,7 @@ class FunkinLua
 	{
 		final s = FlxG.state;
 
-		if (Std.isOfType(s, ScriptedSubState) || Std.isOfType(s.subState, ScriptedSubState))
+		if (Std.isOfType(s, ScriptedSubState) || Std.isOfType(s.subState, ScriptedSubState) || Std.isOfType(s.subState, CustomSubstate))
 			return lastMusicState;
 
 		if (s.subState != null && Std.isOfType(s.subState, MusicBeatSubstate))

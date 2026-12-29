@@ -157,6 +157,45 @@ class PlayState extends MusicBeatState
 	public var eventNotes:Array<EventNote> = [];
 
 	public var camFollow:FlxObject;
+
+	// What scripts of older Psych Engine versions know these as
+	public final camFollowPos:psychlua.OldNames.CamFollowPos = new psychlua.OldNames.CamFollowPos();
+	public var healthBarBG(get, never):FlxSprite;
+	public var timeBarBG(get, never):FlxSprite;
+	public var sicks(get, set):Int;
+	public var goods(get, set):Int;
+	public var bads(get, set):Int;
+	public var shits(get, set):Int;
+
+	function get_healthBarBG():FlxSprite
+		return healthBar.bg;
+
+	function get_timeBarBG():FlxSprite
+		return timeBar.bg;
+
+	function get_sicks():Int
+		return ratingsData[0].hits;
+
+	function set_sicks(value:Int):Int
+		return ratingsData[0].hits = value;
+
+	function get_goods():Int
+		return ratingsData[1].hits;
+
+	function set_goods(value:Int):Int
+		return ratingsData[1].hits = value;
+
+	function get_bads():Int
+		return ratingsData[2].hits;
+
+	function set_bads(value:Int):Int
+		return ratingsData[2].hits = value;
+
+	function get_shits():Int
+		return ratingsData[3].hits;
+
+	function set_shits(value:Int):Int
+		return ratingsData[3].hits = value;
 	final cameraMidpoint:FlxPoint = new FlxPoint();
 
 	private static var prevCamFollow:FlxObject;
@@ -4245,6 +4284,8 @@ class PlayState extends MusicBeatState
 		setOnScripts('rating', ratingPercent);
 		setOnScripts('ratingName', ratingName);
 		setOnScripts('ratingFC', ratingFC);
+		setOnScripts('totalPlayed', totalPlayed);
+		setOnScripts('totalNotesHit', totalNotesHit);
 	}
 
 	public var runtimeShaders:Map<String, Array<String>> = new Map<String, Array<String>>();

@@ -126,8 +126,19 @@ class StrumNote extends FlxAnimate
 		scrollFactor.set();
 	}
 
+	/** Whether the skin has colors of its own. */
+	public var ownColors(default, null):Bool = false;
+
 	public function reloadNote()
 	{
+		if (ownColors != Note.hasOwnColors(texture))
+		{
+			ownColors = !ownColors;
+			useRGBShader = !ownColors && !PlayState.SONG?.disableNoteCustomColor;
+			if (ownColors && rgbShader != null)
+				rgbShader.enabled = false;
+		}
+
 		skinPivotMeasured = false;
 		var lastAnim:String = null;
 		if (animation.curAnim != null)
