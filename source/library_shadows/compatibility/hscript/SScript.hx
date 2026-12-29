@@ -67,6 +67,7 @@ class SScript
 		parser = new Parser();
 		parser.allowTypes = true;
 		parser.allowMetadata = true;
+		parser.allowRegex = true;
 
 		if (preset)
 		{
@@ -159,9 +160,9 @@ class SScript
 				if (traces)
 					trace('SScript execute: success');
 			}
-			catch (e:Dynamic)
+			catch (e:Exception)
 			{
-				parsingException = SScriptException.fromDynamic(e);
+				parsingException = SScriptException.fromDynamic(locate(e));
 				returnValue = null;
 				if (traces)
 					trace('SScript execute error: $e');
@@ -338,6 +339,16 @@ class SScript
 		return interp.variables.get(key);
 	}
 
+	/** Says where in the script an error of the engine happened, as those of the script do. **/
+	function locate(e:Exception):Dynamic
+	{
+		final value:Dynamic = @:privateAccess e.unwrap();
+		if (value is Error || interp == null)
+			return value;
+		final pos = interp.posInfos();
+		return new Exception('${pos.fileName}:${pos.lineNumber}: ${e.message}', e);
+	}
+
 	public function call(func:String, ?args:Array<Dynamic>):FunctionCall
 	{
 		if (_destroyed)
@@ -457,7 +468,7 @@ class SScript
 				exceptions = new Array();
 				pushedExceptions = new Array();
 			}
-			exceptions.insert(0, SScriptException.fromDynamic(e));
+			exceptions.insert(0, SScriptException.fromDynamic(locate(e)));
 		}
 
 		return result(succeeded, returnValue);
@@ -617,14 +628,12 @@ class SScript
 
 				if (scriptFile != null && scriptFile.length > 0)
 				{
-					if (ID != null)
-						global.remove(Std.string(ID));
+					forget();
 					global[scriptFile] = this;
 				}
 				else if (script != null && script.length > 0)
 				{
-					if (ID != null)
-						global.remove(Std.string(ID));
+					forget();
 					global[script] = this;
 				}
 
@@ -641,10 +650,10 @@ class SScript
 						trace('SScript doString executed in ${execTime}s');
 				}
 			}
-			catch (e:Dynamic)
+			catch (e:Exception)
 			{
 				script = "";
-				parsingException = SScriptException.fromDynamic(e);
+				parsingException = SScriptException.fromDynamic(locate(e));
 				returnValue = null;
 				if (traces)
 				{
@@ -714,15 +723,25 @@ class SScript
 		resetInterp();
 	}
 
+	/** Takes this script out of `global`, whatever it is there as. **/
+	function forget():Void
+	{
+		for (key in [for (key => other in global) if (other == this) key])
+			global.remove(key);
+	}
+
+	/** Whether `destroy()` was called. **/
+	public var destroyed(get, never):Bool;
+
+	inline function get_destroyed():Bool
+		return _destroyed;
+
 	public function destroy():Void
 	{
 		if (_destroyed)
 			return;
 
-		if (global.exists(script) && script != null && script.length > 0)
-			global.remove(script);
-		if (global.exists(scriptFile) && scriptFile != null && scriptFile.length > 0)
-			global.remove(scriptFile);
+		forget();
 
 		clear();
 		resetInterp();

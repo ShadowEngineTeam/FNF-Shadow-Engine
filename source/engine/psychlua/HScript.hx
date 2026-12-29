@@ -40,6 +40,9 @@ class HScript extends SScript
 		}
 		else
 		{
+			if (varsToBring != null)
+				for (key in Reflect.fields(varsToBring))
+					hs.set(key.trim(), Reflect.field(varsToBring, key));
 			hs.doString(code);
 			@:privateAccess
 			if (hs.parsingException != null)
@@ -508,6 +511,11 @@ class HScript extends SScript
 		funk.addLocalCallback("runHaxeFunction", function(funcToRun:String, ?funcArgs:Array<Dynamic> = null)
 		{
 			#if FEATURE_HSCRIPT
+			if (funk.hscript == null)
+			{
+				FunkinLua.luaTrace('runHaxeFunction: There is no $funcToRun, as runHaxeCode was not used yet', false, false, FlxColor.RED);
+				return null;
+			}
 			var callValue = funk.hscript.executeFunction(funcToRun, funcArgs);
 			if (!callValue.succeeded)
 			{
@@ -571,6 +579,11 @@ class HScript extends SScript
 	{
 		origin = null;
 		#if FEATURE_LUA parentLua = null; #end
+
+		// They keep the whole script, and block another class of the same name
+		if (interp != null)
+			for (name in [for (name => handler in sharedCustomClasses) if (handler.ogInterp == interp) name])
+				sharedCustomClasses.remove(name);
 
 		super.destroy();
 	}

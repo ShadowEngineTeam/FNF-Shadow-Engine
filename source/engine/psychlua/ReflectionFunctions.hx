@@ -238,7 +238,7 @@ class ReflectionFunctions
 
 				if (myType == null)
 				{
-					FunkinLua.luaTrace('createInstance: Variable $variableToSave is already being used and cannot be replaced!', false, false, FlxColor.RED);
+					FunkinLua.luaTrace('createInstance: Class $className was not found!', false, false, FlxColor.RED);
 					return false;
 				}
 
@@ -283,6 +283,9 @@ class ReflectionFunctions
 
 	static function parseInstances(args:Array<Dynamic>)
 	{
+		if (args == null)
+			return [];
+
 		for (i in 0...args.length)
 		{
 			var myArg:String = cast args[i];

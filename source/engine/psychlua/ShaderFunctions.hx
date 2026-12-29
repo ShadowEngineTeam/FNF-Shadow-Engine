@@ -1,5 +1,6 @@
 package psychlua;
 
+import openfl.filters.BitmapFilter;
 import openfl.filters.ShaderFilter;
 import flixel.addons.display.FlxRuntimeShader;
 
@@ -34,43 +35,34 @@ class ShaderFunctions
 			}
 
 			var arr:Array<String> = funk.runtimeShaders.get(shader);
-			// Both FlxGame and FlxCamera has a _filters array and a setFilters function
-			// We should maybe make an interface for that?
-			var camera = getCam(cam);
-			@:privateAccess {
-				if (camera._filters == null)
-					camera._filters = [];
-				var filter = new ShaderFilter(new FlxRuntimeShader(arr[0], arr[1]));
-				storedFilters.set(index, filter);
-				camera._filters.push(filter);
-			}
+			var filter = new ShaderFilter(new FlxRuntimeShader(arr[0], arr[1]));
+			storedFilters.set(index, filter);
+			setFilters(cam, (getFilters(cam) ?? []).concat([filter]));
 			return true;
 		});
 
 		funk.addLocalCallback("removeCamShader", function(cam:String, shader:String)
 		{
-			var camera = getCam(cam);
-			@:privateAccess {
-				if (!storedFilters.exists(shader))
-				{
-					FunkinLua.luaTrace('removeCamShader: $shader does not exist!', false, false, FlxColor.YELLOW);
-					return false;
-				}
-
-				if (camera._filters == null)
-				{
-					FunkinLua.luaTrace('removeCamShader: camera $cam does not have any shaders!', false, false, FlxColor.YELLOW);
-					return false;
-				}
-
-				camera._filters.remove(storedFilters.get(shader));
-				storedFilters.remove(shader);
-				return true;
+			if (!storedFilters.exists(shader))
+			{
+				FunkinLua.luaTrace('removeCamShader: $shader does not exist!', false, false, FlxColor.YELLOW);
+				return false;
 			}
-			return false;
+
+			final filters:Array<BitmapFilter> = getFilters(cam);
+			if (filters == null)
+			{
+				FunkinLua.luaTrace('removeCamShader: camera $cam does not have any shaders!', false, false, FlxColor.YELLOW);
+				return false;
+			}
+
+			final filter:ShaderFilter = storedFilters.get(shader);
+			setFilters(cam, filters.filter(other -> other != filter));
+			storedFilters.remove(shader);
+			return true;
 		});
 
-		funk.addLocalCallback("clearCamShaders", function(cam:String) getCam(cam).setFilters([]));
+		funk.addLocalCallback("clearCamShaders", function(cam:String) setFilters(cam, []));
 
 		funk.addLocalCallback("setSpriteShader", function(obj:String, shader:String)
 		{
@@ -285,6 +277,21 @@ class ShaderFunctions
 			return null;
 		}
 		return cast(target.shader, FlxRuntimeShader);
+	}
+
+	static function getFilters(cam:String):Array<BitmapFilter>
+	{
+		final target:Dynamic = getCam(cam);
+		return target == FlxG.game ? @:privateAccess FlxG.game._filters : (target : FlxCamera).filters;
+	}
+
+	static function setFilters(cam:String, filters:Array<BitmapFilter>):Void
+	{
+		final target:Dynamic = getCam(cam);
+		if (target == FlxG.game)
+			FlxG.game.setFilters(filters);
+		else
+			(target : FlxCamera).filters = filters;
 	}
 
 	public static function getCam(obj:String):Dynamic

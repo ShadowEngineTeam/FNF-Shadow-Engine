@@ -71,6 +71,11 @@
 - Fixed characters made of several texture atlases (Boyfriend, sserafim) staying in GPU memory after the song, and the web build keeping the audio of every song played
 - Fixed a crash when a song is left during the game over screen, and Discord RPC leaving threads running
 - Fixed the Character Editor having no stage on the web when opened from a song
+- Lua and HScript errors name the script, the line, the function and what was null instead of only "Null Object Reference" or "Null Function Pointer"
+- HScript supports regular expressions, map comprehensions and enum values without the enum's name, and setting a variable of the state by its name changes it
+- Fixed Lua's `getDataFromSave` always giving the default, and `isRunning`, `getRunningScripts`, `callScript`, `removeLuaScript`, `removeHScript`, `getGlobalFromScript`, `setGlobalFromScript`, `setSoundVolume` and the camera shader functions failing
+- Fixed Lua's `callMethod` without arguments, `runHaxeCode` ignoring its variables after the first call, and Lua functions doing nothing in coroutines
+- Fixed memory kept by Lua scripts that close themselves or fail to load, by `runHaxeCode`, by HScript classes, by `makeLuaCamera` and by the vocals of each song
 - Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
 - Reworked the mods menu: mods are imported as zip, 7z, rar or tar archives (with a file picker on iOS), unpacked a file at a time, mods can be deleted, the mods folder button moved there, and mod icons can be animated GIF or WebP (`pack.gif`, `pack.webp`)
 - Fixed doubled vocals and stacked song sync threads

@@ -5,7 +5,7 @@ class ScoreFunctions
 	// stupid bietch ass functions
 	public static function implement(funk:FunkinLua)
 	{
-		var game:Dynamic = FunkinLua.getCurrentMusicState();
+		final game:PlayState = PlayState.instance;
 
 		funk.set("addScore", function(value:Int = 0)
 		{

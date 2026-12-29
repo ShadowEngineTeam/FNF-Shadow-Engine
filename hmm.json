@@ -3,7 +3,7 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "7699707f6dde6086e2c91b37bfccbe2c382bda15",
+      "ref": "c6262956ef17547683c0da09fd5929c739583e32",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
@@ -15,13 +15,13 @@
     {
       "name": "flixel",
       "type": "git",
-      "ref": "c104f23346190c2e32dd9be598f3760686ca1a6d",
+      "ref": "abf5a2bb6681f7a2c700d9b5d8c6b473102cb58d",
       "url": "https://github.com/ShadowEngineTeam/flixel"
     },
     {
       "name": "flixel-addons",
       "type": "git",
-      "ref": "381c6b3591d752cdb18e679aa11dec80e2f42471",
+      "ref": "87579adc4e817e8c261d790f47c3f33ff172eec6",
       "url": "https://github.com/ShadowEngineTeam/flixel-addons"
     },
     {
@@ -33,7 +33,7 @@
     {
       "name": "SScript",
       "type": "git",
-      "ref": "1db45fa7ca253db401ee523e67284bb4d64a4103",
+      "ref": "9cab187024a2ed10578432c7f212da57e88a0d94",
       "url": "https://github.com/ShadowEngineTeam/ShadowScript"
     },
     {
@@ -81,7 +81,7 @@
     {
       "name": "hxffmpeg",
       "type": "git",
-      "ref": "31fc78ee243d4d1fd2f54ae63c7242f09a8f0d62",
+      "ref": "d0e083910e6be12ad4aeb431fd67860aa0e14ddb",
       "url": "https://github.com/ShadowEngineTeam/hxffmpeg"
     },
     {

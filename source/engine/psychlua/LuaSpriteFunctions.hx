@@ -8,7 +8,7 @@ class LuaSpriteFunctions
 {
 	public static function implement(funk:FunkinLua)
 	{
-		var game:Dynamic = FunkinLua.getCurrentMusicState();
+		final game:backend.IMusicState = FunkinLua.getCurrentMusicState();
 
 		funk.set("makeLuaSprite", function(tag:String, ?image:String = null, ?x:Float = 0, ?y:Float = 0)
 		{
@@ -125,10 +125,10 @@ class LuaSpriteFunctions
 			if (mySprite == null)
 				return false;
 
-			if (front)
+			if (front || !(game is PlayState))
 				LuaUtils.getTargetInstance().add(mySprite);
-			else if (!game.isDead)
-				game.insert(game.members.indexOf(LuaUtils.getLowestCharacterGroup()), mySprite);
+			else if (!PlayState.instance.isDead)
+				PlayState.instance.insert(PlayState.instance.members.indexOf(LuaUtils.getLowestCharacterGroup()), mySprite);
 			else
 				GameOverSubstate.instance.insert(GameOverSubstate.instance.members.indexOf(GameOverSubstate.instance.boyfriend), mySprite);
 			return true;
@@ -261,6 +261,10 @@ class LuaSpriteFunctions
 		{
 			if (ddt == null)
 				ddt = false;
+			final old:FlxCamera = game.modchartCameras.get(tag);
+			if (old != null && FlxG.cameras.list.contains(old))
+				FlxG.cameras.remove(old);
+
 			var camera:FlxCamera = new FlxCamera();
 			camera.bgColor.alpha = 0;
 			FlxG.cameras.add(camera, ddt);

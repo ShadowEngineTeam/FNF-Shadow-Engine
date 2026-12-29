@@ -498,7 +498,7 @@ class FunkinLua
 		set("getRunningScripts", function()
 		{
 			var runningScripts:Array<String> = [];
-			for (script in cast(game.luaArray, Array<Dynamic>))
+			for (script in getCurrentMusicState().luaArray)
 			{
 				final funk:FunkinLua = cast(script, FunkinLua);
 				runningScripts.push(funk.scriptName);
@@ -575,7 +575,7 @@ class FunkinLua
 
 			var foundScript:String = findScript(luaFile);
 			if (foundScript != null)
-				for (luaInstance in cast(game.luaArray, Array<Dynamic>))
+				for (luaInstance in getCurrentMusicState().luaArray)
 				{
 					final funk:FunkinLua = cast(luaInstance, FunkinLua);
 					if (funk.scriptName == foundScript)
@@ -590,7 +590,7 @@ class FunkinLua
 		{
 			var foundScript:String = findScript(luaFile);
 			if (foundScript != null)
-				for (_luaInstance in cast(game.luaArray, Array<Dynamic>))
+				for (_luaInstance in getCurrentMusicState().luaArray)
 				{
 					final funk:FunkinLua = cast(_luaInstance, FunkinLua);
 					if (funk.scriptName == foundScript)
@@ -607,7 +607,7 @@ class FunkinLua
 		{
 			var foundScript:String = findScript(luaFile);
 			if (foundScript != null)
-				for (luaInstance in cast(game.luaArray, Array<Dynamic>))
+				for (luaInstance in getCurrentMusicState().luaArray)
 				{
 					final funk:FunkinLua = cast(luaInstance, FunkinLua);
 					if (funk.scriptName == foundScript)
@@ -618,7 +618,7 @@ class FunkinLua
 		{
 			var foundScript:String = findScript(luaFile);
 			if (foundScript != null)
-				for (luaInstance in cast(game.luaArray, Array<Dynamic>))
+				for (luaInstance in getCurrentMusicState().luaArray)
 				{
 					final funk:FunkinLua = cast(luaInstance, FunkinLua);
 					if (funk.scriptName == foundScript)
@@ -708,7 +708,7 @@ class FunkinLua
 			var foundScript:String = findScript(luaFile);
 			if (foundScript != null)
 			{
-				for (luaInstance in cast(game.luaArray, Array<Dynamic>))
+				for (luaInstance in getCurrentMusicState().luaArray)
 				{
 					final funk:FunkinLua = cast(luaInstance, FunkinLua);
 					if (funk.scriptName == foundScript)
@@ -727,7 +727,7 @@ class FunkinLua
 			#if FEATURE_HSCRIPT
 			function huntHScript(name:String)
 			{
-				for (script in cast(game.hscriptArray, Array<Dynamic>))
+				for (script in getCurrentMusicState().hscriptArray)
 				{
 					final hs:HScript = cast(script, HScript);
 					if (hs.origin == name)
@@ -1046,6 +1046,8 @@ class FunkinLua
 		NoteTweenFunctions.implement(this);
 		#if android AndroidFunctions.implement(this); #end
 
+		running++;
+		lastCalledScript = this;
 		try
 		{
 			var isString:Bool = !FileSystem.exists(scriptName);
@@ -1061,7 +1063,8 @@ class FunkinLua
 				trace(errorMsg);
 				CoolUtil.showPopUp(errorMsg, 'Error on lua script!');
 				luaTrace('$scriptName\n$errorMsg', true, false, FlxColor.RED);
-				lua = null;
+				running--;
+				stop();
 				return;
 			}
 			if (isString)
@@ -1069,7 +1072,14 @@ class FunkinLua
 		}
 		catch (e:Dynamic)
 		{
+			running--;
 			trace('$scriptName: $e');
+			return;
+		}
+		running--;
+		if (closed)
+		{
+			stop();
 			return;
 		}
 		call('onCreate', []);
@@ -1082,11 +1092,34 @@ class FunkinLua
 
 	public static var lastCalledScript:FunkinLua = null;
 
+	// How many calls into the script are going on, as it can not be freed during them
+	var running:Int = 0;
+
 	public function call(func:String, args:Array<Dynamic>):Dynamic
 	{
 		if (closed)
 			return ScriptResult.Continue;
 
+		final previous:FunkinLua = lastCalledScript;
+		final previousFunction:String = lastCalledFunction;
+
+		running++;
+		final result:Dynamic = callFunction(func, args);
+		running--;
+
+		if (closed)
+			stop();
+
+		// It was called by another script, or by a function of its own, that goes on now
+		if (previous != null && previous.running > 0)
+			lastCalledScript = previous;
+		if (running > 0)
+			lastCalledFunction = previousFunction;
+		return result;
+	}
+
+	function callFunction(func:String, args:Array<Dynamic>):Dynamic
+	{
 		lastCalledFunction = func;
 		lastCalledScript = this;
 		#if FEATURE_LUA
@@ -1129,7 +1162,7 @@ class FunkinLua
 				{
 					errorStr = getErrorMessage(status);
 				}
-				luaTrace("ERROR (" + func + "): " + errorStr, false, false, FlxColor.RED);
+				reportError(func, errorStr);
 				return ScriptResult.Continue;
 			}
 
@@ -1139,16 +1172,25 @@ class FunkinLua
 				result = ScriptResult.Continue;
 
 			Lua.pop(lua, 1);
-			if (closed)
-				stop();
 			return result;
 		}
-		catch (e:Dynamic)
+		catch (e:haxe.Exception)
 		{
-			trace(e);
+			reportError(func, Convert.describe(e));
 		}
 		#end
 		return ScriptResult.Continue;
+	}
+
+	var lastError:String = '';
+
+	function reportError(func:String, error:String):Void
+	{
+		if (getBool('luaDebugMode'))
+			luaTrace('ERROR ($func): $error', false, false, FlxColor.RED);
+		else if (lastError != error)
+			trace('ERROR ($scriptName, $func): $error'); // once, as it can be the same one every frame
+		lastError = error;
 	}
 
 	public function set(variable:String, data:Dynamic)
@@ -1173,10 +1215,11 @@ class FunkinLua
 		closed = true;
 
 		#if FEATURE_LUA
-		if (lua == null)
+		if (lua == null || running > 0)
 		{
 			return;
 		}
+		LuaFunction.closing(lua);
 		Lua.close(lua);
 		lua = null;
 		#end

@@ -8,7 +8,7 @@ class SoundFunctions
 	// Sound functions
 	public static function implement(funk:FunkinLua)
 	{
-		var game:Dynamic = FunkinLua.getCurrentMusicState();
+		final game:backend.IMusicState = FunkinLua.getCurrentMusicState();
 
 		funk.set("playMusic", function(sound:String, volume:Float = 1, loop:Bool = false)
 		{

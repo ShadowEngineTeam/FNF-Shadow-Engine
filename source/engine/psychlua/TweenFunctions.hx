@@ -9,7 +9,7 @@ class TweenFunctions
 {
 	public static function implement(funk:FunkinLua)
 	{
-		var game:Dynamic = FunkinLua.getCurrentMusicState();
+		final game:backend.IMusicState = FunkinLua.getCurrentMusicState();
 
 		// gay ass tweens
 		funk.set("startTween", function(tag:String, vars:String, values:Any = null, duration:Float, options:Any = null)

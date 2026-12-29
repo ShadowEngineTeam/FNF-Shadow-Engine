@@ -8,7 +8,7 @@ class NoteTweenFunctions
 	// Tween shit, but for strums
 	public static function implement(funk:FunkinLua)
 	{
-		var game:Dynamic = FunkinLua.getCurrentMusicState();
+		final game:backend.IMusicState = FunkinLua.getCurrentMusicState();
 
 		funk.set("noteTweenX", function(tag:String, note:Int, value:Dynamic, duration:Float, ease:String)
 		{

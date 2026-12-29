@@ -127,6 +127,13 @@ class ScriptManager
 		final exclusions:Null<Array<String>> = opts.exclusions;
 
 		for (script in hscriptArray)
+			if (script != null && script.destroyed)
+			{
+				hscriptArray = hscriptArray.filter(script -> script == null || !script.destroyed);
+				break;
+			}
+
+		for (script in hscriptArray)
 		{
 			if (script == null || !script.exists(funcToCall) || (exclusions != null && exclusions.contains(script.origin)))
 				continue;

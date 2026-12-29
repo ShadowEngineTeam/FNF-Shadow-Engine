@@ -149,7 +149,7 @@ class ExtraFunctions
 		{
 			if (FunkinLua.getCurrentMusicState().modchartSaves.exists(name))
 			{
-				var saveData:FlxSave = cast(FunkinLua.getCurrentMusicState().modchartSaves.get(name), FlxSave).data;
+				var saveData:Dynamic = cast(FunkinLua.getCurrentMusicState().modchartSaves.get(name), FlxSave).data;
 				if (Reflect.hasField(saveData, field))
 					return Reflect.field(saveData, field);
 				else
