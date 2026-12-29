@@ -282,13 +282,7 @@ class SustainSplash extends FlxSprite
 	override function update(elapsed:Float)
 	{
 		if (strumNote != null)
-		{
-			if (animation.curAnim.name != 'end')
-				alpha = strumNote.alpha;
-			else
-				alpha = ClientPrefs.data.splashAlpha;
-			setPosition(strumNote.x, strumNote.y);
-		}
+			followStrum();
 
 		if (Conductor.songPosition >= targetStrumTime && !reachedEnd)
 		{
@@ -309,10 +303,15 @@ class SustainSplash extends FlxSprite
 
 		_cameras = strumNote._cameras;
 
-		if ((x != strumNote.x || y != strumNote.y) && visible && active && alive && exists)
-			update(FlxG.elapsed);
+		followStrum();
 
 		super.draw();
+	}
+
+	private function followStrum():Void
+	{
+		alpha = animation.curAnim.name != 'end' ? strumNote.alpha : ClientPrefs.data.splashAlpha;
+		setPosition(strumNote.x, strumNote.y);
 	}
 
 	override public function kill():Void
