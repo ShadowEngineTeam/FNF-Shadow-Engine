@@ -127,7 +127,7 @@ class FunkinPreloader extends FlxBasePreloader
 
 	function getRatio():Float
 	{
-		#if mobile
+		#if (mobile || emscripten)
 		// openfl_dpi_aware already gives us the stage size in physical pixels.
 		if (this._width > 0 && this._height > 0)
 			return Math.min(this._width / BASE_WIDTH, this._height / BASE_HEIGHT);
