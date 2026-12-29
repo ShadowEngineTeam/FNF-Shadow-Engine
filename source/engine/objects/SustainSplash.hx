@@ -307,6 +307,8 @@ class SustainSplash extends FlxSprite
 		if (strumNote == null)
 			return;
 
+		_cameras = strumNote._cameras;
+
 		if ((x != strumNote.x || y != strumNote.y) && visible && active && alive && exists)
 			update(FlxG.elapsed);
 

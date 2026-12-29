@@ -133,7 +133,19 @@ class NoteSplash extends FlxSprite
 		if (note != null)
 			alpha = note.noteSplashData.a;
 		if (!ClientPrefs.data.disableRGBNotes)
+		{
 			rgbShader.copyValues(tempShader);
+
+			// The engine's own splashes have no colors of their own, so they get the default ones
+			if (PlayState.SONG?.disableNoteCustomColor && isEngineSplash(texture))
+			{
+				final colors:Array<FlxColor> = (PlayState.isPixelStage.priorityBool(usePixelTextures) ? ClientPrefs.defaultData.arrowRGBPixel : ClientPrefs.defaultData.arrowRGB)[direction];
+				rgbShader.r = colors[0];
+				rgbShader.g = colors[1];
+				rgbShader.b = colors[2];
+				rgbShader.mult = 1;
+			}
+		}
 
 		if (note != null)
 			antialiasing = note.noteSplashData.antialiasing;
@@ -168,6 +180,18 @@ class NoteSplash extends FlxSprite
 
 		if (animation.curAnim != null)
 			animation.curAnim.frameRate = FlxG.random.int(minFps, maxFps);
+	}
+
+	static function isEngineSplash(texture:String):Bool
+	{
+		if (texture != defaultNoteSplash + getSplashSkinPostfix())
+			return false;
+		#if FEATURE_MODS
+		final folder:String = PlayState.isPixelStage.priorityBool(usePixelTextures) ? 'pixelUI/' : '';
+		return !FileSystem.exists(Paths.modFolders('images/$folder$texture.${Paths.IMAGE_EXT}'));
+		#else
+		return true;
+		#end
 	}
 
 	public static function getSplashSkinPostfix()

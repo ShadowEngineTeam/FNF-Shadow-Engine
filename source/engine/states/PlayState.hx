@@ -1989,7 +1989,7 @@ class PlayState extends MusicBeatState
 
 			while (unspawnNotes.length > 0 && unspawnNotes[0].strumTime - Math.max(Conductor.songPosition, visualSongPosition) < time)
 			{
-				final dunceNote:Note = unspawnNotes.shift();
+				final dunceNote:Note = unspawnNotes[0];
 				notes.insert(0, dunceNote);
 				dunceNote.spawned = true;
 
@@ -2004,6 +2004,8 @@ class PlayState extends MusicBeatState
 					callOnLuas('onSpawnNote', args);
 					callOnHScript('onSpawnNote', [dunceNote]);
 				}
+
+				unspawnNotes.remove(dunceNote);
 			}
 		}
 
