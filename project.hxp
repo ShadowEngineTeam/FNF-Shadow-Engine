@@ -54,6 +54,8 @@ class Project extends HXProject
 		"json", "txt", "xml", "hx", "hxs", "hxc", "hscript", "lua", "luau", "frag", "vert", "glsl", "srt", "ini", "csv"
 	];
 
+	final webTextures:Array<{source:String, output:String, atlas:Bool}> = [];
+
 	public function new():Void
 	{
 		super();
@@ -415,19 +417,21 @@ class Project extends HXProject
 			for (font in ["DS-DIGI.TTF", "Quantico-Regular.ttf", "Inconsolata-Bold.ttf", "Inconsolata-Black.ttf"])
 				assets.push(new Asset('assets/fonts/$font', 'loading/$font', TEMPLATE));
 
+		// The web build has them all unless one is asked for, and backend.WebAssets downloads the one the device supports
+		final allFormats:Bool = isWeb() && !defines.exists("ASTC") && !defines.exists("BC") && !defines.exists("PNG");
 		final textureFormats:Array<String> = ["ASTC", "BC"];
 		final imageFolders:Array<String> = [];
 
 		for (format in textureFormats)
 		{
-			if (defines.exists(format))
+			if (allFormats || defines.exists(format))
 			{
 				setHaxedef("USING_GPU_TEXTURES");
 				imageFolders.push('images-${format.toLowerCase()}');
 			}
 		}
 
-		if (imageFolders.length == 0)
+		if (allFormats || imageFolders.length == 0)
 			imageFolders.push("images-png");
 
 		for (library in ASSET_LIBRARIES)
@@ -445,6 +449,8 @@ class Project extends HXProject
 			for (folder in imageFolders)
 				addAssetPath('assets/mobile-images/${folder.substr("images-".length)}', 'assets/shared/images', embed);
 		}
+
+		packWebTextures();
 
 		if (isLinux() && !isDebug())
 			addAsset("gamemode.ini");
@@ -520,7 +526,8 @@ class Project extends HXProject
 	function addAsset(path:String, ?rename:String, embed:Bool = false, library:String = "preload"):Void
 	{
 		final shaderSource:Bool = Path.extension(path).toLowerCase() == 'hlsl';
-		var asset:Asset = new Asset(path, rename, shaderSource ? TEXT : null, embed, true);
+		final texture:Bool = path.endsWith(".astc") || path.endsWith(".dds");
+		var asset:Asset = new Asset(path, rename, shaderSource ? TEXT : texture ? BINARY : null, embed, true);
 		asset.library = "default";
 
 		if (isWeb() && !embed)
@@ -529,9 +536,52 @@ class Project extends HXProject
 			if (library != "preload" && !(textFile && (library == "songs" || library == "videos")))
 				asset.library = library;
 			asset.embed = (asset.library != "default" && isWebOnDemand(library, asset.targetPath)) ? false : null;
+
+			if (texture)
+			{
+				asset.sourcePath = addWebTexture(path);
+				asset.targetPath += ".zst";
+				asset.resourceName += ".zst";
+			}
 		}
 
 		assets.push(asset);
+	}
+
+	/**
+	 * Compresses the textures of the web build that changed since the last one, which Lime decompresses in the browser.
+	 */
+	function packWebTextures():Void
+	{
+		if (webTextures.length == 0 || isDisplay())
+			return;
+
+		final sdk:Null<String> = defines.get("EMSDK") ?? environment.get("EMSDK");
+		final versions:String = '$sdk/node';
+		if (sdk == null || !FileSystem.exists(versions))
+			error("Packing the web textures needs EMSDK to be the path of the Emscripten SDK.");
+
+		final installed:Array<String> = FileSystem.readDirectory(versions);
+		installed.sort((a, b) -> Std.parseInt(b) - Std.parseInt(a));
+
+		final list:String = "export/textures/list.json";
+		File.saveContent(list, haxe.Json.stringify(webTextures));
+		if (Sys.command('$versions/${installed[0]}/bin/node', ["gpu_texture_generator/pack_web_textures.js", list]) != 0)
+			error("Could not pack the web textures.");
+	}
+
+	function addWebTexture(path:String):String
+	{
+		final output:String = 'export/textures/$path.zst';
+		if (!FileSystem.exists(output) || FileSystem.stat(output).mtime.getTime() < FileSystem.stat(path).mtime.getTime())
+		{
+			final data:String = Path.withoutExtension(~/\/images-(astc|bc)\//.replace(path, "/images/"));
+			final atlas:Bool = FileSystem.exists('$data.xml') || FileSystem.exists('$data.json') || FileSystem.exists('$data.txt');
+
+			FileSystem.createDirectory("export/textures");
+			webTextures.push({source: path, output: output, atlas: atlas});
+		}
+		return output;
 	}
 
 	static function isWebOnDemand(library:String, targetPath:String):Bool

@@ -13,6 +13,7 @@
 - Shader blends now come from OpenFL and flixel, ColorSwap and PsychCamera follow them
 - Shader mods can use HLSL (`.hlsl`) as well as GLSL, with more file name endings
 - Added a web build: assets download on demand, mods, Lua and videos work, touch devices get the touch controls, and mods, `modsList.txt` and saves are kept between visits (threaded unless built with `HXCPP_NO_WASM_PTHREADS`)
+- The web build has ASTC, BC and PNG images, and downloads only the best ones the device supports
 - Added `env.txt` on Android and iOS to set environment variables before the game starts
 - Added a fourth FPS counter mode with bgfx's stats, and a Debug Display option to pick the mode on iOS and the web
 - Added a Screenshot key on desktop and the web (F10 by default)
@@ -78,6 +79,7 @@
 - Fixed pixel note splashes sitting off their strums with RGB notes disabled
 - Fixed mixed up frames in the pixel note splashes
 - Fixed hold splashes animating too fast while their strum moves
+- Fixed characters and stages not being preloaded in builds with ASTC or BC images, and folders of images never being preloaded
 - Fixed Lua's `callMethod` without arguments, `runHaxeCode` ignoring its variables after the first call, and Lua functions doing nothing in coroutines
 - Fixed memory kept by Lua scripts that close themselves or fail to load, by `runHaxeCode`, by HScript classes, by `makeLuaCamera` and by the vocals of each song
 - Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript

@@ -472,8 +472,7 @@ class LoadingState extends MusicBeatState
 
 	public static function clearInvalids()
 	{
-		clearInvalidFrom(imagesToPrepare, 'images', ['png'], IMAGE); // leaving this as is
-		// clearInvalidFrom(imagesToPrepare, 'images', ['.${Paths.IMAGE_EXT}'], Paths.IMAGE_ASSETTYPE);
+		clearInvalidFrom(imagesToPrepare, 'images', [Paths.IMAGE_EXT] #if USING_GPU_TEXTURES .concat(Paths.GPU_IMAGE_EXTS) #end, IMAGE);
 		clearInvalidFrom(soundsToPrepare, 'sounds', Paths.SOUND_EXTS, SOUND);
 		clearInvalidFrom(musicToPrepare, 'music', Paths.SOUND_EXTS, SOUND);
 		clearInvalidFrom(songsToPrepare, 'songs', Paths.SOUND_EXTS, SOUND);
@@ -495,9 +494,9 @@ class LoadingState extends MusicBeatState
 					for (subfolder in Mods.directoriesWithFile(roots[r], '$prefix/$folder', r == roots.length - 1))
 						for (file in FileSystem.readDirectory(subfolder))
 							for (ext in exts)
-								if (file.endsWith(ext))
+								if (file.endsWith('.$ext'))
 								{
-									arr.push(folder + file.substr(0, file.length - ext.length));
+									arr.push(folder + file.substr(0, file.length - ext.length - 1));
 									break;
 								}
 
@@ -820,8 +819,9 @@ class LoadingState extends MusicBeatState
 				catch (e:Dynamic)
 					trace('ERROR! fail on preloading image $image: $e');
 
-				#if (ON_DEMAND_ASSETS && !USING_GPU_TEXTURES)
-				if (file != null)
+				#if ON_DEMAND_ASSETS
+				// Pixels of a compressed texture are read from its file, so that stays until the image is freed
+				if (file != null #if USING_GPU_TEXTURES && !Paths.isGpuImageExt(file) #end)
 					WebAssets.release(file);
 				#end
 

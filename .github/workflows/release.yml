@@ -98,7 +98,7 @@ jobs:
       os: xcode-27
       buildArgs: "webassembly -final"
       rebuildArgs: "-nocffi"
-      assetType: PNG
+      assetType: ALL
       artifactName: EmscriptenBuild
       artifactPath: export/release/webassembly/bin
 
@@ -109,7 +109,7 @@ jobs:
     secrets:
       SE_WASM_TOKEN: ${{ secrets.SE_WASM_TOKEN }}
     with:
-      artifactName: EmscriptenBuild-PNG
+      artifactName: EmscriptenBuild-ALL
 
   Build-macOS-x86_64:
     name: Build (macOS x86_64)

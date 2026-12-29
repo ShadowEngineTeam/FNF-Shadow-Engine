@@ -28,7 +28,7 @@ lime test windows -D ASTC            # build + run
 lime test windows -D ASTC -debug     # debug build
 ```
 
-- **Every `lime` command needs a texture-format define: `-D ASTC` or `-D BC`.** In this repo, use `-D ASTC`. The define selects which compressed-texture asset set (`assets/images-astc`, `images-bc`, or `images-png` fallback) gets bundled; CI uses BC for x86 desktop and ASTC for ARM/mobile targets.
+- **Every `lime` command needs a texture-format define: `-D ASTC` or `-D BC`.** In this repo, use `-D ASTC`. The define selects which compressed-texture asset set (`assets/images-astc`, `images-bc`, or `images-png` fallback) gets bundled; CI uses BC for x86 desktop and ASTC for ARM/mobile targets. The web build bundles all three without a define, and `backend.WebAssets.pickImageFormat()` leaves only the one the device supports (ASTC, then BC, then PNG) before anything downloads.
 - **There is no test suite and no separate lint step.** Verification is a full `lime build windows -D ASTC`: Haxe type/null-safety errors abort in the early compiler phase (fast); only a clean pass reaches the long C++ codegen. Run it in the background and keep working. Do not use `lime display`-based typecheck shortcuts.
 - Output lands in `export/release/<target>/bin/` (or `export/debug/` for `-debug` builds).
 - Other targets: `linux`, `mac`, `android`, `ios` (see `.github/workflows/main.yml` for the exact per-platform flags).

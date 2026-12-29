@@ -66,6 +66,45 @@ class WebAssets
 	static final warnedMainThreadDownloads:Map<String, Bool> = [];
 	static inline final LIBRARY_LOAD_ATTEMPTS:Int = 3;
 
+	/**
+	 * Leaves only the images of the best format the device has, ASTC, then BC, then PNG, so the others are never downloaded.
+	 * Has to be called after the libraries are registered, and before any is loaded.
+	 */
+	public static function pickImageFormat():Void
+	{
+		#if USING_GPU_TEXTURES
+		final context:openfl.display3D.Context3D = openfl.Lib.current.stage.context3D;
+		final format:String = context.isASTCSupported() ? 'astc' : context.isBCSupported(BC7) ? 'dds' : 'png';
+		trace('Image format: $format');
+
+		for (library in LimeAssets.libraries)
+		{
+			for (id in [for (id in library.paths.keys()) id])
+			{
+				final base:String = haxe.io.Path.withoutExtension(id);
+				final unused:Bool = switch (haxe.io.Path.extension(id))
+				{
+					case extension = 'astc' | 'dds': extension != format && (library.paths.exists('$base.$format') || library.paths.exists('$base.png'));
+					case 'png': format != 'png' && library.paths.exists('$base.$format');
+					default: false;
+				}
+
+				if (!unused)
+					continue;
+
+				if (library.preload.get(id) == true)
+					library.bytesTotal -= library.sizes.get(id);
+				library.paths.remove(id);
+				library.preload.remove(id);
+				library.sizes.remove(id);
+				library.types.remove(id);
+			}
+		}
+
+		AssetIndex.invalidate();
+		#end
+	}
+
 	public static function exists(library:String):Bool
 		return LimeAssets.getLibrary(library) != null;
 
@@ -195,7 +234,7 @@ class WebAssets
 			return;
 		}
 
-		library.loadBytes(path).onComplete(bytes ->
+		library.__loadFile(path).onComplete(bytes ->
 		{
 			if (bytes != null)
 				library.cachedBytes.set(path, bytes);
@@ -233,7 +272,7 @@ class WebAssets
 		trace('WARNING: $path was not preloaded, downloading it now');
 
 		final data:Null<BytesData> = untyped __cpp__("se_fetch_sync_bytes ({0})", library.getPath(path));
-		return data != null ? Bytes.ofData(data) : null;
+		return data != null ? library.__decompress(path, lime.utils.Bytes.ofData(data)) : null;
 	}
 
 	/**
