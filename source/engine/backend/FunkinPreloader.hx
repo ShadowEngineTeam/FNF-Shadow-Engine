@@ -337,6 +337,7 @@ class FunkinPreloader extends FlxBasePreloader
 			{
 				currentState = STATE_COMPILING_SHADERS;
 				compileShaders();
+				return compilingShadersPercent;
 			}
 			return percent;
 		}
@@ -422,12 +423,6 @@ class FunkinPreloader extends FlxBasePreloader
 		#if emscripten
 		if (currentState == STATE_COMPLETE && completeTime > 0.0 && elapsed - completeTime > FADE_TIME)
 			currentState = STATE_TOUCH_HERE_TO_PLAY;
-
-		// One bar for both steps
-		if (currentState == STATE_NOT_STARTED || currentState == STATE_DOWNLOADING_ASSETS)
-			percent *= 0.5;
-		else if (currentState == STATE_COMPILING_SHADERS)
-			percent = 0.5 + compilingShadersPercent * 0.5;
 		#else
 		if (completeTime > 0.0)
 		{
