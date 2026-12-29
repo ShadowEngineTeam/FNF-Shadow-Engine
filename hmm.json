@@ -9,13 +9,13 @@
     {
       "name": "openfl",
       "type": "git",
-      "ref": "f41721659c3cfd1bc6cd64742b5e1811196787bc",
+      "ref": "8bb2186a25e66ca7e647a6c2878ab17122407c17",
       "url": "https://github.com/ShadowEngineTeam/openfl"
     },
     {
       "name": "flixel",
       "type": "git",
-      "ref": "1f299ee9150afe5793ba929c76ef98842f995698",
+      "ref": "a1990264f4233efa5ae6d8a83f49dafe15c5de23",
       "url": "https://github.com/ShadowEngineTeam/flixel"
     },
     {
@@ -87,7 +87,7 @@
     {
       "name": "flixel-animate",
       "type": "git",
-      "ref": "0170b6bb1881a0f38914feebaa5c29415f1fe3b9",
+      "ref": "1cb2fba0a22f332e25255afd28970dfc8d8f5674",
       "url": "https://github.com/ShadowEngineTeam/flixel-animate"
     },
     {

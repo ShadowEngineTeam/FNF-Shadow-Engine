@@ -67,6 +67,8 @@
 - Scripts can show the extra touch button for songs with a mechanic (`needsExtraButton`)
 - Songs are judged and drawn behind the audio device's buffer
 - Songs and music stream while they play instead of being decoded whole, so they start at once and use less memory, and menu, pause and Freeplay preview music load without freezing the game
+- Fixed characters made of several texture atlases (Boyfriend, sserafim) staying in GPU memory after the song, and the web build keeping the audio of every song played
+- Fixed a crash when a song is left during the game over screen, and Discord RPC leaving threads running
 - Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
 - Reworked the mods menu: mods are imported as zip, 7z, rar or tar archives (with a file picker on iOS), unpacked a file at a time, mods can be deleted, the mods folder button moved there, and mod icons can be animated GIF or WebP (`pack.gif`, `pack.webp`)
 - Fixed doubled vocals and stacked song sync threads

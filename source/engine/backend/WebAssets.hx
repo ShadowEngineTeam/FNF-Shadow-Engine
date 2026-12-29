@@ -247,5 +247,19 @@ class WebAssets
 		if (library != null && library.preload.get(path) != true)
 			library.cachedBytes.remove(path);
 	}
+
+	/**
+	 * Frees the audio files of every song but the one in the folder `song`. They stream from memory, so they stay in it.
+	 */
+	public static function releaseSongsExcept(song:Null<String>):Void
+	{
+		final library:Null<AssetLibrary> = LimeAssets.getLibrary('songs');
+		if (library == null)
+			return;
+
+		for (path in [for (path in library.cachedBytes.keys()) path])
+			if (library.preload.get(path) != true && (song == null || !path.contains('/songs/$song/')))
+				library.cachedBytes.remove(path);
+	}
 }
 #end

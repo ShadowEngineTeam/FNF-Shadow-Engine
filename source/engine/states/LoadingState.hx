@@ -195,6 +195,7 @@ class LoadingState extends MusicBeatState
 		#if ON_DEMAND_ASSETS
 		librariesToLoad = directory == 'shared' ? ['shared'] : ['shared', directory];
 		WebAssets.unloadLibrariesExcept(librariesToLoad);
+		WebAssets.releaseSongsExcept(PlayState.SONG != null ? Paths.formatToSongPath(PlayState.SONG.song) : null);
 
 		if (hasDownloads())
 			return {state: LoadingState, args: [target, args, stopMusic]};

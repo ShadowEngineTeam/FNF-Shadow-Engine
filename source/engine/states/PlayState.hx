@@ -4050,6 +4050,7 @@ class PlayState extends MusicBeatState
 		@:privateAccess
 		FlxG.game._filters = [];
 		camGame.filters = camHUD.filters = camOther.filters = [];
+		psychlua.ShaderFunctions.storedFilters.clear();
 
 		#if FEATURE_MULTITHREADING
 		shutdownThread = true;

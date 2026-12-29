@@ -533,7 +533,12 @@ class FlxAnimateFrames extends FlxAtlasFrames
 		{
 			// Add the texture atlas collection
 			var animateCollection:FlxAnimateFrames = cast collection;
+			if (animateCollection == this || addedCollections.contains(animateCollection))
+				return this;
+
+			// Nothing else counts the use, and it has to go when these frames do
 			addedCollections.push(animateCollection);
+			animateCollection.parent.incrementUseCount();
 
 			// Add other non-texture atlas frames that could've been added to the animate frames, such as Sparrow
 
@@ -686,6 +691,13 @@ class FlxAnimateFrames extends FlxAtlasFrames
 		_stageMatrix = null;
 		checkedDirtySymbols = null;
 		dictionary = null;
+
+		#if (flixel >= "5.4.0")
+		final added:Array<FlxAnimateFrames> = addedCollections;
+		addedCollections = [];
+		for (collection in added)
+			collection.parent?.decrementUseCount();
+		#end
 	}
 
 	var _stageMatrix:FlxMatrix;

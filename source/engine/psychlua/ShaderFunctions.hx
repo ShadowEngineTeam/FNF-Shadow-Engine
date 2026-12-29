@@ -5,7 +5,8 @@ import flixel.addons.display.FlxRuntimeShader;
 
 class ShaderFunctions
 {
-	private static var storedFilters:Map<String, ShaderFilter> = [];
+	/** The camera shaders of the song, forgotten once it is left. */
+	public static final storedFilters:Map<String, ShaderFilter> = [];
 
 	public static function implement(funk:FunkinLua)
 	{
