@@ -10,6 +10,9 @@ import flixel.addons.transition.FlxTransitionableState;
 import flixel.input.keyboard.FlxKey;
 #end
 
+#if emscripten
+@:cppFileCode('#include <emscripten.h>')
+#end
 class Main extends Sprite
 {
 	public static var fpsVar:Framerate;
@@ -107,6 +110,10 @@ class Main extends Sprite
 			if (Controls.instance?.justReleased('fullscreen'))
 				FlxG.fullscreen = !FlxG.fullscreen;
 		});
+		#if emscripten
+		// Until now it was the browser's
+		untyped __cpp__('MAIN_THREAD_EM_ASM({ Module["limeOwnsF11"] = true; })');
+		#end
 
 		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, (e:KeyboardEvent) ->
 		{
