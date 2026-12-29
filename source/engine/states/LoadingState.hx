@@ -572,29 +572,21 @@ class LoadingState extends MusicBeatState
 
 	static function preloadSongAudio(song:SwagSong, playerVocals:Null<String>, opponentVocals:Null<String>):Void
 	{
-		function addFirstAvailable(keys:Array<String>):Void
+		for (key in Song.instrumentalKeys(song.song, song.variant, PlayState.altInstrumental))
 		{
-			for (key in keys)
+			if (Paths.findSoundFile(null, key) != null)
 			{
-				if (Paths.findSoundFile(null, key) != null)
-				{
-					songsToPrepare.push(key.substr('songs/'.length));
-					return;
-				}
+				songsToPrepare.push(key.substr('songs/'.length));
+				break;
 			}
 		}
-
-		addFirstAvailable(Song.instrumentalKeys(song.song, song.variant, PlayState.altInstrumental));
 		if (!song.needsVoices)
 			return;
 
-		final playerKeys:Array<String> = Song.vocalKeys(song.song, song.variant, playerVocals ?? '')
-			.concat(Song.vocalKeys(song.song, song.variant, 'Player'))
-			.concat(Song.vocalKeys(song.song, song.variant));
-		final opponentKeys:Array<String> = Song.vocalKeys(song.song, song.variant, opponentVocals ?? '')
-			.concat(Song.vocalKeys(song.song, song.variant, 'Opponent'));
-		addFirstAvailable(playerKeys);
-		addFirstAvailable(opponentKeys);
+		final voices:{player:Null<String>, opponent:Null<String>} = Song.pickVocals(song.song, song.variant, playerVocals, opponentVocals);
+		for (key in [voices.player, voices.opponent])
+			if (key != null)
+				songsToPrepare.push(key.substr('songs/'.length));
 	}
 
 	static function filesToDownload():Array<String>

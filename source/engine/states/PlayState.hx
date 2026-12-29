@@ -1384,9 +1384,6 @@ class PlayState extends MusicBeatState
 	inline function findInst():Sound
 		return Song.findInst(SONG.song, SONG.variant, altInstrumental, true);
 
-	inline function findVocals(?name:String):Sound
-		return Song.findVocals(SONG.song, SONG.variant, name, true);
-
 	function startSong():Void
 	{
 		startingSong = false;
@@ -1452,11 +1449,12 @@ class PlayState extends MusicBeatState
 		{
 			if (SONG.needsVoices)
 			{
-				final playerVocals:Sound = findVocals(boyfriend.vocalsFile) ?? findVocals('Player') ?? findVocals();
+				final voices:{player:Null<String>, opponent:Null<String>} = Song.pickVocals(SONG.song, SONG.variant, boyfriend.vocalsFile, dad.vocalsFile);
+				final playerVocals:Null<Sound> = voices.player != null ? Paths.returnSound(null, voices.player, null, true) : null;
 				vocals.loadAudio(playerVocals);
 				vocals.pitch = playbackRate;
 
-				final oppVocals:Sound = findVocals(dad.vocalsFile) ?? findVocals('Opponent');
+				final oppVocals:Null<Sound> = voices.opponent != null ? Paths.returnSound(null, voices.opponent, null, true) : null;
 				// The same file would play twice
 				if (oppVocals != null && !Paths.isSameSound(oppVocals, playerVocals)) {
 					opponentVocals.loadAudio(oppVocals);

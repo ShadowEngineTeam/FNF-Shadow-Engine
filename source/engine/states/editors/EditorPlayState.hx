@@ -439,13 +439,12 @@ class EditorPlayState extends MusicBeatSubstate
 		{
 			if (songData.needsVoices)
 			{
-				final playerVocals:Sound = Song.findVocals(songData.song, songData.variant, boyfriendVocals, true)
-					?? Song.findVocals(songData.song, songData.variant, 'Player', true) ?? Song.findVocals(songData.song, songData.variant, null, true);
+				final voices:{player:Null<String>, opponent:Null<String>} = Song.pickVocals(songData.song, songData.variant, boyfriendVocals, dadVocals);
+				final playerVocals:Null<Sound> = voices.player != null ? Paths.returnSound(null, voices.player, null, true) : null;
 				vocals.loadAudio(playerVocals);
 
 				// The same file would play twice
-				final oppVocals:Sound = Song.findVocals(songData.song, songData.variant, dadVocals, true)
-					?? Song.findVocals(songData.song, songData.variant, 'Opponent', true);
+				final oppVocals:Null<Sound> = voices.opponent != null ? Paths.returnSound(null, voices.opponent, null, true) : null;
 				if (oppVocals != null && !Paths.isSameSound(oppVocals, playerVocals))
 					opponentVocals.loadAudio(oppVocals);
 			}

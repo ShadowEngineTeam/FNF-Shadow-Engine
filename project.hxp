@@ -589,10 +589,7 @@ class Project extends HXProject
 		if (library == "songs" || library == "videos")
 			return true;
 
-		return library == "shared"
-			&& (targetPath.startsWith("assets/shared/images/characters/")
-				|| targetPath.startsWith("assets/shared/images/resultScreen/")
-				|| targetPath.startsWith("assets/shared/music/results/"));
+		return library == "shared" && targetPath.startsWith("assets/shared/images/characters/");
 	}
 
 	public function addAssetPath(path:String, ?rename:String, embed:Bool = false, library:String = "preload"):Void

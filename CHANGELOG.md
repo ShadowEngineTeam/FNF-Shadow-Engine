@@ -80,6 +80,10 @@
 - Fixed mixed up frames in the pixel note splashes
 - Fixed hold splashes animating too fast while their strum moves
 - Fixed characters and stages not being preloaded in builds with ASTC or BC images, and folders of images never being preloaded
+- Fixed songs playing the normal vocals over the Erect instrumental when the Erect vocals are in one file
+- Fixed characters made of a texture atlas and a sprite sheet, such as Pico, failing to load the second time
+- Fixed the snow in the Christmas stages showing missing textures
+- Removed base game files nothing uses
 - Fixed Lua's `callMethod` without arguments, `runHaxeCode` ignoring its variables after the first call, and Lua functions doing nothing in coroutines
 - Fixed memory kept by Lua scripts that close themselves or fail to load, by `runHaxeCode`, by HScript classes, by `makeLuaCamera` and by the vocals of each song
 - Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
