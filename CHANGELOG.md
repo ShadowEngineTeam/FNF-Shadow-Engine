@@ -75,6 +75,7 @@
 - HScript supports regular expressions, map comprehensions and enum values without the enum's name, and setting a variable of the state by its name changes it
 - Fixed Lua's `getDataFromSave` always giving the default, and `isRunning`, `getRunningScripts`, `callScript`, `removeLuaScript`, `removeHScript`, `getGlobalFromScript`, `setGlobalFromScript`, `setSoundVolume` and the camera shader functions failing
 - Fixed `onSpawnNote` scripts finding the next note in `unspawnNotes` instead of the one that spawned, hold splashes staying behind when a script moves the strums to another camera, and red and green note splashes in charts without custom note colors
+- Fixed pixel note splashes sitting off their strums with RGB notes disabled
 - Fixed Lua's `callMethod` without arguments, `runHaxeCode` ignoring its variables after the first call, and Lua functions doing nothing in coroutines
 - Fixed memory kept by Lua scripts that close themselves or fail to load, by `runHaxeCode`, by HScript classes, by `makeLuaCamera` and by the vocals of each song
 - Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
