@@ -5,17 +5,21 @@ import flixel.tweens.FlxTween;
 
 class NoteTweenFunctions
 {
+	private static var game(get, never):backend.IMusicState;
+
+	inline private static function get_game()
+		return FunkinLua.getCurrentMusicState();
+
 	// Tween shit, but for strums
 	public static function implement(funk:FunkinLua)
 	{
-		final game:backend.IMusicState = FunkinLua.getCurrentMusicState();
-
 		funk.set("noteTweenX", function(tag:String, note:Int, value:Dynamic, duration:Float, ease:String)
 		{
+			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
 			LuaUtils.cancelTween(tag);
 			if (note < 0)
 				note = 0;
-			var testicle:StrumNote = cast(game, PlayState).strumLineNotes.members[note % cast(cast(game, PlayState).strumLineNotes.length, Int)];
+			var testicle:StrumNote = PlayState.instance.strumLineNotes.members[note % cast(PlayState.instance.strumLineNotes.length, Int)];
 
 			if (testicle != null)
 			{
@@ -31,10 +35,11 @@ class NoteTweenFunctions
 		});
 		funk.set("noteTweenY", function(tag:String, note:Int, value:Dynamic, duration:Float, ease:String)
 		{
+			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
 			LuaUtils.cancelTween(tag);
 			if (note < 0)
 				note = 0;
-			var testicle:StrumNote = cast(game, PlayState).strumLineNotes.members[note % cast(cast(game, PlayState).strumLineNotes.length, Int)];
+			var testicle:StrumNote = PlayState.instance.strumLineNotes.members[note % cast(PlayState.instance.strumLineNotes.length, Int)];
 
 			if (testicle != null)
 			{
@@ -50,10 +55,11 @@ class NoteTweenFunctions
 		});
 		funk.set("noteTweenAngle", function(tag:String, note:Int, value:Dynamic, duration:Float, ease:String)
 		{
+			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
 			LuaUtils.cancelTween(tag);
 			if (note < 0)
 				note = 0;
-			var testicle:StrumNote = cast(game, PlayState).strumLineNotes.members[note % cast(cast(game, PlayState).strumLineNotes.length, Int)];
+			var testicle:StrumNote = PlayState.instance.strumLineNotes.members[note % cast(PlayState.instance.strumLineNotes.length, Int)];
 
 			if (testicle != null)
 			{
@@ -69,10 +75,11 @@ class NoteTweenFunctions
 		});
 		funk.set("noteTweenDirection", function(tag:String, note:Int, value:Dynamic, duration:Float, ease:String)
 		{
+			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
 			LuaUtils.cancelTween(tag);
 			if (note < 0)
 				note = 0;
-			var testicle:StrumNote = cast(game, PlayState).strumLineNotes.members[note % cast(cast(game, PlayState).strumLineNotes.length, Int)];
+			var testicle:StrumNote = PlayState.instance.strumLineNotes.members[note % cast(PlayState.instance.strumLineNotes.length, Int)];
 
 			if (testicle != null)
 			{
@@ -88,10 +95,11 @@ class NoteTweenFunctions
 		});
 		funk.set("noteTweenAlpha", function(tag:String, note:Int, value:Dynamic, duration:Float, ease:String)
 		{
+			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
 			LuaUtils.cancelTween(tag);
 			if (note < 0)
 				note = 0;
-			var testicle:StrumNote = cast(game, PlayState).strumLineNotes.members[note % cast(cast(game, PlayState).strumLineNotes.length, Int)];
+			var testicle:StrumNote = PlayState.instance.strumLineNotes.members[note % cast(PlayState.instance.strumLineNotes.length, Int)];
 
 			if (testicle != null)
 			{

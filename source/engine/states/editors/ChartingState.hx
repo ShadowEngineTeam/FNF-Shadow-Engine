@@ -1698,7 +1698,7 @@ class ChartingState extends MusicBeatState
 			vocals.loadAudio(playerVocals);
 		}
 		vocals.autoDestroy = false;
-		FlxG.sound.list.add(vocals);
+		Song.trackVocals(vocals);
 
 		opponentVocals = new FlxSound();
 		try
@@ -1709,7 +1709,7 @@ class ChartingState extends MusicBeatState
 				opponentVocals.loadAudio(oppVocals);
 		}
 		opponentVocals.autoDestroy = false;
-		FlxG.sound.list.add(opponentVocals);
+		Song.trackVocals(opponentVocals);
 
 		generateSong();
 		FlxG.sound.music.pause();

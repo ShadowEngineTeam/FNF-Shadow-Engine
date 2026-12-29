@@ -17,13 +17,18 @@ class ScriptedSubState extends MusicBeatSubstate
 
 	override function create()
 	{
-		var scriptBase:String = this.scriptFile;
-		var ext:String = haxe.io.Path.extension(scriptBase);
-		if (ext != null)
-			scriptBase = scriptBase.substr(0, scriptBase.length - ext.length - 1);
+		final scriptBase:String = haxe.io.Path.withoutExtension(scriptFile);
 
 		#if FEATURE_LUA
+		// New Lua scripts go to the state below, but these must get this substate's callbacks and end with it
+		final below:backend.IMusicState = FunkinLua.getCurrentMusicState();
+		final others:Array<FunkinLua> = below.luaArray.copy();
 		startLuasNamed(scriptBase);
+		for (script in below.luaArray.filter(script -> !others.contains(script)))
+		{
+			below.luaArray.remove(script);
+			luaArray.push(script);
+		}
 		#end
 
 		#if FEATURE_HSCRIPT
@@ -46,11 +51,11 @@ class ScriptedSubState extends MusicBeatSubstate
 	public function callOnSubStateScripts(funcToCall:String, args:Array<Dynamic> = null, ignoreStops = false, excludeValues:Array<Dynamic> = null):Dynamic
 	{
 		#if (FEATURE_HSCRIPT || FEATURE_LUA)
-		var musicState:MusicBeatSubstate = MusicBeatSubstate.instance;
-		var excludedScripts = [#if FEATURE_LUA for (script in musicState.luaArray) script.scriptName #end].concat([#if FEATURE_HSCRIPT for (script in musicState.hscriptArray) script.origin #end]);
-		excludedScripts.remove(scriptFile);
+		var excludedScripts = [#if FEATURE_LUA for (script in luaArray) script.scriptName #end].concat([#if FEATURE_HSCRIPT for (script in hscriptArray) script.origin #end]);
+		final scriptBase:String = haxe.io.Path.withoutExtension(scriptFile);
+		excludedScripts = excludedScripts.filter(script -> !haxe.io.Path.withoutExtension(script).endsWith(scriptBase));
 
-		return musicState.callOnScripts(funcToCall, args, ignoreStops, excludedScripts, excludeValues);
+		return callOnScripts(funcToCall, args, ignoreStops, excludedScripts, excludeValues);
 		#else
 		return null;
 		#end

@@ -234,7 +234,7 @@ class HScript extends SScript
 		set('keyboardReleased', function(name:String) return Reflect.getProperty(FlxG.keys.justReleased, name));
 
 		set('anyGamepadJustPressed', function(name:String) return FlxG.gamepads.anyJustPressed(name));
-		set('anyGamepadPressed', function(name:String) FlxG.gamepads.anyPressed(name));
+		set('anyGamepadPressed', function(name:String) return FlxG.gamepads.anyPressed(name));
 		set('anyGamepadReleased', function(name:String) return FlxG.gamepads.anyJustReleased(name));
 
 		set('gamepadAnalogX', function(id:Int, ?leftStick:Bool = true)
@@ -338,12 +338,15 @@ class HScript extends SScript
 		#if FEATURE_LUA
 		set('createGlobalCallback', function(name:String, func:Dynamic)
 		{
-			for (script in cast(FunkinLua.getCurrentMusicState().luaArray, Array<Dynamic>))
-			{
-				final funk:FunkinLua = cast(script, FunkinLua);
-				if (funk != null && funk.lua != null && !funk.closed)
-					Convert.addCallback(funk.lua, name, func);
-			}
+			// Global scripts run before the first state that has scripts
+			final state:backend.IMusicState = FunkinLua.getCurrentMusicState();
+			if (state != null)
+				for (script in cast(state.luaArray, Array<Dynamic>))
+				{
+					final funk:FunkinLua = cast(script, FunkinLua);
+					if (funk != null && funk.lua != null && !funk.closed)
+						Convert.addCallback(funk.lua, name, func);
+				}
 
 			FunkinLua.customFunctions.set(name, func);
 		});

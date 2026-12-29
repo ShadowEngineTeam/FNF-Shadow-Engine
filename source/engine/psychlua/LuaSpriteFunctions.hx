@@ -6,10 +6,13 @@ import substates.GameOverSubstate;
 
 class LuaSpriteFunctions
 {
+	private static var game(get, never):backend.IMusicState;
+
+	inline private static function get_game()
+		return FunkinLua.getCurrentMusicState();
+
 	public static function implement(funk:FunkinLua)
 	{
-		final game:backend.IMusicState = FunkinLua.getCurrentMusicState();
-
 		funk.set("makeLuaSprite", function(tag:String, ?image:String = null, ?x:Float = 0, ?y:Float = 0)
 		{
 			tag = tag.replace('.', '');
@@ -194,9 +197,9 @@ class LuaSpriteFunctions
 			}
 		});
 
-		funk.set("luaSpriteExists", game.modchartSprites.exists);
-		funk.set("luaTextExists", game.modchartTexts.exists);
-		funk.set("luaSoundExists", game.modchartSounds.exists);
+		funk.set("luaSpriteExists", (tag:String) -> game.modchartSprites.exists(tag));
+		funk.set("luaTextExists", (tag:String) -> game.modchartTexts.exists(tag));
+		funk.set("luaSoundExists", (tag:String) -> game.modchartSounds.exists(tag));
 
 		funk.set("setObjectCamera", function(obj:String, camera:String = '')
 		{

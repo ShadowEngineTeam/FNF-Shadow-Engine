@@ -76,7 +76,11 @@ class GlobalScript
 		#if FEATURE_HSCRIPT
 		for (script in hscriptArray)
 			if (script != null)
+			{
+				if (script.exists('onDestroy'))
+					script.call('onDestroy');
 				script.destroy();
+			}
 		hscriptArray.resize(0);
 		hscript.SScript.global.clear();
 		#end
@@ -107,13 +111,9 @@ class GlobalScript
 				continue;
 			if (script.exists(func))
 			{
-				try
-				{
-					script.call(func, args);
-				}
-				catch (e:Dynamic)
-				{
-				}
+				final result:hscript.SScript.FunctionCall = script.call(func, args);
+				if (!result.succeeded && result.exceptions.length > 0)
+					reportError('ERROR (${script.origin}: $func) - ${result.exceptions[0]}');
 			}
 		}
 		#end
@@ -136,6 +136,7 @@ class GlobalScript
 
 	static function reportError(msg:String)
 	{
+		trace(msg);
 		if (FlxG.state != null && Std.isOfType(FlxG.state, MusicBeatState))
 			cast(FlxG.state, MusicBeatState).addTextToDebug(msg, 0xFFFF0000);
 	}
@@ -145,7 +146,11 @@ class GlobalScript
 		#if FEATURE_HSCRIPT
 		for (script in hscriptArray)
 			if (script != null)
+			{
+				if (script.exists('onDestroy'))
+					script.call('onDestroy');
 				script.destroy();
+			}
 		hscriptArray = [];
 		#end
 

@@ -212,6 +212,13 @@ class Song
 	public static function findVocals(song:String, ?variant:String, ?name:String, stream:Bool = false):Null<Sound>
 		return findSongSound(vocalKeys(song, variant, name), stream);
 
+	/** Empty vocals stay out of the list, as it would reuse them for the next sound that plays. */
+	public static function trackVocals(vocals:FlxSound):Void
+	{
+		if (vocals.exists)
+			FlxG.sound.list.add(vocals);
+	}
+
 	/**
 	 * The vocals of a song's player and opponent, from the most specific mix that has some, so the Erect mix never gets
 	 * the normal vocals while it has its own. Vocals without a name have both in them.

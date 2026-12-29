@@ -10,7 +10,8 @@ class VideoFunctions
 	public static function implement(funk:FunkinLua)
 	{
 		#if FEATURE_VIDEOS
-		funk.set("playLuaVideoSprite", function(tag:String, path:String, ?x:Float = 0, ?y:Float = 0, ?front:Bool = false)
+		// Local, as it calls back the script that plays it
+		funk.addLocalCallback("playLuaVideoSprite", function(tag:String, path:String, ?x:Float = 0, ?y:Float = 0, ?front:Bool = false)
 		{
 			if (tag == null || tag.trim() == '')
 			{

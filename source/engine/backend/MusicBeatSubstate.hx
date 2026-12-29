@@ -281,8 +281,8 @@ class MusicBeatSubstate extends FlxSubState implements IMusicState
 
 		#if (FEATURE_LUA || FEATURE_HSCRIPT)
 		currentClassName = Std.string(Type.getClassName(Type.getClass(this)))
+			.replace('substates.', '') // Before "states.", which is in it
 			.replace('states.', '')
-			.replace('substates.', '')
 			.replace('.', '/');
 		#end
 		Funkin.controls.isInSubstate = true;

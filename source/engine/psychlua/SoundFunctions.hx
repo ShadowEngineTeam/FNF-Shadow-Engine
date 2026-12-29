@@ -5,17 +5,21 @@ import backend.audio.SoundEffects;
 
 class SoundFunctions
 {
+	private static var game(get, never):backend.IMusicState;
+
+	inline private static function get_game()
+		return FunkinLua.getCurrentMusicState();
+
 	// Sound functions
 	public static function implement(funk:FunkinLua)
 	{
-		final game:backend.IMusicState = FunkinLua.getCurrentMusicState();
-
 		funk.set("playMusic", function(sound:String, volume:Float = 1, loop:Bool = false)
 		{
 			FlxG.sound.playMusic(Paths.music(sound), volume, loop);
 		});
 		funk.set("playSound", function(sound:String, volume:Float = 1, ?tag:String = null)
 		{
+			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
 			if (tag != null && tag.length > 0)
 			{
 				tag = tag.replace('.', '');

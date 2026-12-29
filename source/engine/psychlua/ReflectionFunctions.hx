@@ -303,7 +303,7 @@ class ReflectionFunctions
 					for (j in 0...split.length)
 					{
 						// trace('Op2: ${Type.getClass(args[i])}, ${split[j]}');
-						args[i] = LuaUtils.getVarInArray(args[i], split[j].trim());
+						args[i] = j == 0 && lastIndex == -1 ? LuaUtils.getObjectDirectly(split[j].trim()) : LuaUtils.getVarInArray(args[i], split[j].trim());
 						// trace('Op3: ${args[i] != null ? Type.getClass(args[i]) : null}');
 					}
 				}
@@ -328,8 +328,7 @@ class ReflectionFunctions
 
 		for (i in 0...split.length)
 		{
-			obj = LuaUtils.getVarInArray(obj, split[i].trim());
-			// trace(obj, split[i]);
+			obj = i == 0 && classObj == FunkinLua.getCurrentMusicState() ? LuaUtils.getObjectDirectly(split[i].trim()) : LuaUtils.getVarInArray(obj, split[i].trim());
 		}
 
 		funcToRun = cast obj;

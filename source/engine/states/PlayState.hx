@@ -1443,8 +1443,6 @@ class PlayState extends MusicBeatState
 		vocals = new FlxSound();
 		opponentVocals = new FlxSound();
 
-		FlxG.sound.list.add(vocals);
-		FlxG.sound.list.add(opponentVocals);
 		try
 		{
 			if (SONG.needsVoices)
@@ -1463,6 +1461,8 @@ class PlayState extends MusicBeatState
 			}
 		}
 		catch (e:Dynamic) {}
+		Song.trackVocals(vocals);
+		Song.trackVocals(opponentVocals);
 
 		noteGroup.add(notes = new FlxTypedGroup<Note>());
 

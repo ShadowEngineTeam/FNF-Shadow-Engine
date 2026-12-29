@@ -7,13 +7,17 @@ import psychlua.LuaUtils.LuaTweenOptions;
 
 class TweenFunctions
 {
+	private static var game(get, never):backend.IMusicState;
+
+	inline private static function get_game()
+		return FunkinLua.getCurrentMusicState();
+
 	public static function implement(funk:FunkinLua)
 	{
-		final game:backend.IMusicState = FunkinLua.getCurrentMusicState();
-
 		// gay ass tweens
 		funk.set("startTween", function(tag:String, vars:String, values:Any = null, duration:Float, options:Any = null)
 		{
+			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
 			var penisExam:Dynamic = LuaUtils.tweenPrepare(tag, vars);
 			if (penisExam != null)
 			{
@@ -78,6 +82,7 @@ class TweenFunctions
 		});
 		funk.set("doTweenColor", function(tag:String, vars:String, targetColor:String, duration:Float, ease:String)
 		{
+			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
 			var penisExam:Dynamic = LuaUtils.tweenPrepare(tag, vars);
 			if (penisExam != null)
 			{
@@ -101,6 +106,7 @@ class TweenFunctions
 		funk.set("cancelTween", LuaUtils.cancelTween);
 		funk.set("runTimer", function(tag:String, time:Float = 1, loops:Int = 1)
 		{
+			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
 			LuaUtils.cancelTimer(tag);
 			game.modchartTimers.set(tag, new FlxTimer().start(time, function(tmr:FlxTimer)
 			{
@@ -121,12 +127,13 @@ class TweenFunctions
 		var target:Dynamic = LuaUtils.tweenPrepare(tag, vars);
 		if (target != null)
 		{
-			FunkinLua.getCurrentMusicState().modchartTweens.set(tag, FlxTween.tween(target, tweenValue, duration, {
+			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
+			game.modchartTweens.set(tag, FlxTween.tween(target, tweenValue, duration, {
 				ease: LuaUtils.getTweenEaseByString(ease),
 				onComplete: function(twn:FlxTween)
 				{
-					FunkinLua.getCurrentMusicState().modchartTweens.remove(tag);
-					FunkinLua.getCurrentMusicState().callOnLuas('onTweenCompleted', [tag, vars]);
+					game.modchartTweens.remove(tag);
+					game.callOnLuas('onTweenCompleted', [tag, vars]);
 				}
 			}));
 		}

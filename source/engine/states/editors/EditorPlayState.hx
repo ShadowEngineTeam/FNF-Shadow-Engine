@@ -457,8 +457,8 @@ class EditorPlayState extends MusicBeatSubstate
 		opponentVocals.volume = 0;
 		vocals.pitch = playbackRate;
 		opponentVocals.pitch = playbackRate;
-		FlxG.sound.list.add(vocals);
-		FlxG.sound.list.add(opponentVocals);
+		Song.trackVocals(vocals);
+		Song.trackVocals(opponentVocals);
 
 		inst = new FlxSound().loadAudio(Song.findInst(songData.song, songData.variant, null, true));
 		FlxG.sound.list.add(inst);

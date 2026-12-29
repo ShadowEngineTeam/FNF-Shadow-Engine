@@ -19,10 +19,7 @@ class ScriptedState extends MusicBeatState
 	{
 		instance = this;
 
-		var scriptBase:String = this.scriptFile;
-		var ext:String = haxe.io.Path.extension(scriptBase);
-		if (ext != null)
-			scriptBase = scriptBase.substr(0, scriptBase.length - ext.length - 1);
+		final scriptBase:String = haxe.io.Path.withoutExtension(scriptFile);
 
 		#if FEATURE_LUA
 		startLuasNamed(scriptBase);
@@ -70,7 +67,8 @@ class ScriptedState extends MusicBeatState
 		#if (FEATURE_HSCRIPT || FEATURE_LUA)
 		var musicState:MusicBeatState = MusicBeatState.getState();
 		var excludedScripts = [#if FEATURE_LUA for (script in musicState.luaArray) script.scriptName #end].concat([#if FEATURE_HSCRIPT for (script in musicState.hscriptArray) script.origin #end]);
-		excludedScripts.remove(scriptFile);
+		final scriptBase:String = haxe.io.Path.withoutExtension(scriptFile);
+		excludedScripts = excludedScripts.filter(script -> !haxe.io.Path.withoutExtension(script).endsWith(scriptBase));
 
 		return musicState.callOnScripts(funcToCall, args, ignoreStops, excludedScripts, excludeValues);
 		#else

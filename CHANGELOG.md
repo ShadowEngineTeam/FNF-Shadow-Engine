@@ -88,6 +88,13 @@
 - Fixed the snow in the Christmas stages showing missing textures
 - Removed base game files nothing uses
 - Fixed Lua's `callMethod` without arguments, `runHaxeCode` ignoring its variables after the first call, and Lua functions doing nothing in coroutines
+- Fixed script sounds jumping to full volume in songs without vocals, and conversations without typing sounds crashing the game
+- Fixed scripts in `substatescripts/` never loading, as they were looked for as `subPauseSubState` instead of `PauseSubState`
+- Fixed Lua's sound, tween, timer and sprite functions using the state of the newest script instead of the open one, `onVideoFinished` going to the newest script, and song functions failing while a submenu is open
+- Fixed closing a submenu erasing the song scripts' static variables and global callbacks, and the Lua script of a scripted substate not getting its callbacks and running on after it closes
+- Fixed global scripts: `createGlobalCallback` crashed in them, HScript ones never got `onDestroy`, and their errors were hidden
+- Fixed `switchScriptedState` and `openScriptedSubState` cutting the last letter of names without an extension, `addLuaScript`, `addHScript` and `removeHScript` never finding a script named without its extension, `isRunning` saying yes for closed scripts, and HScript's `anyGamepadPressed` returning nothing
+- Lua's `callMethod` and `instanceArg` find sprites, texts and other objects made by scripts
 - Fixed memory kept by Lua scripts that close themselves or fail to load, by `runHaxeCode`, by HScript classes, by `makeLuaCamera` and by the vocals of each song
 - Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
 - Reworked the mods menu: mods are imported as zip, 7z, rar or tar archives (with a file picker on iOS), unpacked a file at a time, mods can be deleted, the mods folder button moved there, and mod icons can be animated GIF or WebP (`pack.gif`, `pack.webp`)
