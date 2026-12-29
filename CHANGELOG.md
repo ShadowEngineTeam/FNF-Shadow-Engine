@@ -4,6 +4,7 @@
 
 - Switched rendering to bgfx and removed the old OpenGL renderer
 - Text, shapes and gradients are drawn on the GPU with NanoVG instead of on the CPU with Cairo
+- `BitmapData.applyFilter` runs on the GPU, with inner and knockout glows and shadows
 - Added a Renderer option (Vulkan/Metal first, then OpenGL; also `SDL_LIME_BGFX_RENDERER`), and a renderer that can't start falls back to another, Vulkan before OpenGL on Windows; the web offers WebGPU or WebGL
 - Added a Low Latency (NVIDIA Reflex) option, and desktop windows are high DPI
 - Render Scale (Native, Quality, Balanced, Performance) replaces Downscale Game on mobile and is available on every platform
