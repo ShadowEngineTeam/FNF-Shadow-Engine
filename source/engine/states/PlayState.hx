@@ -2290,7 +2290,8 @@ class PlayState extends MusicBeatState
 		paused = true;
 		FlxG.sound.music?.stop();
 		#if FEATURE_DISCORD_RPC DiscordClient.resetClientID(); #end
-		Funkin.switchState(CharacterEditorState, [SONG.player2]);
+		StageData.forceNextDirectory = 'week1';
+		LoadingState.loadAndSwitchState(CharacterEditorState, [SONG.player2]);
 	}
 
 	public var isDead:Bool = false; // Don't mess with this on Lua!!!

@@ -5,6 +5,7 @@
 - Switched rendering to bgfx and removed the old OpenGL renderer
 - Text, shapes and gradients are drawn on the GPU with NanoVG instead of on the CPU with Cairo
 - `BitmapData.applyFilter` runs on the GPU, with inner and knockout glows and shadows
+- Pixel fills, copies, color changes and masks run on the GPU too: the editors' interface, the chart waveform and flixel-addons' effects
 - Added a Renderer option (Vulkan/Metal first, then OpenGL; also `SDL_LIME_BGFX_RENDERER`), and a renderer that can't start falls back to another, Vulkan before OpenGL on Windows; the web offers WebGPU or WebGL
 - Added a Low Latency (NVIDIA Reflex) option, and desktop windows are high DPI
 - Render Scale (Native, Quality, Balanced, Performance) replaces Downscale Game on mobile and is available on every platform
@@ -69,6 +70,7 @@
 - Songs and music stream while they play instead of being decoded whole, so they start at once and use less memory, and menu, pause and Freeplay preview music load without freezing the game
 - Fixed characters made of several texture atlases (Boyfriend, sserafim) staying in GPU memory after the song, and the web build keeping the audio of every song played
 - Fixed a crash when a song is left during the game over screen, and Discord RPC leaving threads running
+- Fixed the Character Editor having no stage on the web when opened from a song
 - Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
 - Reworked the mods menu: mods are imported as zip, 7z, rar or tar archives (with a file picker on iOS), unpacked a file at a time, mods can be deleted, the mods folder button moved there, and mod icons can be animated GIF or WebP (`pack.gif`, `pack.webp`)
 - Fixed doubled vocals and stacked song sync threads
