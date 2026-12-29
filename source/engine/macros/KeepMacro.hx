@@ -71,6 +71,9 @@ class KeepMacro
 			"hxvlc.openfl",
 			"hxffmpeg.flixel",
 			"hxffmpeg.openfl",
+			#if HXFFMPEG_ENCODE
+			"hxffmpeg",
+			#end
 			"vlc",
 			#end
 			#if FEATURE_DISCORD_RPC
