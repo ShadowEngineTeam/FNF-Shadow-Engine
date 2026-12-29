@@ -3,7 +3,7 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "77e17bddda4a8654e0e214d6c116f5659f305946",
+      "ref": "78b80e56a2fb3ae13beaa344bee85bfe485b4f60",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
@@ -27,13 +27,13 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "ba335900c801a0f6120d9153b35c94462a35821c",
+      "ref": "7e73ab921e5d8f77be5f5ce0677f9f4a246756cb",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
       "name": "SScript",
       "type": "git",
-      "ref": "2bc5864ed01de1bed9c44bffc076a5040ce8dc85",
+      "ref": "03c4d5c811e0ad0dc4cb0c97374cc2fb293b5d7e",
       "url": "https://github.com/ShadowEngineTeam/ShadowScript"
     },
     {
