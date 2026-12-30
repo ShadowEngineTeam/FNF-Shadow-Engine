@@ -389,6 +389,10 @@ class Project extends HXProject
 			keystore.aliasPassword = Std.string(keyData.keypass);
 		}
 
+		// Shadow Code uses the same, so it can open the mods. It can't be changed later, Android refuses the update.
+		if (isAndroid())
+			config.set("android.manifest", {"android:sharedUserId": "org.shadowengineteam"});
+
 		if (isIOS())
 			config.set("ios.category_type", "public.app-category.music-games");
 		if (isMac())
@@ -410,10 +414,17 @@ class Project extends HXProject
 
 			addMacroFlag("macros.ScriptableMacro.init()");
 			
+			// Shadow Code is its own app there and reads it from ours. Haxe runs it before Gradle packs the assets.
+			if (FEATURE_SHADOWCODE.isEnabled() && isAndroid() && !isDisplay())
+			{
+				addMacroFlag(getClassStubsMacro());
+				addHaxeFlag('--cmd haxe --class-path cppia --run PackStubs ${Path.join([app.path, "android/bin/app/src/main/assets/cppia.zip"])}');
+			}
+
 			// Only the editor, the rest of the feature works everywhere
 			if (FEATURE_SHADOWCODE.isEnabled() && isDesktop())
 			{
-				addMacroFlag("macros.CPPIAClassesMacro.generate('cppia/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "])");
+				addMacroFlag(getClassStubsMacro());
 				final folder:String = isMac() ? 'macos/bin/${app.file}.app/Contents/Resources' : '${isWindows() ? "windows" : "linux"}/bin';
 				postBuildCallbacks.push(new CLICommand("haxe", ["--class-path", "cppia", "--run", "PackStubs", Path.join([app.path, folder, "shadowcode", "cppia.zip"])]));
 				addMacroFlag("macros.ShadowCodeMacro.build('" + Path.join([app.path, folder]) + "', [" + [for (define in getShadowCodeDefines()) "'" + define + "'"].join(", ") + "])");
@@ -429,6 +440,9 @@ class Project extends HXProject
 		if (isWeb())
 			setHaxedef("ON_DEMAND_ASSETS");
 	}
+
+	function getClassStubsMacro():String
+		return "macros.CPPIAClassesMacro.generate('cppia/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "])";
 
 	/**
 	 * The platform and architecture of the engine, for Shadow Code to be built for the same ones.

@@ -1,8 +1,10 @@
 package backend.scripting;
 
-#if (FEATURE_SHADOWCODE && desktop)
+#if (FEATURE_SHADOWCODE && (desktop || android))
+#if desktop
 import sys.io.Process;
 import sys.thread.Thread;
+#end
 
 /**
  * Opens the code of mods in Shadow Code, the editor for CPPIA mods.
@@ -11,6 +13,9 @@ import sys.thread.Thread;
  */
 class ShadowCode
 {
+	#if android
+	static final DOWNLOAD:String = 'https://github.com/ShadowEngineTeam/ShadowCode/releases/latest';
+	#else
 	/**
 	 * Where the editor is, next to the game. The `SHADOW_CODE` environment variable can have another path to it.
 	 */
@@ -26,6 +31,8 @@ class ShadowCode
 	 * The version the engine was built with, mods have to be built with the same one.
 	 */
 	static final HAXE_VERSION:String = haxe.macro.Compiler.getDefine('haxe');
+	#end
+
 	#end
 
 	/**
@@ -54,6 +61,14 @@ class ShadowCode
 		if (mod == null || mod.length == 0)
 			throw 'Select the mod to edit first, with left and right.';
 
+		final project:String = FileSystem.absolutePath('projects/$mod');
+		final modFolder:String = FileSystem.absolutePath(Paths.mods(mod));
+
+		#if android
+		FileSystem.createDirectory(project);
+
+		return startApp(project, modFolder);
+		#else
 		final program:String = FileSystem.absolutePath(Sys.getEnv('SHADOW_CODE') ?? PROGRAM);
 		if (!FileSystem.exists(program))
 			throw 'Shadow Code was not found at:\n$program';
@@ -67,16 +82,32 @@ class ShadowCode
 			return false;
 		#end
 
-		final project:String = FileSystem.absolutePath('projects/$mod');
 		FileSystem.createDirectory(project);
-
-		final process:Process = new Process(program, [project, '--mod', FileSystem.absolutePath(Paths.mods(mod)), '--stubs', stubs]);
+		final process:Process = new Process(program, [project, '--mod', modFolder, '--stubs', stubs]);
 		skipOutput(process.stdout);
 		skipOutput(process.stderr);
 
 		return true;
+		#end
 	}
 
+	#if android
+	/**
+	 * It's its own app on phones, which takes what mods are compiled with from ours.
+	 */
+	static function startApp(project:String, modFolder:String):Bool
+	{
+		final openURL:Dynamic = lime.system.JNI.createStaticMethod('org/libsdl/app/SDLActivity', 'openURL', '(Ljava/lang/String;)Z');
+		final game:String = FlxG.stage.application.meta.get('packageName');
+		if (openURL('shadowcode://open?project=${project.urlEncode()}&mod=${modFolder.urlEncode()}&game=$game'))
+			return true;
+
+		if (FlxG.stage.window.alert(WARNING, 'Shadow Code is needed to edit the code of mods, but it is not installed.', 'Shadow Code', ['Download', 'Cancel']) == 0)
+			CoolUtil.browserLoad(DOWNLOAD);
+
+		return false;
+	}
+	#else
 	#if !SHADOWCODE_LIBHAXE
 	/**
 	 * Offers to download Haxe if it's missing or has another version.
@@ -138,5 +169,6 @@ class ShadowCode
 			}
 		});
 	}
+	#end
 }
 #end

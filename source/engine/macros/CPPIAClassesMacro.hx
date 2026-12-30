@@ -1640,8 +1640,33 @@ class CPPIAClassesMacro
 		}
 	}
 
+	/**
+	 * What Haxe makes from a `switch` on an enum can't be source code again, and trying to print it crashes the compiler.
+	 * Usually the original code is next to it.
+	 */
+	static function hasEnumMatch(code:TypedExpr):Bool
+	{
+		var found = false;
+		function find(e:TypedExpr):Void
+		{
+			switch (e.expr)
+			{
+				case TMeta({name: ":ast"}, _) if (e != code):
+				case TEnumIndex(_) | TEnumParameter(_, _, _): found = true;
+				case _ if (!found): haxe.macro.TypedExprTools.iter(e, find);
+				case _:
+			}
+		}
+		find(code);
+
+		return found;
+	}
+
 	static function getRealBody(code:TypedExpr, returnType:Type, isUntyped:Bool):Null<String>
 	{
+		if (hasEnumMatch(code))
+			return null;
+
 		var source = printCode(code);
 		// Mods can't contain C++
 		if (source.contains("__cpp__"))
@@ -1696,7 +1721,7 @@ class CPPIAClassesMacro
 			switch (e.expr)
 			{
 				case TMeta({name: ":ast"}, inner):
-					return mark(inner);
+					return hasEnumMatch(inner) ? e : mark(inner);
 				case _:
 			}
 
