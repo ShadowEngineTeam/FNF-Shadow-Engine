@@ -118,6 +118,9 @@ class CppiaMods
 	 */
 	public static function load(reload:Bool = false):Void
 	{
+		// Compiles the code of mods to machine code, it only does something on devices that allow that
+		cpp.cppia.Host.enableJit(true);
+
 		final errors:Array<String> = update(reload);
 		if (errors.length > 0)
 			CoolUtil.showPopUp(errors.join('\n\n'), 'Error on CPPIA mod!');
