@@ -3,7 +3,7 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "cb5af0664c007be699893ac91e786884d8107d0b",
+      "ref": "5580ebcbd53d5f3d7579c262231ea12d301236d2",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
@@ -33,7 +33,7 @@
     {
       "name": "SScript",
       "type": "git",
-      "ref": "83c85ce677534977dcd8952ac3f7f2dac58c3465",
+      "ref": "754dc5c69dd69d4c9e540b6600410a05fb5054dc",
       "url": "https://github.com/ShadowEngineTeam/ShadowScript"
     },
     {

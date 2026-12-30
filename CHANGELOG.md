@@ -137,7 +137,8 @@
 - Fixed `new FlxPoint()` and other abstracts being empty or crashing in HScript, their methods missing, constants like `FlxSort.ASCENDING` and `Event.CHANGE` being null, and `FlxColor` missing functions
 - Fixed a crash when a song ends after a script left it for another state
 - Fixed mods whose folders or files don't match the case the game looks for on iOS, like `data/Null-and-Void`
-- Fixed HScript classes not overriding `update`, `draw`, `destroy`, `kill`, `revive` or `create` when the class they extend only inherits them (`FlxBackdrop`...), and `super.update()` crashing there. They can extend `FlxVideoSprite` too
+- Fixed HScript classes not overriding functions that the class they extend only inherits (`update` in a `FlxBackdrop`, `beatHit` in a state...), and `super.update()` crashing there. They can extend `FlxVideoSprite` too
+- HScript can read and change lime's typed arrays with `[]`
 
 ## 0.10.0 - Unreleased
 
