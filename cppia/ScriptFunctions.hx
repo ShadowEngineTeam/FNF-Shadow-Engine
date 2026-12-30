@@ -1,0 +1,249 @@
+import haxe.Json;
+import sys.FileSystem;
+import sys.io.File;
+
+using StringTools;
+
+typedef ScriptName =
+{
+	name:String,
+	/**
+	 * Null for variables.
+	 */
+	?args:String,
+	?deprecated:Bool
+}
+
+typedef ScriptCallback =
+{
+	name:String,
+	?lua:String,
+	?hscript:String
+}
+
+/**
+ * What Lua and HScript can use, read from the code that gives it to them. Shadow Code suggests these.
+ */
+class ScriptFunctions
+{
+	static final SOURCE:String = 'source/engine';
+
+	public static function toJson():String
+	{
+		final lua:Map<String, ScriptName> = [];
+		final hscript:Map<String, ScriptName> = [];
+		final callbacks:Map<String, ScriptCallback> = [];
+
+		for (file in findFiles(SOURCE))
+		{
+			final code:String = File.getContent(file);
+			switch (file.split('/').pop())
+			{
+				case 'FunkinLua.hx':
+					findNames(code, ~/\b(?:set|addLocalCallback)\(['"](\w+)['"]( \+ i)?, */, lua, false);
+				case 'HScript.hx':
+					findNames(code, ~/funk\.(?:set|addLocalCallback)\(['"](\w+)['"]( \+ i)?, */, lua, false);
+					findNames(code, ~/(?<![.\w])(?:set|setGlobal)\(['"](\w+)['"]( \+ i)?, */, hscript, false);
+					findClasses(code, hscript);
+				default:
+					findNames(code, ~/(?:\b(?:funk|lua)\.(?:set|addLocalCallback)\(|Lua_helper\.add_callback\(lua, |Convert\.addCallback\(lua, )['"](\w+)['"]( \+ i)?, */, lua, file.endsWith('DeprecatedFunctions.hx'));
+			}
+			findCallbacks(code, callbacks);
+		}
+		findClasses(File.getContent('source/library_shadows/compatibility/hscript/SScript.hx'), hscript);
+
+		return Json.stringify({lua: sort(lua), hscript: sort(hscript), callbacks: sort(callbacks)});
+	}
+
+	static function findNames(code:String, call:EReg, names:Map<String, ScriptName>, deprecated:Bool):Void
+	{
+		each(code, call, (end) ->
+		{
+			final args:Null<String> = getArguments(code, end);
+			// The ones with a number are for each note direction
+			final all:Array<String> = call.matched(2) == null ? [call.matched(1)] : [for (i in 0...4) call.matched(1) + i];
+			for (name in all)
+			{
+				if (names.exists(name) && !names[name].deprecated)
+					continue;
+
+				final entry:ScriptName = {name: name};
+				if (args != null)
+					entry.args = args;
+				if (deprecated)
+					entry.deprecated = true;
+				names.set(name, entry);
+			}
+		});
+	}
+
+	static function findClasses(code:String, names:Map<String, ScriptName>):Void
+	{
+		final call:EReg = ~/(?<![.\w])setClass\((?:\w+\.)*(\w+)\)/;
+		each(code, call, (_) -> names.set(call.matched(1), {name: call.matched(1)}));
+	}
+
+	static function findCallbacks(code:String, callbacks:Map<String, ScriptCallback>):Void
+	{
+		final call:EReg = ~/\b(callOnScripts|callOnLuas|callOnHScript|call)\(['"]([a-z]\w+)['"](, *(\[|\w+))?/;
+		each(code, call, (end) ->
+		{
+			final name:String = call.matched(2);
+			final callback:ScriptCallback = callbacks[name] ?? {name: name};
+			callbacks.set(name, callback);
+
+			var args:String = '';
+			if (call.matched(4) == '[')
+				args = getInside(code, end - 1);
+			else if (call.matched(4) != null)
+			{
+				// Made right before the call
+				final start:Int = code.lastIndexOf('${call.matched(4)}:Array<Dynamic> = [', end);
+				if (start >= 0)
+					args = getInside(code, code.indexOf('[', start));
+			}
+			final names:Array<String> = [];
+			for (value in split(args))
+			{
+				final name:String = toName(value);
+				names.push(names.contains(name) ? name + (names.length + 1) : name);
+			}
+			args = names.join(', ');
+
+			final target:String = call.matched(1);
+			if (target != 'callOnHScript' && (callback.lua == null || callback.lua == ''))
+				callback.lua = args;
+			if (target != 'callOnLuas' && (callback.hscript == null || callback.hscript == ''))
+				callback.hscript = args;
+		});
+	}
+
+	/**
+	 * Like `noteData` for `Math.abs(note.noteData)`.
+	 */
+	static function toName(value:String):String
+	{
+		if (value.contains('.indexOf('))
+			return 'index';
+
+		final name:EReg = ~/(\w+)\W*$/;
+		if (value.contains('?') || value.contains("'") || !name.match(value) || ~/^\d/.match(name.matched(1)))
+			return 'value';
+
+		// daNote, dunceNote
+		return ~/^d[a-z]+Note$/.match(name.matched(1)) ? 'note' : name.matched(1);
+	}
+
+	/**
+	 * @return Null when the value isn't a function.
+	 */
+	static function getArguments(code:String, start:Int):Null<String>
+	{
+		final value:String = code.substr(start, 200);
+		final reference:EReg = ~/^(?:LuaUtils|PlayState\.instance)\.(\w+)\)/;
+		if (reference.match(value))
+		{
+			final owner:String = File.getContent(value.startsWith('LuaUtils') ? '$SOURCE/psychlua/LuaUtils.hx' : '$SOURCE/states/PlayState.hx');
+			final method:Int = owner.indexOf('function ${reference.matched(1)}(');
+
+			return method < 0 ? null : clean(getInside(owner, owner.indexOf('(', method)));
+		}
+		if (~/^function *\(/.match(value))
+			return clean(getInside(code, code.indexOf('(', start)));
+		if (value.startsWith('('))
+		{
+			final args:String = getInside(code, start);
+			if (code.substr(start + args.length + 2, 4).ltrim().startsWith('->'))
+				return clean(args);
+		}
+
+		return null;
+	}
+
+	static function clean(args:String):String
+	{
+		return ~/\s+/g.replace(args, ' ').trim();
+	}
+
+	/**
+	 * What's between the bracket there and the one that closes it.
+	 */
+	static function getInside(code:String, open:Int):String
+	{
+		var depth:Int = 0;
+		for (i in open...code.length)
+		{
+			switch (code.charAt(i))
+			{
+				case '(' | '[' | '{':
+					depth++;
+				case ')' | ']' | '}':
+					if (--depth == 0)
+						return code.substring(open + 1, i);
+			}
+		}
+
+		return '';
+	}
+
+	static function split(values:String):Array<String>
+	{
+		final parts:Array<String> = [];
+		var depth:Int = 0;
+		var start:Int = 0;
+		for (i in 0...values.length)
+		{
+			switch (values.charAt(i))
+			{
+				case '(' | '[' | '{':
+					depth++;
+				case ')' | ']' | '}':
+					depth--;
+				case ',' if (depth == 0):
+					parts.push(values.substring(start, i));
+					start = i + 1;
+			}
+		}
+		parts.push(values.substr(start));
+
+		return parts.filter((part) -> part.trim() != '');
+	}
+
+	static function each(code:String, pattern:EReg, found:Int->Void):Void
+	{
+		var position:Int = 0;
+		while (pattern.matchSub(code, position))
+		{
+			final match:{pos:Int, len:Int} = pattern.matchedPos();
+			position = match.pos + match.len;
+			final line:String = code.substring(code.lastIndexOf('\n', match.pos) + 1, match.pos);
+			if (!line.ltrim().startsWith('//'))
+				found(position);
+		}
+	}
+
+	static function findFiles(folder:String):Array<String>
+	{
+		final files:Array<String> = [];
+		for (name in FileSystem.readDirectory(folder))
+		{
+			final path:String = '$folder/$name';
+			if (FileSystem.isDirectory(path))
+				for (file in findFiles(path))
+					files.push(file);
+			else if (name.endsWith('.hx'))
+				files.push(path);
+		}
+		files.sort(Reflect.compare);
+
+		return files;
+	}
+
+	static function sort<T:{name:String}>(names:Map<String, T>):Array<T>
+	{
+		final sorted:Array<T> = [for (value in names) value];
+		sorted.sort((a, b) -> Reflect.compare(a.name, b.name));
+
+		return sorted;
+	}
+}

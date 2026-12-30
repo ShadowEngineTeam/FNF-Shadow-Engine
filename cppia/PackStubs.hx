@@ -30,6 +30,9 @@ class PackStubs
 		File.saveContent('cppia/stubs/mod.hxml', getBuildFile(File.getContent(versionFile)));
 		addFile('cppia/stubs/mod.hxml', 'mod.hxml');
 
+		File.saveContent('cppia/stubs/scripts.json', ScriptFunctions.toJson());
+		addFile('cppia/stubs/scripts.json', 'scripts.json');
+
 		FileSystem.createDirectory(Path.directory(output));
 		final file:sys.io.FileOutput = File.write(output);
 		new Writer(file).write(entries);
