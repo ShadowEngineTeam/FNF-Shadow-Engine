@@ -79,7 +79,7 @@ class InitState extends FlxState
 		#end
 
 		#if FEATURE_CPPIA
-		#if FEATURE_SHADOWCODE
+		#if (FEATURE_SHADOWCODE && desktop)
 		backend.scripting.ShadowCodeOutput.start();
 		#end
 		backend.scripting.CppiaMods.load();

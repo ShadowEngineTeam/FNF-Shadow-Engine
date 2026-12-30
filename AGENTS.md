@@ -16,7 +16,7 @@ haxelib run hmm install              # installs pinned deps into the local .haxe
 
 x86 builds should also have [NASM](https://www.nasm.us) in the `PATH`: hxffmpeg compiles FFmpeg with the game, and without NASM videos decode much slower.
 
-Desktop builds also compile Shadow Code, the editor for CPPIA mods, from `shadowcode/`. On Linux it needs the development packages of GTK 3 and WebKitGTK 4.1 (`libgtk-3-dev` and `libwebkit2gtk-4.1-dev` on Ubuntu). Pass `-D NO_FEATURE_SHADOWCODE` to build without it.
+Desktop builds also compile Shadow Code, the editor for CPPIA mods, from `shadowcode/`. Elsewhere `FEATURE_SHADOWCODE` only loads the mods again when their files change. On Linux it needs the development packages of GTK 3 and WebKitGTK 4.1 (`libgtk-3-dev` and `libwebkit2gtk-4.1-dev` on Ubuntu). Pass `-D NO_FEATURE_SHADOWCODE` to build without it.
 Lime's native library is not in its repository. Build it once per platform, and again after a Lime update, with `haxelib run lime rebuild windows` (it only recompiles what changed). On Linux this needs the dev packages listed in `.github/workflows/build.yml`.
 
 CI pins Haxe 4.3.7. Dependencies live in a project-local `.haxelib/` repository, not the global one.

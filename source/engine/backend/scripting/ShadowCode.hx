@@ -1,6 +1,6 @@
 package backend.scripting;
 
-#if FEATURE_SHADOWCODE
+#if (FEATURE_SHADOWCODE && desktop)
 import sys.io.Process;
 import sys.thread.Thread;
 
@@ -21,10 +21,12 @@ class ShadowCode
 	 */
 	static final STUBS:String = 'shadowcode/cppia.zip';
 
+	#if !SHADOWCODE_LIBHAXE
 	/**
 	 * The version the engine was built with, mods have to be built with the same one.
 	 */
 	static final HAXE_VERSION:String = haxe.macro.Compiler.getDefine('haxe');
+	#end
 
 	/**
 	 * Opens the project of a mod, Shadow Code fills it with an example if it's new.
@@ -60,8 +62,10 @@ class ShadowCode
 		if (!FileSystem.exists(stubs))
 			throw 'The file mods are compiled with was not found at:\n$stubs';
 
+		#if !SHADOWCODE_LIBHAXE
 		if (!checkHaxe())
 			return false;
+		#end
 
 		final project:String = FileSystem.absolutePath('projects/$mod');
 		FileSystem.createDirectory(project);
@@ -73,6 +77,7 @@ class ShadowCode
 		return true;
 	}
 
+	#if !SHADOWCODE_LIBHAXE
 	/**
 	 * Offers to download Haxe if it's missing or has another version.
 	 */
@@ -111,6 +116,8 @@ class ShadowCode
 			return null;
 		}
 	}
+
+	#end
 
 	/**
 	 * The editor would freeze once its output fills up, if nothing reads it.

@@ -16,7 +16,7 @@ class MasterEditorMenu extends MusicBeatState
 		'Dialogue Editor',
 		'Dialogue Portrait Editor',
 		'Note Splash Debug',
-		#if FEATURE_SHADOWCODE
+		#if (FEATURE_SHADOWCODE && desktop)
 		'Code Editor'
 		#end
 	];
@@ -109,7 +109,7 @@ class MasterEditorMenu extends MusicBeatState
 			Funkin.switchState(MainMenuState);
 		}
 
-		#if FEATURE_SHADOWCODE
+		#if (FEATURE_SHADOWCODE && desktop)
 		if (Funkin.controls.ACCEPT && options[curSelected] == 'Code Editor')
 		{
 			if (backend.scripting.ShadowCode.open(directories[curDirectory]))

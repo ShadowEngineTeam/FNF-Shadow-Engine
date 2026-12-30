@@ -2,9 +2,12 @@ package macros;
 
 #if macro
 import haxe.io.Path;
+import haxe.macro.Compiler;
 import haxe.macro.Context;
 import sys.FileSystem;
 import sys.io.File;
+
+using StringTools;
 
 /**
  * Builds Shadow Code from its submodule and puts it in the engine's export folder.
@@ -41,6 +44,9 @@ class ShadowCodeMacro
 			args.push(define);
 		}
 		run('haxe', args);
+		// Then nobody has to install Haxe to use it
+		if (File.getContent('$FOLDER/$buildFolder/Options.txt').contains('LIBHAXE='))
+			Compiler.define('SHADOWCODE_LIBHAXE');
 
 		final program:String = 'ShadowCode' + (defines.contains('windows') ? '.exe' : '');
 		final output:String = Path.join([exportFolder, FOLDER]);

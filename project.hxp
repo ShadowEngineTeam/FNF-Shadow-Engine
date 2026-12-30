@@ -261,7 +261,7 @@ class Project extends HXProject
 		FEATURE_GAMEPAD_LED.integrate(true);
 		FEATURE_NATIVE_CRASH_HANDLER.integrate((isDesktop() || isMobile()) && isCPP());
 		FEATURE_CPPIA.integrate(isCPP());
-		FEATURE_SHADOWCODE.integrate(FEATURE_CPPIA.isEnabled() && isDesktop());
+		FEATURE_SHADOWCODE.integrate(FEATURE_CPPIA.isEnabled());
 
 		final wasmPthreads:Bool = isWeb() && !defines.exists("HXCPP_NO_WASM_PTHREADS") && !haxedefs.exists("HXCPP_NO_WASM_PTHREADS");
 		FEATURE_MULTITHREADING.integrate(isCPP() && (!isWeb() || wasmPthreads));
@@ -410,7 +410,8 @@ class Project extends HXProject
 
 			addMacroFlag("macros.ScriptableMacro.init()");
 			
-			if (FEATURE_SHADOWCODE.isEnabled())
+			// Only the editor, the rest of the feature works everywhere
+			if (FEATURE_SHADOWCODE.isEnabled() && isDesktop())
 			{
 				addMacroFlag("macros.CPPIAClassesMacro.generate('cppia/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "])");
 				final folder:String = isMac() ? 'macos/bin/${app.file}.app/Contents/Resources' : '${isWindows() ? "windows" : "linux"}/bin';
