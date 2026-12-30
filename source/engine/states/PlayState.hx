@@ -4003,7 +4003,7 @@ class PlayState extends MusicBeatState
 		if (gainHealth)
 			health += note.hitHealth * healthGain;
 
-		if (note.isSustainNote && !cpuControlled)
+		if (note.isSustainNote && !cpuControlled && !note.ratingDisabled)
 			songScore += Rating.SUSTAIN_SCORE;
 
 		if (!cpuControlled && leData < playerStrums.length)
