@@ -44,6 +44,11 @@ class LimeBootstrap
 
 		lime.system.System.__registerEntryPoint("::APP_FILE::", create);
 
+		#if (lime_cffi && !macro)
+		// Lime takes the names from the application, but the settings are read before it exists. 1 is its APPLICATION_STORAGE
+		lime.system.System.__applicationStorageDirectory = NativeCFFI.lime_system_get_directory(1, "::meta.company::", "::APP_FILE::");
+		#end
+
 		#if mobile
 		loadEnvTable();
 		#end
