@@ -103,7 +103,7 @@ class CPPIAClassesMacro
 				}
 			}
 
-			var validTypes = (modules : Array<ModuleType>).filter(t -> isInClassPaths(t, classPaths));
+			var validTypes = (modules : Array<ModuleType>).filter(t -> isInClassPaths(t, classPaths) && !isScriptHelper(t));
 
 			var byModule = new Map<String, Array<ModuleType>>();
 			for (t in validTypes)
@@ -499,9 +499,14 @@ class CPPIAClassesMacro
 									switch (Context.follow(superCtor.get().type))
 									{
 										case TFun(superArgs, _):
-											var requiredArgs = superArgs.filter(a -> !a.opt);
-											var superArgStr = requiredArgs.map(a ->
+											// Optional arguments can come before the last one it needs
+											var count = superArgs.length;
+											while (count > 0 && superArgs[count - 1].opt)
+												count--;
+											var superArgStr = superArgs.slice(0, count).map(a ->
 											{
+												if (a.opt)
+													return "null";
 												var d = defaultReturnValue(a.t);
 												return d == "" ? "null" : d;
 											}).join(", ");
@@ -888,10 +893,20 @@ class CPPIAClassesMacro
 						var retStr = typeToString(ret);
 						if (functionKind == InlineOnly)
 						{
-							var real = getRealFunction(field, 1);
-							if (real == null)
-								return "";
-							buf.add('\t$access extern inline function ${field.name}$paramStr(${real.args}):$retStr\n${real.body}\n\n');
+							// Only the first version of an overloaded function is a field, like `FlxPoint.add`
+							// Those with any amount of arguments use private types of Haxe
+							final versions = [field].concat(field.overloads.get().filter(f -> !f.type.toString().contains("haxe.Rest<")));
+							if (versions.length > 1)
+								access += " overload";
+							for (version in versions)
+							{
+								var real = getRealFunction(version, 1);
+								var result = switch (Context.follow(version.type)) { case TFun(_, r): typeToString(r); case _: retStr; };
+								if (real != null)
+									buf.add('\t$access extern inline function ${field.name}$paramStr(${real.args}):$result\n${real.body}\n\n');
+								else if (version == field)
+									return "";
+							}
 						}
 						else if (functionKind == Bodyless)
 							buf.add('\t$access function ${field.name}$paramStr($argsStr):$retStr;\n\n');
@@ -1340,6 +1355,18 @@ class CPPIAClassesMacro
 		};
 	}
 
+
+	/**
+	 * Whether ShadowScript made the class for HScript, CPPIA mods use the real ones.
+	 */
+	static function isScriptHelper(t:ModuleType):Bool
+	{
+		return switch (t)
+		{
+			case TClassDecl(_.get() => c): c.name.endsWith("_HSX") || c.name.endsWith("_HSC");
+			case _: false;
+		};
+	}
 
 	/**
 	 * Returns the dot-separated module path for a ModuleType.

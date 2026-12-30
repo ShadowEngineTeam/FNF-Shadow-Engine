@@ -26,6 +26,8 @@ class PackStubs
 		addFolder('cppia/template', 'template', 0);
 		addFile('export_classes.info', 'export_classes.info');
 		addFile(versionFile, 'version.txt');
+		File.saveContent('cppia/stubs/mod.hxml', getBuildFile(File.getContent(versionFile)));
+		addFile('cppia/stubs/mod.hxml', 'mod.hxml');
 
 		FileSystem.createDirectory(Path.directory(output));
 		final file:sys.io.FileOutput = File.write(output);
@@ -33,6 +35,25 @@ class PackStubs
 		file.close();
 
 		Sys.println('Packed ${entries.length} files for CPPIA mods in $output');
+	}
+
+	/**
+	 * Builds a mod without Shadow Code.
+	 */
+	static function getBuildFile(version:String):String
+	{
+		return [
+			'# Unpack cppia.zip as "stubs", next to the "source" folder of the mod, then run:',
+			'# haxe stubs/mod.hxml --cppia mymod.cppia',
+			'--class-path stubs/src',
+			'--class-path source',
+			'-D dll_import=stubs/export_classes.info',
+			"--macro haxe.macro.Compiler.addGlobalMetadata('', '@:runtime', true, false, true)",
+			'--resource stubs/version.txt@shadow_engine_version:$version',
+			'# Only for the mod: errors have its files and lines with this',
+			'-debug',
+			'Main'
+		].join('\n');
 	}
 
 	static function addFolder(path:String, name:String, oldest:Float):Void
