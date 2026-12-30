@@ -33,7 +33,7 @@ class File
 	public static function getContent(path:String):Null<String>
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath != null)
@@ -66,7 +66,7 @@ class File
 	public static function getBytes(path:String):Null<haxe.io.Bytes>
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath != null)
@@ -123,7 +123,7 @@ class File
 	public static function read(path:String, binary:Bool = true):Null<#if FEATURE_MODS FileInput #else Dynamic #end>
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -145,7 +145,7 @@ class File
 		FileSystem.clearCache();
 
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -164,7 +164,7 @@ class File
 		FileSystem.clearCache();
 
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -183,7 +183,7 @@ class File
 		FileSystem.clearCache();
 
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -200,7 +200,7 @@ class File
 	public static function copy(srcPath:String, dstPath:String):Void
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualSrc:String = cwd(srcPath);
 		actualSrc = getCaseInsensitivePath(actualSrc);
 		if (actualSrc == null)
@@ -214,7 +214,7 @@ class File
 		FileSystem.clearCache();
 	}
 
-	#if ((linux || webassembly) && FEATURE_MODS)
+	#if ((linux || ios || webassembly) && FEATURE_MODS)
 	inline static function getCaseInsensitivePath(path:String):String
 		return FileSystem.getCaseInsensitivePath(path);
 	#end
