@@ -46,6 +46,7 @@ class ScriptFunctions
 					findNames(code, ~/(?<![.\w])(?:set|setGlobal)\(['"](\w+)['"]( \+ i)?, */, hscript, false);
 					findClasses(code, hscript);
 				default:
+					findLoops(code, lua);
 					findNames(code, ~/(?:\b(?:funk|lua)\.(?:set|addLocalCallback)\(|Lua_helper\.add_callback\(lua, |Convert\.addCallback\(lua, )['"](\w+)['"]( \+ i)?, */, lua, file.endsWith('DeprecatedFunctions.hx'));
 			}
 			findCallbacks(code, callbacks);
@@ -74,6 +75,20 @@ class ScriptFunctions
 					entry.deprecated = true;
 				names.set(name, entry);
 			}
+		});
+	}
+
+	/**
+	 * Like `for (name in ['a', 'b']) funk.set(name, ...)`.
+	 */
+	static function findLoops(code:String, names:Map<String, ScriptName>):Void
+	{
+		final loop:EReg = ~/for \(name in \[([^\]]+)\]\)\s*funk\.set\(name, */;
+		each(code, loop, (end) ->
+		{
+			final args:Null<String> = getArguments(code, end);
+			for (name in loop.matched(1).split(','))
+				names.set(name.trim().substr(1, name.trim().length - 2), {name: name.trim().substr(1, name.trim().length - 2), args: args, deprecated: true});
 		});
 	}
 
