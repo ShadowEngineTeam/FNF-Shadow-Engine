@@ -1,6 +1,12 @@
 name: Main
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      extraArgs:
+        description: Extra lime build arguments, such as -D FEATURE_AGENT
+        type: string
+        default: ''
 
 jobs:
   Build:
@@ -86,6 +92,7 @@ jobs:
     with:
       name: ${{ matrix.name }}
       os: ${{ matrix.os }}
+      extraArgs: ${{ inputs.extraArgs }}
       buildArgs: ${{ matrix.buildArgs }}
       rebuildArgs: ${{ matrix.rebuildArgs }}
       assetType: ${{ matrix.assetType }}
@@ -117,6 +124,7 @@ jobs:
     name: Build (macOS x86_64)
     uses: ./.github/workflows/build.yml
     with:
+      extraArgs: ${{ inputs.extraArgs }}
       name: macOS x86_64
       os: xcode-27
       buildArgs: "mac -64 -D HXCPP_M64"
@@ -129,6 +137,7 @@ jobs:
     name: Build (macOS ARM64)
     uses: ./.github/workflows/build.yml
     with:
+      extraArgs: ${{ inputs.extraArgs }}
       name: macOS ARM64
       os: xcode-27
       buildArgs: "mac -arm64 -D HXCPP_ARM64"

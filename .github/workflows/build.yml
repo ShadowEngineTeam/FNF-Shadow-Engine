@@ -24,6 +24,10 @@ on:
       artifactPath:
         required: true
         type: string
+      extraArgs:
+        required: false
+        type: string
+        default: ''
     secrets:
       SE_KEYSTORE_FILE:
         required: false
@@ -225,7 +229,9 @@ jobs:
 
       - name: Compile
         shell: bash
-        run: haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
+        env:
+          EXTRA_ARGS: ${{ inputs.extraArgs }}
+        run: haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }} $EXTRA_ARGS
 
       - name: Make IPA
         if: startsWith(inputs.name, 'iOS')

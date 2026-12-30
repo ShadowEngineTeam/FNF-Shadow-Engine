@@ -1271,7 +1271,12 @@ class FunkinLua
 		if (getBool('luaDebugMode'))
 			luaTrace('ERROR ($func): $error', false, false, FlxColor.RED);
 		else if (lastError != error)
+		{
 			trace('ERROR ($scriptName, $func): $error'); // once, as it can be the same one every frame
+			#if lime_agent_active
+			limeagent.LimeAgent.reportError('ERROR ($scriptName, $func): $error');
+			#end
+		}
 		lastError = error;
 	}
 
@@ -1316,6 +1321,12 @@ class FunkinLua
 
 	public static function luaTrace(text:String, ignoreCheck:Bool = false, deprecated:Bool = false, color:FlxColor = FlxColor.WHITE)
 	{
+		#if lime_agent_active
+		// Also when luaDebugMode keeps it off the screen
+		if (color == FlxColor.RED)
+			limeagent.LimeAgent.reportError(text);
+		#end
+
 		if (ignoreCheck || getBool('luaDebugMode'))
 		{
 			if (deprecated && !getBool('luaDeprecatedWarnings'))

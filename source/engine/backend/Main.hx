@@ -133,5 +133,9 @@ class Main extends Sprite
 		#end
 
 		FlxG.signals.gameResized.add(backend.rendering.ShadowCameraFrontEnd.onGameResize);
+
+		#if lime_agent_active
+		debug.agent.AgentHooks.install();
+		#end
 	}
 }

@@ -547,6 +547,10 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 
 	public function addTextToDebug(text:String, color:FlxColor)
 	{
+		#if lime_agent_active
+		if (color == FlxColor.RED)
+			limeagent.LimeAgent.reportError(text);
+		#end
 		ensureDebugGroup();
 		psychlua.DebugLuaText.show(luaDebugGroup, text, color);
 		Sys.println(text);

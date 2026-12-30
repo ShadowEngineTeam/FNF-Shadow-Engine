@@ -35,15 +35,13 @@ lime test windows -D ASTC -debug     # debug build
 
 ## Driving the running game (lime-agent)
 
-[lime-agent](https://github.com/ShadowEngineTeam/lime-agent) lets a coding agent screenshot, read logs from and send input to a running build, over the MCP server in `.mcp.json`. It is opt-in (`-D FEATURE_AGENT`), desktop and mobile only, and never in `-final` builds. Build the MCP server once after installing the libs, then launch with the agent on:
-
-```powershell
-cd .haxelib/lime-agent/git; haxe run.hxml
-```
+[lime-agent](https://github.com/ShadowEngineTeam/lime-agent) lets a coding agent screenshot, read logs from and send input to a running build, over the MCP server in `.mcp.json`. It is opt-in (`-D FEATURE_AGENT`), desktop and mobile only, and never in `-final` builds. Launch with the agent on:
 
 ```powershell
 $env:LIME_AGENT = '1'; $env:LIME_AGENT_INPUT = '1'; lime test windows -D ASTC -D FEATURE_AGENT
 ```
+
+`debug.agent` is the engine side: `FlixelAdapter` puts the Flixel scene and sounds in `ui_tree` and `audio`, and `AgentHooks` adds state and song info, object names and the commands (`switch_state`, `reset_state`, `load_song`, `restart_song`, `set_botplay`).
 
 ## Project configuration: project.hxp
 

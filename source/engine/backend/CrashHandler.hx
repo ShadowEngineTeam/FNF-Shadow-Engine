@@ -68,6 +68,10 @@ class CrashHandler
 		}
 		stackLabel = stackLabelArr.join('\r\n');
 
+		#if lime_agent_active
+		limeagent.Agent.fatal(e.error, stack);
+		#end
+
 		saveErrorMessage('$m\n$stackLabel');
 
 		CoolUtil.showPopUp('$m\n$stackLabel', "Error!");
@@ -83,6 +87,10 @@ class CrashHandler
 			log.push(message);
 
 		log.push(haxe.CallStack.toString(haxe.CallStack.exceptionStack(true)));
+
+		#if lime_agent_active
+		limeagent.Agent.fatal(message);
+		#end
 
 		saveErrorMessage(log.join('\n'));
 
