@@ -16,7 +16,7 @@ haxelib run hmm install              # installs pinned deps into the local .haxe
 
 x86 builds should also have [NASM](https://www.nasm.us) in the `PATH`: hxffmpeg compiles FFmpeg with the game, and without NASM videos decode much slower.
 
-Shadow Code, the editor for CPPIA mods, is made in its own repository (ShadowEngineTeam/ShadowCode). `backend.scripting.ShadowCode` opens it: from `shadowcode/` next to the game on desktop, where CI puts its latest release, and as an app of its own on phones, which needs the same key and `sharedUserId` on Android. Builds pack what mods are compiled with in `cppia.zip`, in `shadowcode/` or in the assets of the APK. Pass `-D NO_FEATURE_SHADOWCODE` to build without all of that.
+Shadow Code, the editor for CPPIA mods, is made in its own repository (ShadowEngineTeam/ShadowCode). `backend.scripting.ShadowCode` opens it: from `shadowcode/` next to the game on desktop, where CI puts its latest release, and as an app of its own on phones, which needs the same key and `sharedUserId` on Android. Builds pack what mods are compiled with in `cppia.zip`, in `shadowcode/` or in the assets of the APK and the iOS app, which copies it to its shared folder for the editor. Pass `-D NO_FEATURE_SHADOWCODE` to build without all of that.
 Lime's native library is not in its repository. Build it once per platform, and again after a Lime update, with `haxelib run lime rebuild windows` (it only recompiles what changed). On Linux this needs the dev packages listed in `.github/workflows/build.yml`.
 
 CI pins Haxe 4.3.7. Dependencies live in a project-local `.haxelib/` repository, not the global one.

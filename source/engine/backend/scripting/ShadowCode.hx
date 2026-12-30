@@ -84,6 +84,11 @@ class ShadowCode
 		return true;
 		#elseif mobile
 		FileSystem.createDirectory(project);
+		#if ios
+		// Apps can't read each other's there, only the folder that the player shares
+		FileSystem.createDirectory('shadowcode');
+		sys.io.File.copy(haxe.io.Path.join([lime.system.System.applicationDirectory, 'assets/cppia.zip']), 'shadowcode/cppia.zip');
+		#end
 
 		// It's its own app there, which takes what mods are compiled with from ours
 		return openURL('shadowcode://open?project=${project.urlEncode()}&mod=${modFolder.urlEncode()}&game=${FlxG.stage.application.meta.get('packageName')}');

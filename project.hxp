@@ -393,6 +393,10 @@ class Project extends HXProject
 		if (isAndroid())
 			config.set("android.manifest", {"android:sharedUserId": "org.shadowengineteam"});
 
+		// Only then iOS tells whether Shadow Code is installed
+		if (isIOS())
+			config.set("ios.info-plist-children", ["<key>LSApplicationQueriesSchemes</key><array><string>shadowcode</string></array>"]);
+
 		if (isIOS())
 			config.set("ios.category_type", "public.app-category.music-games");
 		if (isMac())
@@ -415,14 +419,15 @@ class Project extends HXProject
 			addMacroFlag("macros.ScriptableMacro.init()");
 			
 			// What mods are compiled with, for Shadow Code
-			if (FEATURE_SHADOWCODE.isEnabled() && !isDisplay())
+			final stubsFolder:Null<String> = isMac() ? 'macos/bin/${app.file}.app/Contents/Resources/shadowcode' : isWindows() ? "windows/bin/shadowcode" : isLinux() ? "linux/bin/shadowcode" : isAndroid() ? "android/bin/app/src/main/assets" : isIOS() ? 'ios/${app.file}/assets' : null;
+			if (FEATURE_SHADOWCODE.isEnabled() && stubsFolder != null && !isDisplay())
 			{
-				addMacroFlag("macros.CPPIAClassesMacro.generate('cppia/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "])");
-
-				final folder:Null<String> = isMac() ? 'macos/bin/${app.file}.app/Contents/Resources/shadowcode' : isWindows() ? "windows/bin/shadowcode" : isLinux() ? "linux/bin/shadowcode" : isAndroid() ? "android/bin/app/src/main/assets" : null;
-				// Haxe runs it at the end, before Gradle packs the assets
-				if (folder != null)
-					addHaxeFlag('--cmd haxe --class-path cppia --run PackStubs ${Path.join([app.path, folder, "cppia.zip"])}');
+				// Xcode runs Haxe in export/release/ios/ShadowEngine/haxe
+				final root:String = isIOS() ? "../../../../../" : "";
+				final classes:String = isIOS() ? Path.join([app.path, "ios", app.file, "haxe/export_classes.info"]) : "export_classes.info";
+				addMacroFlag("macros.CPPIAClassesMacro.generate('" + root + "cppia/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "])");
+				// Haxe runs it at the end, before Gradle and Xcode pack the assets
+				addHaxeFlag('--cmd haxe ${isIOS() ? '--cwd $root ' : ""}--class-path cppia --run PackStubs ${Path.join([app.path, stubsFolder, "cppia.zip"])} $classes');
 			}
 		}
 

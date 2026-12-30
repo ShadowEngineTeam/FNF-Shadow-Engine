@@ -24,7 +24,7 @@ class PackStubs
 		addFolder('cppia/stubs/src', 'src', FileSystem.stat(versionFile).mtime.getTime());
 		addFolder('cppia/constant_stubs/src', 'src', 0);
 		addFolder('cppia/template', 'template', 0);
-		addFile('export_classes.info', 'export_classes.info');
+		addFile(Sys.args()[1], 'export_classes.info');
 		addFile(versionFile, 'version.txt');
 		addFile('cppia/stubs/defines.hxml', 'defines.hxml');
 		File.saveContent('cppia/stubs/mod.hxml', getBuildFile(File.getContent(versionFile)));
