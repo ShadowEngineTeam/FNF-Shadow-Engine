@@ -115,7 +115,7 @@
 - Fixed vocals playing after leaving PlayState
 - Fixed a crash on ghost-tap misses
 - Fixed Nene's speaker visualizer
-- Visualizers follow the volume of the game, and on Android the volume of the device too
+- Visualizers follow the volume of the game, and the one it has in the volume mixer of Windows and Linux, or of the device on macOS, iOS and Android
 - Fixed the oversized BF in Graphics options
 - Fixed image paths on case-sensitive file systems
 - Fixed chart editor test play pop-ups, hold splashes and offsets

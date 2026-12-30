@@ -1,12 +1,10 @@
 package backend.audio;
 
 import funkin.vis.dsp.SpectralAnalyzer;
+import lime.media.AudioManager;
 import lime.media.AudioSource;
-#if android
-import android.media.AudioManager;
-#end
 
-/** How loud a sound is right now, from its low to its high frequencies. Follows the volume of the game, and of the device on Android. */
+/** How loud a sound is right now, from its low to its high frequencies. Follows the volume of the game, and the one set for it outside of the game. */
 @:access(flixel.sound.FlxSound)
 class SoundLevels
 {
@@ -37,32 +35,25 @@ class SoundLevels
 		}
 
 		// The analyzer does not know about the volume
-		final volume:Float = FlxG.sound.muted ? 0 : FlxG.sound.logToLinear(FlxG.sound.volume) * getDeviceVolume();
+		final volume:Float = FlxG.sound.muted ? 0 : FlxG.sound.logToLinear(FlxG.sound.volume) * getAppVolume();
 		final bars = current != null ? analyzer?.getLevels() : null;
 		for (i in 0...levels.length)
 			levels[i] = bars != null ? bars[i].value * volume : 0;
 		return levels;
 	}
 
-	#if android
-	static var deviceVolume:Float = 1;
+	static var appVolume:Float = 1;
 	static var nextCheck:Float = 0;
-	#end
 
-	static function getDeviceVolume():Float
+	static function getAppVolume():Float
 	{
-		#if android
-		// Asking Android is slow
+		// Asking the system is slow
 		if (FlxG.game.ticks >= nextCheck)
 		{
 			nextCheck = FlxG.game.ticks + 250;
-			final max:Int = AudioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-			deviceVolume = max > 0 ? AudioManager.getStreamVolume(AudioManager.STREAM_MUSIC) / max : 1;
+			appVolume = AudioManager.getAppVolume();
 		}
-		return deviceVolume;
-		#else
-		return 1;
-		#end
+		return appVolume;
 	}
 
 	public function destroy():Void
