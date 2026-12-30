@@ -123,7 +123,13 @@ class LuaUtils
 			if (retVal != null)
 				return retVal;
 		}
-		return Reflect.getProperty(instance, variable);
+		return getField(instance, variable);
+	}
+
+	/** Like `Reflect.getProperty`, but it finds inline constants and the fields of abstracts too, like `FlxSort.ASCENDING` and `FlxPoint.length`. **/
+	public static function getField(instance:Dynamic, field:String):Dynamic
+	{
+		return Reflect.getProperty(instance, field) #if FEATURE_HSCRIPT ?? (instance == null ? null : hscript.Interp.getHidden(instance, field)) #end;
 	}
 
 	public static function getModSetting(saveTag:String, ?modName:String = null)
