@@ -38,7 +38,7 @@ jobs:
             artifactPath: export\release\windows\bin\*
           - name: Linux i686
             os: ubuntu-22.04
-            buildArgs: "linux -final -32 -D HXCPP_M32"
+            buildArgs: "linux -final -32 -D HXCPP_M32 -D NO_FEATURE_SHADOWCODE"
             rebuildArgs: "-D HXCPP_LTO_THIN"
             assetType: BC
             artifactName: linuxBuild-i686
@@ -52,7 +52,7 @@ jobs:
             artifactPath: export/release/linux/bin/*
           - name: Linux ARMV7
             os: ubuntu-22.04-arm
-            buildArgs: "linux -final -armv7 -D HXCPP_ARMV7"
+            buildArgs: "linux -final -armv7 -D HXCPP_ARMV7 -D NO_FEATURE_SHADOWCODE"
             rebuildArgs: "-D HXCPP_LTO_THIN"
             assetType: ASTC
             artifactName: linuxBuild-armv7
