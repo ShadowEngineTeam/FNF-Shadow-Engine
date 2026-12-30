@@ -132,6 +132,7 @@
 - EReg uses PCRE2's JIT
 - Final builds are stripped and link-time optimized
 - New iOS app icon
+- Fixed memory leaks when typing and when leaving a menu while something flickers, a crash with broken font files, and sprites leaving their group when they are added to a state
 
 ## 0.10.0 - Unreleased
 
