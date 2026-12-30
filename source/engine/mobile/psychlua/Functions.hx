@@ -327,17 +327,15 @@ class MobileFunctions
 #if android
 class AndroidFunctions
 {
-	// static var spicyPillow:AndroidBatteryManager = new AndroidBatteryManager();
 	public static function implement(funk:FunkinLua)
 	{
 		var lua:State = funk.lua;
-		// funk.set("isRooted", AndroidTools.isRooted());
+		funk.set("isRooted", AndroidTools.isRooted());
 		funk.set("isDolbyAtmos", AndroidTools.isDolbyAtmos());
 		funk.set("isAndroidTV", AndroidTools.isAndroidTV());
 		funk.set("isTablet", AndroidTools.isTablet());
 		funk.set("isChromebook", AndroidTools.isChromebook());
 		funk.set("isDeXMode", AndroidTools.isDeXMode());
-		// funk.set("isCharging", spicyPillow.isCharging());
 
 		funk.set("backJustPressed", FlxG.android.justPressed.BACK);
 		funk.set("backPressed", FlxG.android.pressed.BACK);

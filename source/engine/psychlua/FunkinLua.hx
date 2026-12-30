@@ -71,17 +71,12 @@ class FunkinLua
 	];*/
 	#end
 
-	/** What the script opened with `io.open` to write to. */
-	public var openFiles:Array<sys.io.FileOutput> = [];
-
 	public function new(scriptName:String)
 	{
 		#if FEATURE_LUA
 		var times:Float = Date.now().getTime();
 		lua = LuaL.newstate();
 		LuaL.openlibs(lua);
-		SystemFunctions.implementLibraries(this);
-		LuaL.dostring(lua, SystemFunctions.LIBRARIES);
 		Cffi.register(lua); 
 
 		// trace('Luau version: ' + Lua.VERSION);
@@ -116,6 +111,24 @@ class FunkinLua
 			for (alias => folder in MOD_REQUIRE_ALIASES)
 				Require.setAlias(lua, alias, folder.length > 0 ? '$requireRoot/$folder' : requireRoot);
 		}*/
+		#end
+
+		Compat.open(lua);
+		// After this frame, as C's own ends the game in the middle of it, without saving
+		Convert.addCallback(lua, 'exit', (?code:Int = 0) -> FlxG.signals.postUpdate.addOnce(() -> lime.system.System.exit(code)));
+		Lua.getglobal(lua, 'os');
+		Lua.getglobal(lua, 'exit');
+		Lua.setfield(lua, -2, 'exit');
+		Lua.pop(lua, 1);
+		Convert.removeCallback(lua, 'exit');
+		#if FEATURE_MODS
+		if (modFolder != null)
+		{
+			Lua.getglobal(lua, 'package');
+			Lua.pushstring(lua, '${Paths.mods(modFolder)}/?.lua;${Paths.mods(modFolder)}/?.luau;./?.lua;./?.luau');
+			Lua.setfield(lua, -2, 'path');
+			Lua.pop(lua, 1);
+		}
 		#end
 
 		// Lua shit
@@ -1288,7 +1301,6 @@ class FunkinLua
 		{
 			return;
 		}
-		SystemFunctions.closeFiles(openFiles);
 		LuaFunction.closing(lua);
 		Lua.close(lua);
 		lua = null;

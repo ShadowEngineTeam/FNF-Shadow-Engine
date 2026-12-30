@@ -91,14 +91,15 @@
 - Fixed script sounds jumping to full volume in songs without vocals, and conversations without typing sounds crashing the game
 - Fixed scripts in `substatescripts/` never loading, as they were looked for as `subPauseSubState` instead of `PauseSubState`
 - Fixed Lua's sound, tween, timer and sprite functions using the state of the newest script instead of the open one, `onVideoFinished` going to the newest script, and song functions failing while a submenu is open
-- Mods made for Psych Engine 0.6.3 work better: settings and classes by their old names (`ClientPrefs.downScroll`, `Note`), `camFollowPos`, `healthBarBG`, `timeBarBG`, `sicks` and the like, `debugPrint` with more texts, `colorSwap`, `bit` and `debug.getinfo`, and putting objects in order with the HUD
+- Mods made for Psych Engine 0.6.3 work better: settings and classes by their old names (`ClientPrefs.downScroll`, `Note`), `camFollowPos`, `healthBarBG`, `timeBarBG`, `sicks` and the like, `debugPrint` with more texts, `colorSwap`, and putting objects in order with the HUD
 - Note skins and splashes outside of `noteSkins/` and `noteSplashes/` keep their own colors, as they did before 0.7, and a mod's `images/NOTE_assets.png` and `images/noteSplashes.png` replace the default ones again
 - Added the Lua functions of Psych Engine 1.0: `setCameraScroll`, `addCameraScroll`, `getCameraScrollX/Y`, `setCameraFollowPoint`, `addCameraFollowPoint`, `getCameraFollowX/Y`, `loadMultipleFrames`, `updateScoreText`, `makeFlxAnimateSprite`, `loadAnimateAtlas`, custom substates, new arguments of older functions, and the `deaths`, `totalPlayed`, `totalNotesHit`, `modFolder`, `scoreZoom`, `loadedSongName` and `loadedSongPath` variables. Achievement and translation functions exist, but do nothing
 - Added `changeNoteSkin` and `setSongTime` to Lua
 - Added to Lua: ghost trails (`makeLuaTrail`, also behind texture atlas characters), endless backgrounds (`makeLuaBackdrop`, `setVelocity`), slanted sprites (`makeSkewedLuaSprite`), typed text (`makeLuaTypeText`, `startTypeText`, `resetTypeText`, `skipTypeText`, `onTypeTextCompleted`) and music visualizers (`makeLuaVisualizer`)
 - Added to Lua: `setLuaVideoTime`, `setLuaVideoLooped`, and picking and reading the audio and subtitle tracks of videos
 - Added to Lua: the title, position, size, borders and fullscreen of the window, `vibrate` and `vibratePattern`, the battery, and the clipboard
-- Added Lua's `os` and `io` libraries: `io.open`, `io.lines`, `io.popen`, `os.execute`, `os.exit`, `os.getenv`, `os.remove`, `os.rename` and `os.tmpname`
+- Lua has the libraries of LuaJIT: all of `io`, `os`, `bit` and `package`, `require`, `loadstring`, `load`, `loadfile`, `dofile`, `collectgarbage`, and more of `debug`
+- `isRooted` and `isCharging` work
 - `ClientPrefs.downScroll` and every other setting work without `data` in HScript too
 - `setObjectOrder` puts an object right where another one is instead of leaving both in the same place
 - Fixed `startTween` without options

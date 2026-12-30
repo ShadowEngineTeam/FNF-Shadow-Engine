@@ -1,25 +1,19 @@
 package objects;
 
-import funkin.vis.dsp.SpectralAnalyzer;
-import lime.media.AudioSource;
+import backend.audio.SoundLevels;
 
 /** Bars that follow the loudness of a sound, from its low to its high frequencies. */
-@:access(flixel.sound.FlxSound)
 class VisualizerBars extends FlxSpriteGroup
 {
-	/** Where the sound comes from, as the music can be replaced while this is shown. */
-	public var getSound:Void->FlxSound;
-
 	/** How high a bar is at full loudness. */
 	public var barHeight:Float;
 
-	var analyzer:SpectralAnalyzer;
-	var source:AudioSource;
+	final sound:SoundLevels;
 
 	public function new(x:Float, y:Float, width:Float, height:Float, count:Int, color:FlxColor, getSound:Void->FlxSound)
 	{
 		super(x, y);
-		this.getSound = getSound;
+		sound = new SoundLevels(count, getSound);
 		barHeight = height;
 
 		final step:Float = width / count;
@@ -37,29 +31,17 @@ class VisualizerBars extends FlxSpriteGroup
 	{
 		super.update(elapsed);
 
-		final sound:FlxSound = getSound();
-		final current:AudioSource = sound?.playing == true ? sound._source : null;
-		if (current != null && current != source)
-		{
-			analyzer?.dispose();
-			analyzer = current.buffer != null ? new SpectralAnalyzer(current, length, 0.1, 40) : null;
-			source = current;
-		}
-
-		final levels = current != null ? analyzer?.getLevels() : null;
+		final levels:Array<Float> = sound.update();
 		for (i => bar in members)
 		{
-			bar.scale.y = levels != null ? levels[i].value * barHeight : 0;
+			bar.scale.y = levels[i] * barHeight;
 			bar.y = y + barHeight - bar.scale.y;
 		}
 	}
 
 	override function destroy():Void
 	{
-		analyzer?.dispose();
-		analyzer = null;
-		source = null;
-		getSound = null;
+		sound.destroy();
 		super.destroy();
 	}
 }
