@@ -27,6 +27,17 @@ typedef ScriptCallback =
 class ScriptFunctions
 {
 	static final SOURCE:String = 'source/engine';
+	static final STUBS:String = 'cppia/stubs/src';
+
+	/**
+	 * The packages with states, `game` can be any of them.
+	 */
+	static final STATES:Array<String> = ['states', 'substates', 'options', 'psychlua'];
+
+	/**
+	 * The file of each class in HScript.
+	 */
+	static final classes:Map<String, String> = [];
 
 	public static function toJson():String
 	{
@@ -50,10 +61,80 @@ class ScriptFunctions
 					findNames(code, ~/(?:\b(?:funk|lua)\.(?:set|addLocalCallback)\(|Lua_helper\.add_callback\(lua, |Convert\.addCallback\(lua, )['"](\w+)['"]( \+ i)?, */, lua, file.endsWith('DeprecatedFunctions.hx'));
 			}
 			findCallbacks(code, callbacks);
+			// Set while the game runs
+			findNames(code, ~/\bsetOn(?:Scripts|Luas)\(['"](\w+)['"]( \+ i)?, */, lua, false);
 		}
 		findClasses(File.getContent('source/library_shadows/compatibility/hscript/SScript.hx'), hscript);
 
-		return Json.stringify({lua: sort(lua), hscript: sort(hscript), callbacks: sort(callbacks)});
+		final members:Dynamic = {};
+		for (name => path in classes)
+		{
+			final fields:Array<ScriptName> = findFields('$STUBS/${path.replace('.', '/')}.hx', true);
+			if (fields.length > 0)
+				Reflect.setField(members, name, fields);
+		}
+		Reflect.setField(members, 'game', findStateFields());
+
+		return Json.stringify({lua: sort(lua), hscript: sort(hscript), callbacks: sort(callbacks), members: members});
+	}
+
+	/**
+	 * Everything that states and the classes they extend have.
+	 */
+	static function findStateFields():Array<ScriptName>
+	{
+		final fields:Map<String, ScriptName> = [];
+		final done:Map<String, Bool> = [];
+		function add(file:String):Void
+		{
+			if (done.exists(file) || !FileSystem.exists(file))
+				return;
+
+			done.set(file, true);
+			for (field in findFields(file, false))
+				if (!fields.exists(field.name))
+					fields.set(field.name, field);
+
+			final parent:EReg = ~/\bextends ([\w.]+)/;
+			final code:String = File.getContent(file);
+			each(code, parent, (_) ->
+			{
+				// Only a file when it's not one of several classes in another one
+				final path:String = '$STUBS/${parent.matched(1).replace('.', '/')}';
+				add(FileSystem.exists('$path.hx') ? '$path.hx' : '${path.substring(0, path.lastIndexOf('/'))}.hx');
+			});
+		}
+
+		for (pack in STATES)
+			for (file in findFiles('$STUBS/$pack'))
+				if (~/(State|Substate|SubState|Menu)\.hx$/.match(file))
+					add(file);
+
+		return sort(fields);
+	}
+
+	static function findFields(file:String, isStatic:Bool):Array<ScriptName>
+	{
+		if (!FileSystem.exists(file))
+			return [];
+
+		final code:String = File.getContent(file);
+		final fields:Map<String, ScriptName> = [];
+		final field:EReg = ~/\n\t((?:(?:public|private|static|inline|final|dynamic|override|extern|overload|#if [^\n]*? #end) )*)(var|final|function) (\w+)/;
+		each(code, field, (end) ->
+		{
+			final name:String = field.matched(3);
+			// Constants can be final without var
+			if (name == 'new' || field.matched(1).contains('static') != isStatic || ~/^[gs]et_/.match(name))
+				return;
+
+			final entry:ScriptName = {name: name};
+			if (field.matched(2) == 'function')
+				entry.args = clean(getInside(code, code.indexOf('(', end)));
+			fields.set(name, entry);
+		});
+
+		return sort(fields);
 	}
 
 	static function findNames(code:String, call:EReg, names:Map<String, ScriptName>, deprecated:Bool):Void
@@ -69,6 +150,9 @@ class ScriptFunctions
 					continue;
 
 				final entry:ScriptName = {name: name};
+				final type:EReg = ~/^((?:\w+\.)*[A-Z]\w*(?:\.[A-Z]\w*)?)\);/;
+				if (type.match(code.substr(end, 100)))
+					classes.set(name, type.matched(1));
 				if (args != null)
 					entry.args = args;
 				if (deprecated)
@@ -94,8 +178,12 @@ class ScriptFunctions
 
 	static function findClasses(code:String, names:Map<String, ScriptName>):Void
 	{
-		final call:EReg = ~/(?<![.\w])setClass\((?:\w+\.)*(\w+)\)/;
-		each(code, call, (_) -> names.set(call.matched(1), {name: call.matched(1)}));
+		final call:EReg = ~/(?<![.\w])setClass\(((?:\w+\.)*)(\w+)\)/;
+		each(code, call, (_) ->
+		{
+			names.set(call.matched(2), {name: call.matched(2)});
+			classes.set(call.matched(2), call.matched(1) + call.matched(2));
+		});
 	}
 
 	static function findCallbacks(code:String, callbacks:Map<String, ScriptCallback>):Void
