@@ -173,4 +173,36 @@ private class DiscordCallbacks
 		trace('(Discord) Disconnected ($errorCode: ${cast (message, String)})');
 	}
 }
+#else
+/**
+ * Does nothing where Discord isn't available, so mods that use it work on every platform.
+ */
+class DiscordClient
+{
+	public static var isInitialized:Bool = false;
+	public static var clientID:String = '';
+
+	public static function check():Void {}
+
+	public static function prepare():Void {}
+
+	public dynamic static function shutdown():Void {}
+
+	public static function initialize():Void {}
+
+	public static function changePresence(?details:String = 'In the Menus', ?state:Null<String>, ?smallImageKey:String, ?hasStartTimestamp:Bool,
+		?endTimestamp:Float):Void {}
+
+	public static function updatePresence():Void {}
+
+	public static function resetClientID():Void {}
+
+	#if FEATURE_MODS
+	public static function loadModRPC():Void {}
+	#end
+
+	#if FEATURE_LUA
+	public static function addLuaCallbacks(funk:psychlua.FunkinLua):Void {}
+	#end
+}
 #end

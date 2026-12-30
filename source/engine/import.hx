@@ -1,8 +1,6 @@
 #if !macro
 // Discord API
-#if FEATURE_DISCORD_RPC
 import backend.Discord;
-#end
 import haxe.Json;
 // Psych
 #if FEATURE_LUA
@@ -19,7 +17,6 @@ import psychlua.HScript;
 import hscript.SScript;
 #end
 // Mobile Controls
-#if FEATURE_MOBILE_CONTROLS
 import mobile.objects.MobileControls;
 import mobile.objects.IMobileControls;
 import mobile.objects.Hitbox;
@@ -29,7 +26,6 @@ import mobile.input.MobileInputID;
 import mobile.backend.MobileData;
 import mobile.backend.TouchUtil;
 import mobile.input.MobileInputManager;
-#end
 // Android
 #if android
 import android.content.Context as AndroidContext;

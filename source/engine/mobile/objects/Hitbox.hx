@@ -1,6 +1,5 @@
 package mobile.objects;
 
-#if FEATURE_MOBILE_CONTROLS
 import openfl.display.BitmapData;
 import openfl.display.Shape;
 import flixel.graphics.FlxGraphic;
@@ -273,4 +272,3 @@ class Hitbox extends MobileInputManager implements IMobileControls
 		return FlxG.bitmap.add(bitmap);
 	}
 }
-#end

@@ -54,18 +54,15 @@ interface IMusicState
 
 	private function get_controls():Controls;
 
-	#if FEATURE_MOBILE_CONTROLS
 	public var touchPad:TouchPad;
 	public var touchPadCam:ShadowCamera;
 	public var luaTouchPad:TouchPad;
 	public var luaTouchPadCam:ShadowCamera;
 	public var mobileControls:IMobileControls;
 	public var mobileControlsCam:ShadowCamera;
-	#end
 
 	public function remove(basic:FlxBasic, splice:Bool = false):FlxBasic;
 
-	#if FEATURE_MOBILE_CONTROLS
 	public function addTouchPad(DPad:String, Action:String):Void;
 	public function removeTouchPad():Void;
 	public function addMobileControls(defaultDrawTarget:Bool = false):Void;
@@ -79,7 +76,6 @@ interface IMusicState
 	public function luaTouchPadJustPressed(button:Dynamic):Bool;
 	public function luaTouchPadJustReleased(button:Dynamic):Bool;
 	public function luaTouchPadReleased(button:Dynamic):Bool;
-	#end
 
 	public function openSubState(subState:FlxSubState):Void;
 	public function switchSubState(subState:Class<FlxSubState>, ?args:Array<Dynamic>):Void;

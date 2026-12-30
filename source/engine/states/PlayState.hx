@@ -288,12 +288,10 @@ class PlayState extends MusicBeatState
 	public var opponentCameraOffset:Array<Float> = null;
 	public var girlfriendCameraOffset:Array<Float> = null;
 
-	#if FEATURE_DISCORD_RPC
 	// Discord RPC variables
 	var storyDifficultyText:String = "";
 	var detailsText:String = "";
 	var detailsPausedText:String = "";
-	#end
 
 	// Lua shi
 	public static var instance:PlayState;
@@ -2303,13 +2301,11 @@ class PlayState extends MusicBeatState
 			openPauseMenu();
 	}
 
-	#if FEATURE_DISCORD_RPC
 	/**
 	 * The song for Discord, with its display name like Funkin, e.g. `Darnell (BF Mix) (Hard)`.
 	 */
 	inline function discordSongText():String
 		return '${SONG.songName?.length > 0 ? SONG.songName : SONG.song} ($storyDifficultyText)';
-	#end
 
 	public function openChartEditor()
 	{
@@ -3425,7 +3421,6 @@ class PlayState extends MusicBeatState
 			#if FEATURE_MOBILE_CONTROLS || (touchPad.visible && touchPad.buttonP.justPressed) #end;
 	}
 
-	#if FEATURE_MOBILE_CONTROLS
 	var gameplayTouchControlsVisible:Null<Bool>;
 
 	function syncGameplayTouchControls():Void
@@ -3543,7 +3538,6 @@ class PlayState extends MusicBeatState
 		keyReleased(buttonCode);
 		callOnScripts('onButtonRelease', [buttonCode]);
 	}
-	#end
 
 	// Reuse input buffers between frames.
 	final holdArray:Array<Bool> = [];

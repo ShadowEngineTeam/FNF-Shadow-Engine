@@ -166,4 +166,9 @@ class ScreenshotCapture extends Sprite
 		bitmap?.dispose();
 	}
 }
+#else
+/**
+ * Phones take screenshots themselves.
+ */
+class ScreenshotCapture extends openfl.display.Sprite {}
 #end

@@ -55,7 +55,6 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 		return Funkin.controls;
 	}
 
-	#if FEATURE_MOBILE_CONTROLS
 	public var touchPad:TouchPad;
 	public var touchPadCam:ShadowCamera;
 	public var luaTouchPad:TouchPad;
@@ -68,9 +67,11 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 
 	public function addTouchPad(DPad:String, Action:String)
 	{
+		#if FEATURE_MOBILE_CONTROLS
 		touchPad = new TouchPad(DPad, Action);
 		touchPad.onButtonDown.add((_) -> HapticUtil.vibrate(0, 0.01, 0.5, 1, MENU));
 		add(touchPad);
+		#end
 	}
 
 	public function removeTouchPad()
@@ -90,6 +91,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 
 	public function addMobileControls(defaultDrawTarget:Bool = false):Void
 	{
+		#if FEATURE_MOBILE_CONTROLS
 		mobileControls = MobileControls.createLayout(true, needsExtraButton);
 		mobileControlsCam = new ShadowCamera();
 		mobileControlsCam.bgColor.alpha = 0;
@@ -98,6 +100,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 		mobileControls.instance.cameras = [mobileControlsCam];
 		mobileControls.instance.visible = false;
 		add(mobileControls.instance);
+		#end
 	}
 
 	public function removeMobileControls()
@@ -129,6 +132,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 
 	public function makeLuaTouchPad(DPadMode:String, ActionMode:String)
 	{
+		#if FEATURE_MOBILE_CONTROLS
 		if (members.contains(luaTouchPad))
 			return;
 
@@ -137,6 +141,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 
 		luaTouchPad = new TouchPad(DPadMode, ActionMode, NONE);
 		luaTouchPad.alpha = ClientPrefs.data.controlsAlpha;
+		#end
 	}
 
 	public function addLuaTouchPad()
@@ -249,7 +254,6 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 		}
 		return false;
 	}
-	#end
 
 	override function destroy()
 	{

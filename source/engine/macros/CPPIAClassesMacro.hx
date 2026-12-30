@@ -128,7 +128,7 @@ class CPPIAClassesMacro
 	}
 
 	/**
-	 * Writes the engine's version, for mods to remember the one they were made for.
+	 * Writes the engine's version, for mods to remember the one they were made for, and its features, for them to check with `#if`.
 	 * It's written before the stubs, so the ones that are older than it are from a previous build.
 	 */
 	static function writeVersion():Void
@@ -139,6 +139,10 @@ class CPPIAClassesMacro
 			FileSystem.createDirectory(folder);
 
 		File.saveContent('$folder/version.txt', version);
+
+		var features = [for (name in Context.getDefines().keys()) if (name.startsWith("FEATURE_")) name];
+		features.sort(Reflect.compare);
+		File.saveContent('$folder/defines.hxml', [for (name in features) '-D $name'].join("\n"));
 	}
 
 	/**

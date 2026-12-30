@@ -9,14 +9,14 @@ Friday Night Funkin': Shadow Engine — a heavily modified Psych Engine 0.7.3 fo
 ## Setup
 
 ```bash
-git submodule update --init --recursive   # assets/ (ShadowEngineTeam/FNF-SE-Assets), art/ (ShadowEngineTeam/FNF-SE-Art) and shadowcode/ (ShadowEngineTeam/ShadowCode, which has submodules of its own)
+git submodule update --init   # assets/ (ShadowEngineTeam/FNF-SE-Assets) and art/ (ShadowEngineTeam/FNF-SE-Art)
 haxelib git hmm https://github.com/ShadowEngineTeam/hmm --skip-dependencies
 haxelib run hmm install              # installs pinned deps into the local .haxelib/
 ```
 
 x86 builds should also have [NASM](https://www.nasm.us) in the `PATH`: hxffmpeg compiles FFmpeg with the game, and without NASM videos decode much slower.
 
-Desktop builds also compile Shadow Code, the editor for CPPIA mods, from `shadowcode/`. On Android it's an app of its own, `backend.scripting.ShadowCode` opens it, and it reads `cppia.zip` from the assets of the game's APK. Both need the same key and `sharedUserId`. Elsewhere `FEATURE_SHADOWCODE` only loads the mods again when their files change. On Linux it needs the development packages of GTK 3 and WebKitGTK 4.1 (`libgtk-3-dev` and `libwebkit2gtk-4.1-dev` on Ubuntu). Pass `-D NO_FEATURE_SHADOWCODE` to build without it.
+Shadow Code, the editor for CPPIA mods, is made in its own repository (ShadowEngineTeam/ShadowCode). `backend.scripting.ShadowCode` opens it: from `shadowcode/` next to the game on desktop, where CI puts its latest release, and as an app of its own on phones, which needs the same key and `sharedUserId` on Android. Builds pack what mods are compiled with in `cppia.zip`, in `shadowcode/` or in the assets of the APK. Pass `-D NO_FEATURE_SHADOWCODE` to build without all of that.
 Lime's native library is not in its repository. Build it once per platform, and again after a Lime update, with `haxelib run lime rebuild windows` (it only recompiles what changed). On Linux this needs the dev packages listed in `.github/workflows/build.yml`.
 
 CI pins Haxe 4.3.7. Dependencies live in a project-local `.haxelib/` repository, not the global one.
@@ -39,6 +39,7 @@ lime test windows -D ASTC -debug     # debug build
 The build is defined by `project.hxp` (an hxp `HXProject` subclass), **not** a project.xml. It holds the version/build number, window setup, asset wiring, and the compile-flag system:
 
 - Features are `CompileFlag`s: `FEATURE_MODS`, `FEATURE_HSCRIPT`, `FEATURE_LUA`, `FEATURE_VIDEOS`, `FEATURE_DISCORD_RPC`, `FEATURE_MOBILE_CONTROLS`, `FEATURE_TRACY`, `FEATURE_FUNKIN_CONTENT`, `EMBED_ASSETS`, `FEATURE_DCE`, `FEATURE_CPPIA`, `FEATURE_SHADOWCODE`. Each has a `NO_` inversion — pass `-D NO_FEATURE_LUA` to force-disable, `-D FEATURE_TRACY` to force-enable. Guard optional code with `#if FEATURE_X`.
+- Classes mods can use exist on every platform, so one `.cppia` loads everywhere. What a platform doesn't have does nothing there (`DiscordClient`, `addTouchPad()`), instead of the class or field being behind `#if`. Mods get the `FEATURE_` defines of the build they are compiled with.
 - DCE is off and `macros.KeepMacro.keepClasses()` keeps every class, so Lua/HScript mods can reflect into anything. Don't assume unused code gets stripped.
 - `project.hxp` verifies installed lib versions against `hmm.json` at build start and warns on mismatch (`hmm reinstall <lib>` fixes it).
 
@@ -50,7 +51,6 @@ Source roots are `source/engine`, `source/haxe_std_shadows`, and `source/library
 - `source/haxe_std_shadows/` — files that shadow the Haxe standard library (`StringTools`, `haxe.Json`, Tracy glue).
 - `source/library_shadows/compatibility/` — files that shadow individual haxelib classes (e.g. `flixel.input.mouse.FlxMouse`, `hscript.SScript`). **Prefer adding a shadow here over editing a lib inside `.haxelib/`** — `.haxelib/` edits are local-only and CI will not see them; real lib changes must land in the ShadowEngineTeam fork and get the `hmm.json` ref bumped.
 - `assets/` — git submodule; per-format image sets (`images-png`/`images-astc`/`images-bc`), `funkin_resources/` (base-game content behind `FEATURE_FUNKIN_CONTENT`), `mobile/`.
-- `shadowcode/` — git submodule; `macros.ShadowCodeMacro` builds it into the export folder when `FEATURE_SHADOWCODE` is on, and stops the build if that fails. Its web client is committed already compiled, so Node.js is only needed to change it.
 - `art/` — git submodule; Flash source files and the app icons (`art/icons`).
 - `gpu_texture_generator/` — Python scripts (astcenc/compressonator) that produce the ASTC/BC compressed texture sets from PNGs.
 - **Never search or edit `export/`** — it's build output plus locally installed mods (thousands of JSONs that pollute searches). Search `.haxelib/` only when investigating framework internals.

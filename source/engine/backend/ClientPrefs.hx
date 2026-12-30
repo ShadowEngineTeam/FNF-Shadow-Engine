@@ -14,15 +14,11 @@ import states.TitleState;
 	public var hitboxPos:Bool = true; // hitbox extra button position option
 	public var dynamicColors:Bool = true; // yes cause its cool -Karim
 	public var controlsAlpha:Float = #if web 0.6 #else FlxG.onMobile ? 0.6 : 0 #end;
-	#if android
 	public var useExternalStorage:Bool = false;
-	#end
 	public var hitboxType:String = "Gradient";
 	// end of Mobile and Mobile Controls Releated
 
-	#if (mobile || emscripten)
 	public var screensaver:Bool = false;
-	#end
 
 	// The device vibrates on mobile, and a gamepad rumbles while it is being played with
 	public var vibration:Bool = true;
@@ -106,13 +102,9 @@ import states.TitleState;
 	public var popUpRating:Bool = true;
 	public var vsync:Bool = false;
 	public var renderer:String = 'Auto';
-	#if desktop
 	public var lowLatency:String = 'Off';
-	#end
 	public var renderScale:String = 'Native';
-	#if (ios || webassembly)
 	public var debugDisplay:String = 'FPS';
-	#end
 	public var showNoteTiming:Bool = false;
 }
 
@@ -164,7 +156,6 @@ class ClientPrefs
 		'fullscreen' => [LEFT_STICK_CLICK],
 		'fpsCounter' => [RIGHT_STICK_CLICK]
 	];
-	#if FEATURE_MOBILE_CONTROLS
 	public static var mobileBinds:Map<String, Array<MobileInputID>> = [
 		'note_up' => [MobileInputID.NOTE_UP, MobileInputID.UP2],
 		'note_left' => [MobileInputID.NOTE_LEFT, MobileInputID.LEFT2],
@@ -182,7 +173,6 @@ class ClientPrefs
 		'fpsCounter' => [MobileInputID.NONE]
 	];
 	public static var defaultMobileBinds:Map<String, Array<MobileInputID>> = null;
-	#end
 	public static var defaultKeys:Map<String, Array<FlxKey>> = null;
 	public static var defaultButtons:Map<String, Array<FlxGamepadInputID>> = null;
 
@@ -259,13 +249,11 @@ class ClientPrefs
 		}
 	}
 
-	#if (ios || webassembly)
 	public static function applyDebugDisplay():Void
 	{
 		final mode:Int = debug.codename.Framerate.MODES.indexOf(data.debugDisplay);
 		debug.codename.Framerate.debugMode = mode == -1 ? 1 : mode;
 	}
-	#end
 
 	public static function loadPrefs()
 	{

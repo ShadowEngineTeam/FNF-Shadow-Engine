@@ -1,6 +1,6 @@
 package backend.scripting;
 
-#if (FEATURE_SHADOWCODE && (desktop || android))
+#if FEATURE_SHADOWCODE
 import haxe.Http;
 import haxe.Json;
 import haxe.PosInfos;
@@ -28,6 +28,8 @@ class ShadowCodeOutput
 
 	public static function start():Void
 	{
+		// No editor can run next to a website, and it only has a few threads
+		#if !emscripten
 		Thread.create(sendTraces);
 
 		final print:(Dynamic, ?PosInfos) -> Void = haxe.Log.trace;
@@ -42,6 +44,7 @@ class ShadowCodeOutput
 			if (mods.length > 0)
 				traces.add({mods: mods, text: haxe.Log.formatOutput(value, infos)});
 		};
+		#end
 	}
 
 	static function sendTraces():Void

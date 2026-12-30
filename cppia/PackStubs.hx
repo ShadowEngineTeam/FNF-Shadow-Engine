@@ -26,6 +26,7 @@ class PackStubs
 		addFolder('cppia/template', 'template', 0);
 		addFile('export_classes.info', 'export_classes.info');
 		addFile(versionFile, 'version.txt');
+		addFile('cppia/stubs/defines.hxml', 'defines.hxml');
 		File.saveContent('cppia/stubs/mod.hxml', getBuildFile(File.getContent(versionFile)));
 		addFile('cppia/stubs/mod.hxml', 'mod.hxml');
 
@@ -48,6 +49,7 @@ class PackStubs
 			'--class-path stubs/src',
 			'--class-path source',
 			'-D dll_import=stubs/export_classes.info',
+			'stubs/defines.hxml',
 			"--macro haxe.macro.Compiler.addGlobalMetadata('', '@:runtime', true, false, true)",
 			'--resource stubs/version.txt@shadow_engine_version:$version',
 			'# Only for the mod: errors have its files and lines with this',
