@@ -51,18 +51,18 @@ class ScriptFunctions
 			switch (file.split('/').pop())
 			{
 				case 'FunkinLua.hx':
-					findNames(code, ~/\b(?:set|addLocalCallback)\(['"](\w+)['"]( \+ i)?, */, lua, false);
+					findNames(code, ~/\b(?:set|addLocalCallback)\(['"](\w+)['"]( \+ i)?,\s*/, lua, false);
 				case 'HScript.hx':
-					findNames(code, ~/funk\.(?:set|addLocalCallback)\(['"](\w+)['"]( \+ i)?, */, lua, false);
-					findNames(code, ~/(?<![.\w])(?:set|setGlobal)\(['"](\w+)['"]( \+ i)?, */, hscript, false);
+					findNames(code, ~/funk\.(?:set|addLocalCallback)\(['"](\w+)['"]( \+ i)?,\s*/, lua, false);
+					findNames(code, ~/(?<![.\w])(?:set|setGlobal)\(['"](\w+)['"]( \+ i)?,\s*/, hscript, false);
 					findClasses(code, hscript);
 				default:
 					findLoops(code, lua);
-					findNames(code, ~/(?:\b(?:funk|lua)\.(?:set|addLocalCallback)\(|Lua_helper\.add_callback\(lua, |Convert\.addCallback\(lua, )['"](\w+)['"]( \+ i)?, */, lua, file.endsWith('DeprecatedFunctions.hx'));
+					findNames(code, ~/(?:\b(?:funk|lua)\.(?:set|addLocalCallback)\(|Lua_helper\.add_callback\(lua, |Convert\.addCallback\(lua, )['"](\w+)['"]( \+ i)?,\s*/, lua, file.endsWith('DeprecatedFunctions.hx'));
 			}
 			findCallbacks(code, callbacks);
 			// Set while the game runs
-			findNames(code, ~/\bsetOn(?:Scripts|Luas)\(['"](\w+)['"]( \+ i)?, */, lua, false);
+			findNames(code, ~/\bsetOn(?:Scripts|Luas)\(['"](\w+)['"]( \+ i)?,\s*/, lua, false);
 		}
 		findClasses(File.getContent('source/library_shadows/compatibility/hscript/SScript.hx'), hscript);
 
