@@ -27,7 +27,6 @@ typedef ScriptCallback =
 class ScriptFunctions
 {
 	static final SOURCE:String = 'source/engine';
-	static final STUBS:String = 'cppia/stubs/src';
 
 	/**
 	 * The packages with states, `game` can be any of them.
@@ -66,75 +65,35 @@ class ScriptFunctions
 		}
 		findClasses(File.getContent('source/library_shadows/compatibility/hscript/SScript.hx'), hscript);
 
-		final members:Dynamic = {};
+		final names:Array<String> = ScriptTypes.getNames();
+		final short:Dynamic = {};
 		for (name => path in classes)
 		{
-			final fields:Array<ScriptName> = findFields('$STUBS/${path.replace('.', '/')}.hx', true);
-			if (fields.length > 0)
-				Reflect.setField(members, name, fields);
+			final target:Null<String> = ScriptTypes.resolve(path);
+			if (target != null)
+				Reflect.setField(short, name, target);
 		}
-		Reflect.setField(members, 'game', findStateFields());
-
-		return Json.stringify({lua: sort(lua), hscript: sort(hscript), callbacks: sort(callbacks), members: members});
-	}
-
-	/**
-	 * Everything that states and the classes they extend have.
-	 */
-	static function findStateFields():Array<ScriptName>
-	{
-		final fields:Map<String, ScriptName> = [];
-		final done:Map<String, Bool> = [];
-		function add(file:String):Void
+		final types:Dynamic = {};
+		for (path => info in ScriptTypes.collectAll(names))
+			Reflect.setField(types, path, info);
+		final aliases:Dynamic = {};
+		for (name in names)
 		{
-			if (done.exists(file) || !FileSystem.exists(file))
-				return;
-
-			done.set(file, true);
-			for (field in findFields(file, false))
-				if (!fields.exists(field.name))
-					fields.set(field.name, field);
-
-			final parent:EReg = ~/\bextends ([\w.]+)/;
-			final code:String = File.getContent(file);
-			each(code, parent, (_) ->
-			{
-				// Only a file when it's not one of several classes in another one
-				final path:String = '$STUBS/${parent.matched(1).replace('.', '/')}';
-				add(FileSystem.exists('$path.hx') ? '$path.hx' : '${path.substring(0, path.lastIndexOf('/'))}.hx');
-			});
+			final target:Null<String> = ScriptTypes.resolve(name);
+			if (target != null && target != name && Reflect.hasField(types, target))
+				Reflect.setField(aliases, name, target);
 		}
 
-		for (pack in STATES)
-			for (file in findFiles('$STUBS/$pack'))
-				if (~/(State|Substate|SubState|Menu)\.hx$/.match(file))
-					add(file);
-
-		return sort(fields);
-	}
-
-	static function findFields(file:String, isStatic:Bool):Array<ScriptName>
-	{
-		if (!FileSystem.exists(file))
-			return [];
-
-		final code:String = File.getContent(file);
-		final fields:Map<String, ScriptName> = [];
-		final field:EReg = ~/\n\t((?:(?:public|private|static|inline|final|dynamic|override|extern|overload|#if [^\n]*? #end) )*)(var|final|function) (\w+)/;
-		each(code, field, (end) ->
-		{
-			final name:String = field.matched(3);
-			// Constants can be final without var
-			if (name == 'new' || field.matched(1).contains('static') != isStatic || ~/^[gs]et_/.match(name))
-				return;
-
-			final entry:ScriptName = {name: name};
-			if (field.matched(2) == 'function')
-				entry.args = clean(getInside(code, code.indexOf('(', end)));
-			fields.set(name, entry);
+		return Json.stringify({
+			lua: sort(lua),
+			hscript: sort(hscript),
+			callbacks: sort(callbacks),
+			classes: short,
+			states: names.filter((name) -> STATES.contains(name.split('.')[0]) && ~/(State|Substate|SubState|Menu)$/.match(name)),
+			types: types,
+			aliases: aliases,
+			names: names
 		});
-
-		return sort(fields);
 	}
 
 	static function findNames(code:String, call:EReg, names:Map<String, ScriptName>, deprecated:Bool):Void
@@ -197,13 +156,13 @@ class ScriptFunctions
 
 			var args:String = '';
 			if (call.matched(4) == '[')
-				args = getInside(code, end - 1);
+				args = ScriptTypes.getInside(code, end - 1);
 			else if (call.matched(4) != null)
 			{
 				// Made right before the call
 				final start:Int = code.lastIndexOf('${call.matched(4)}:Array<Dynamic> = [', end);
 				if (start >= 0)
-					args = getInside(code, code.indexOf('[', start));
+					args = ScriptTypes.getInside(code, code.indexOf('[', start));
 			}
 			final names:Array<String> = [];
 			for (value in split(args))
@@ -249,13 +208,13 @@ class ScriptFunctions
 			final owner:String = File.getContent(value.startsWith('LuaUtils') ? '$SOURCE/psychlua/LuaUtils.hx' : '$SOURCE/states/PlayState.hx');
 			final method:Int = owner.indexOf('function ${reference.matched(1)}(');
 
-			return method < 0 ? null : clean(getInside(owner, owner.indexOf('(', method)));
+			return method < 0 ? null : clean(ScriptTypes.getInside(owner, owner.indexOf('(', method)));
 		}
 		if (~/^function *\(/.match(value))
-			return clean(getInside(code, code.indexOf('(', start)));
+			return clean(ScriptTypes.getInside(code, code.indexOf('(', start)));
 		if (value.startsWith('('))
 		{
-			final args:String = getInside(code, start);
+			final args:String = ScriptTypes.getInside(code, start);
 			if (code.substr(start + args.length + 2, 4).ltrim().startsWith('->'))
 				return clean(args);
 		}
@@ -266,27 +225,6 @@ class ScriptFunctions
 	static function clean(args:String):String
 	{
 		return ~/\s+/g.replace(args, ' ').trim();
-	}
-
-	/**
-	 * What's between the bracket there and the one that closes it.
-	 */
-	static function getInside(code:String, open:Int):String
-	{
-		var depth:Int = 0;
-		for (i in open...code.length)
-		{
-			switch (code.charAt(i))
-			{
-				case '(' | '[' | '{':
-					depth++;
-				case ')' | ']' | '}':
-					if (--depth == 0)
-						return code.substring(open + 1, i);
-			}
-		}
-
-		return '';
 	}
 
 	static function split(values:String):Array<String>
