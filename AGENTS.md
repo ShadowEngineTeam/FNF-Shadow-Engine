@@ -35,7 +35,7 @@ lime test windows -D ASTC -debug     # debug build
 
 ## Driving the running game (lime-agent)
 
-[lime-agent](https://github.com/openfl/lime-agent) lets a coding agent screenshot, read logs from and send input to a running build, over the MCP server in `.mcp.json`. It is opt-in (`-D FEATURE_AGENT`), desktop and mobile only, and never in `-final` builds. Build the MCP server once after installing the libs, then launch with the agent on:
+[lime-agent](https://github.com/ShadowEngineTeam/lime-agent) lets a coding agent screenshot, read logs from and send input to a running build, over the MCP server in `.mcp.json`. It is opt-in (`-D FEATURE_AGENT`), desktop and mobile only, and never in `-final` builds. Build the MCP server once after installing the libs, then launch with the agent on:
 
 ```powershell
 cd .haxelib/lime-agent/git; haxe run.hxml

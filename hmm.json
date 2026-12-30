@@ -99,8 +99,8 @@
     {
       "name": "lime-agent",
       "type": "git",
-      "ref": "c62e1594beab7c3a3d726082d1507c8875caa3e1",
-      "url": "https://github.com/openfl/lime-agent"
+      "ref": "23b7de8fff7e3a4a0c9e97608ba4afbf01d4294c",
+      "url": "https://github.com/ShadowEngineTeam/lime-agent"
     },
     {
       "name": "crossbyte",
