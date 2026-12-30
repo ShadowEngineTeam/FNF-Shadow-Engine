@@ -510,8 +510,9 @@ class Project extends HXProject
 		if (FEATURE_AGENT.isEnabled() && !isFinal() && !isWeb())
 		{
 			// By path: `-lib lime-agent` also wants a "libhxcpp" haxelib, ours is installed as "hxcpp"
+			// First in the list, so our library shadows still win over these
 			for (name in ["lime-agent", "crossbyte", "emitter"])
-				sources.push(Path.join([getLibPath(name), "src"]));
+				sources.insert(0, Path.join([getLibPath(name), "src"]));
 			addMacroFlag("limeagent.macro.Setup.init()");
 			addMacroFlag("crossbyte._internal.macro.HostPlatform.define()");
 			addMacroFlag("crossbyte._internal.macro.StdOverrides.use()");
