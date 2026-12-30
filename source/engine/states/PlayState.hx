@@ -4101,7 +4101,10 @@ class PlayState extends MusicBeatState
 		#end
 
 		if (FlxG.sound.music != null)
+		{
 			FlxG.sound.music.pitch = 1;
+			FlxG.sound.music.onComplete = null; // A script can leave while the song still plays
+		}
 		Conductor.offset = 0;
 		vocals = FlxDestroyUtil.destroy(vocals);
 		opponentVocals = FlxDestroyUtil.destroy(opponentVocals);

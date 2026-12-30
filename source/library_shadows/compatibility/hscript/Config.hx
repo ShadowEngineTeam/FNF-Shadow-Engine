@@ -29,6 +29,8 @@ class Config {
 		"flixel",
 		"flixel.addons",
 		"openfl",
+		"lime",
+		"hxffmpeg",
 		"haxe",
 		"haxe.xml",
 		"haxe.CallStack",
@@ -49,13 +51,6 @@ class Config {
 		"substates",
 	];
 
-	// Runs support for typedef support in these
-	public static final ALLOWED_TYPEDEFS = [
-		"flixel",
-		"flixel.addons",
-		"openfl",
-	];
-
 	// Incase any of your files fail
 	// These are the module names
 	public static final DISALLOW_CUSTOM_CLASSES = [
@@ -70,10 +65,6 @@ class Config {
 
 	// Incase any of your files fail
 	// These are the module names
-	public static final DISALLOW_TYPEDEFS = [
-
-	];
-
 	@:unreflective
 	public static final IMPORT_BLACKLIST:Array<String> = [
 

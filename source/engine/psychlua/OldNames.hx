@@ -9,7 +9,7 @@ class OldNames
 	/** The class with this name, or the one that has it as its last part if there is none. */
 	public static function findClass(name:String):Class<Dynamic>
 	{
-		final found:Class<Dynamic> = Type.resolveClass(name);
+		final found:Class<Dynamic> = Type.resolveClass(#if FEATURE_HSCRIPT hscript.Interp.getTypedef(name) #else name #end);
 		if (found != null || name == null)
 			return found;
 

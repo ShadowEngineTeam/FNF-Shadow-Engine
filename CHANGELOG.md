@@ -133,6 +133,9 @@
 - Final builds are stripped and link-time optimized
 - New iOS app icon
 - Fixed memory leaks when typing and when leaving a menu while something flickers, a crash with broken font files, and sprites leaving their group when they are added to a state
+- HScript can import far more: typedefs (`FlxGroup`, `FlxSignal`, `FlxEmitter`...), lime's enums and types, and `openfl.desktop`, `openfl.filesystem`, `openfl.globalization`, `openfl.sensors`, `flixel.addons.ui` and the Tiled, Ogmo and Pex loaders. Lua finds typedefs too
+- Fixed `new FlxPoint()` and other abstracts being empty or crashing in HScript, their methods missing, constants like `FlxSort.ASCENDING` and `Event.CHANGE` being null, and `FlxColor` missing functions
+- Fixed a crash when a song ends after a script left it for another state
 
 ## 0.10.0 - Unreleased
 
