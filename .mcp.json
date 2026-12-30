@@ -1,0 +1,8 @@
+{
+	"mcpServers": {
+		"lime-agent": {
+			"command": "haxelib",
+			"args": ["run", "lime-agent", "mcp"]
+		}
+	}
+}

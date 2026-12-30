@@ -97,6 +97,23 @@
       "url": "https://github.com/ShadowEngineTeam/extension-haptics"
     },
     {
+      "name": "lime-agent",
+      "type": "git",
+      "ref": "c62e1594beab7c3a3d726082d1507c8875caa3e1",
+      "url": "https://github.com/openfl/lime-agent"
+    },
+    {
+      "name": "crossbyte",
+      "type": "git",
+      "ref": "b3941283b5692ded432c8d1f83ec19eb25555c13",
+      "url": "https://github.com/dimensionscapeorg/crossbyte"
+    },
+    {
+      "name": "emitter",
+      "type": "haxelib",
+      "version": "2.0.0"
+    },
+    {
       "name": "tink_core",
       "type": "haxelib",
       "version": "1.26.0"

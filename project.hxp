@@ -37,6 +37,7 @@ class Project extends HXProject
 	static final FEATURE_MOBILE_CONTROLS:CompileFlag = CompileFlag.get("FEATURE_MOBILE_CONTROLS");
 	static final FEATURE_DCE:CompileFlag = CompileFlag.get("FEATURE_DCE");
 	static final FEATURE_TRACY:CompileFlag = CompileFlag.get("FEATURE_TRACY");
+	static final FEATURE_AGENT:CompileFlag = CompileFlag.get("FEATURE_AGENT");
 	static final FEATURE_FUNKIN_CONTENT:CompileFlag = CompileFlag.get("FEATURE_FUNKIN_CONTENT");
 	static final FEATURE_EMBED_ASSETS:CompileFlag = CompileFlag.get("EMBED_ASSETS");
 	static final USE_OPENFL_FILESYSTEM:CompileFlag = CompileFlag.get("USE_OPENFL_FILESYSTEM");
@@ -243,6 +244,7 @@ class Project extends HXProject
 		FEATURE_MOBILE_CONTROLS.integrate(isMobile() || isWeb());
 		FEATURE_DCE.integrate(false);
 		FEATURE_TRACY.integrate(false);
+		FEATURE_AGENT.integrate(false);
 		FEATURE_FUNKIN_CONTENT.integrate(true);
 		FEATURE_EMBED_ASSETS.integrate(false);
 		FEATURE_HAPTICS.integrate(true);
@@ -503,6 +505,27 @@ class Project extends HXProject
 
 		if (isLinux() && !isDebug())
 			includeHaxelib("hxgamemode");
+
+		// Not on the web: crossbyte replaces haxe.Timer there and Lime's timers stop firing
+		if (FEATURE_AGENT.isEnabled() && !isFinal() && !isWeb())
+		{
+			// By path: `-lib lime-agent` also wants a "libhxcpp" haxelib, ours is installed as "hxcpp"
+			for (name in ["lime-agent", "crossbyte", "emitter"])
+				sources.push(Path.join([getLibPath(name), "src"]));
+			addMacroFlag("limeagent.macro.Setup.init()");
+			addMacroFlag("crossbyte._internal.macro.HostPlatform.define()");
+			addMacroFlag("crossbyte._internal.macro.StdOverrides.use()");
+		}
+	}
+
+	function getLibPath(name:String):String
+	{
+		var process:Process = new Process("haxelib", ["libpath", name]);
+		var path:String = process.stdout.readAll().toString().trim();
+		if (process.exitCode() != 0)
+			error('$name is not installed, run `haxelib run hmm install`');
+		process.close();
+		return path;
 	}
 
 	function configureIcons()
