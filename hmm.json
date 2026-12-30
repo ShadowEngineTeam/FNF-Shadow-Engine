@@ -3,7 +3,7 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "8101cccc11f33f5c9130e60b213cde367de42e7b",
+      "ref": "af19fe94d0eab3ed975d45ae15b62a1c373f70c6",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
@@ -15,7 +15,7 @@
     {
       "name": "flixel",
       "type": "git",
-      "ref": "b94e3c187fa13663f3c41e8a7a97502aa6aca6b1",
+      "ref": "56e4aa27e31d51016dda2a84cfdf8b58fba80ee7",
       "url": "https://github.com/ShadowEngineTeam/flixel"
     },
     {
@@ -87,7 +87,7 @@
     {
       "name": "flixel-animate",
       "type": "git",
-      "ref": "1cb2fba0a22f332e25255afd28970dfc8d8f5674",
+      "ref": "e00563027733046aae3d8553559b5d447e9ba8bc",
       "url": "https://github.com/ShadowEngineTeam/flixel-animate"
     },
     {
