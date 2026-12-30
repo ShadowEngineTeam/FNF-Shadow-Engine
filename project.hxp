@@ -403,7 +403,7 @@ class Project extends HXProject
 			addMacroFlag("macros.KeepMacro.keepClasses()");
 		}
 
-		if (FEATURE_CPPIA.isEnabled() && isCPP())
+		if (FEATURE_CPPIA.isEnabled())
 		{
 			setHaxedef("scriptable");
 			setHaxedef("SHADOW_ENGINE_VERSION", VERSION);
