@@ -3073,7 +3073,6 @@ class PlayState extends MusicBeatState
 			default: ++totalSick;
 		}
 
-		totalNotesHit += daRating.ratingMod;
 		note.ratingMod = daRating.ratingMod;
 
 		if (!note.ratingDisabled)
@@ -3084,10 +3083,14 @@ class PlayState extends MusicBeatState
 		if (daRating.noteSplash && !note.noteSplashData.disabled)
 			spawnNoteSplashOnNote(note);
 
-		if (!practiceMode && !cpuControlled && !note.ratingDisabled)
+		if (!cpuControlled && !note.ratingDisabled)
 		{
-			songScore += Rating.scoreNote(noteDiff);
-			songHits++;
+			if (!practiceMode)
+			{
+				songScore += Rating.scoreNote(noteDiff);
+				songHits++;
+			}
+			totalNotesHit += daRating.ratingMod;
 			totalPlayed++;
 		}
 

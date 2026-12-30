@@ -670,7 +670,6 @@ class EditorPlayState extends MusicBeatSubstate
 				ratingsData[3]; // default to shit
 		};
 
-		totalNotesHit += daRating.ratingMod;
 		note.ratingMod = daRating.ratingMod;
 		if (!note.ratingDisabled)
 			daRating.hits++;
@@ -682,6 +681,7 @@ class EditorPlayState extends MusicBeatSubstate
 		if (!note.ratingDisabled)
 		{
 			songHits++;
+			totalNotesHit += daRating.ratingMod;
 			totalPlayed++;
 			recalculateRating(false);
 		}

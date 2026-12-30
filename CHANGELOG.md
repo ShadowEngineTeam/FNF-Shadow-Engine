@@ -114,6 +114,7 @@
 - Fixed doubled vocals and stacked song sync threads
 - Fixed vocals playing after leaving PlayState
 - Fixed a crash on ghost-tap misses
+- Fixed the accuracy being too high after turning botplay off in the middle of a song, and in practice mode
 - Fixed Nene's speaker visualizer
 - Visualizers follow the volume of the game, and the one it has in the volume mixer of Windows and Linux, or of the device on macOS, iOS and Android
 - Fixed the oversized BF in Graphics options
