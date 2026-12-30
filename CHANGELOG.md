@@ -99,6 +99,8 @@
 - Added to Lua: `setLuaVideoTime`, `setLuaVideoLooped`, and picking and reading the audio and subtitle tracks of videos
 - Added to Lua: the title, position, size, borders and fullscreen of the window, `vibrate` and `vibratePattern`, the battery, and the clipboard
 - Lua has the libraries of LuaJIT: all of `io`, `os`, `bit` and `package`, `require`, `loadstring`, `load`, `loadfile`, `dofile`, `collectgarbage`, `string.dump`, `debug.sethook` and more of `debug`
+- A mod can have a `data/global.hx` (or `.lua`) that runs all the time, like the scripts in `data/global/`, and these get `onUpdate`, `onUpdatePost`, `onStepHit`, `onBeatHit` and `onSectionHit` too
+- Fixed global scripts not starting or stopping when their mod is turned on or off
 - `isRooted` and `isCharging` work
 - `ClientPrefs.downScroll` and every other setting work without `data` in HScript too
 - `setObjectOrder` puts an object right where another one is instead of leaving both in the same place

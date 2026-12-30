@@ -50,6 +50,35 @@ class ScriptSignalCalls
 		{
 			dispatch("onStateSwitchPre");
 		});
+
+		// States call these on their own scripts, but not while a substate pauses them
+		var step:Int = 0;
+		FlxG.signals.preUpdate.add(function()
+		{
+			if (GlobalScript.hasScripts)
+				GlobalScript.call("onUpdate", [FlxG.elapsed]);
+		});
+		FlxG.signals.postUpdate.add(function()
+		{
+			if (!GlobalScript.hasScripts)
+				return;
+
+			final newStep:Int = Math.floor(Conductor.getPlaybackStep());
+			if (newStep != step)
+			{
+				final newBeat:Bool = Math.floor(newStep / 4) != Math.floor(step / 4);
+				step = newStep;
+				GlobalScript.set("curStep", step);
+				GlobalScript.set("curBeat", Math.floor(step / 4));
+				if (step > 0)
+				{
+					GlobalScript.call("onStepHit");
+					if (newBeat)
+						GlobalScript.call("onBeatHit");
+				}
+			}
+			GlobalScript.call("onUpdatePost", [FlxG.elapsed]);
+		});
 	}
 
 	static function dispatch(funcToCall:String, args:Array<Dynamic> = null)

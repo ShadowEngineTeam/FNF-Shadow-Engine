@@ -512,6 +512,8 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 
 		setOnScripts('curSection', curSection);
 		callOnScripts('onSectionHit');
+		GlobalScript.set('curSection', curSection);
+		GlobalScript.call('onSectionHit');
 	}
 
 	function stagesFunc(func:BaseStage->Void)

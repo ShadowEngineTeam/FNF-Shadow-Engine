@@ -391,7 +391,8 @@ class ModsMenuState extends MusicBeatState
 			{
 				colorTween.cancel();
 			}
-			saveTxt();
+			if (saveTxt())
+				reloadGlobalScripts();
 
 			FlxG.sound.play(Paths.sound('cancelMenu'));
 			compileShaders(() ->
@@ -1003,10 +1004,8 @@ class ModsMenuState extends MusicBeatState
 	function reload()
 	{
 		callOnScripts('onReloadMods');
-		#if FEATURE_HSCRIPT
-		backend.scripting.GlobalScript.reload();
-		#end
 		saveTxt();
+		reloadGlobalScripts();
 		FlxG.autoPause = ClientPrefs.data.autoPause;
 		var curMod:ModItem = modsGroup.members[curSelectedMod];
 		compileShaders(() ->
@@ -1077,7 +1076,17 @@ class ModsMenuState extends MusicBeatState
 		reload();
 	}
 
-	function saveTxt()
+	function reloadGlobalScripts():Void
+	{
+		Mods.pushGlobalMods();
+		Mods.loadTopMod();
+		#if FEATURE_HSCRIPT
+		backend.scripting.GlobalScript.reload();
+		#end
+	}
+
+	/** Whether the list of mods is another one than before. */
+	function saveTxt():Bool
 	{
 		var fileStr:String = '';
 		for (mod in modsList.all)
@@ -1095,7 +1104,9 @@ class ModsMenuState extends MusicBeatState
 		}
 
 		var path:String = #if mobile Sys.getCwd() + #end 'modsList.txt';
+		final changed:Bool = !FileSystem.exists(path) || File.getContent(path).trim() != fileStr;
 		File.saveContent(path, fileStr);
+		return changed;
 	}
 }
 
