@@ -140,6 +140,7 @@
 - Fixed HScript classes not overriding functions that the class they extend only inherits (`update` in a `FlxBackdrop`, `beatHit` in a state...), and `super.update()` crashing there. They can extend `FlxVideoSprite` too
 - HScript can read and change lime's typed arrays with `[]`
 - Lua finds constants like `FlxSort.ASCENDING` and `Event.CHANGE`, and the fields and functions of a `FlxPoint` like `velocity.length`
+- Added CPPIA mods: compiled Haxe, turned into machine code where the device allows it (JIT). Shadow Code, an editor for them, comes with the desktop builds, and `stubs/mod.hxml` builds them without it. Errors have the files and lines of the mod
 
 ## 0.10.0 - Unreleased
 
