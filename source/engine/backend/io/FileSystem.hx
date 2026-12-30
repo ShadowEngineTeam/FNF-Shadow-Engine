@@ -10,7 +10,7 @@ import mobile.backend.io.Assets as MobileAssets;
 import sys.FileSystem as SysFileSystem;
 import sys.FileStat;
 #end
-#if ((linux || webassembly) && FEATURE_MODS && FEATURE_MULTITHREADING)
+#if ((linux || ios || webassembly) && FEATURE_MODS && FEATURE_MULTITHREADING)
 import sys.thread.Mutex;
 #end
 
@@ -34,7 +34,7 @@ class FileSystem
 	public static function exists(path:String):Bool
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		if (getCaseInsensitivePath(cwd(path)) != null)
 			return true;
 		#else
@@ -62,7 +62,7 @@ class FileSystem
 	public static function fileExists(path:String):Bool
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		if (getCaseInsensitivePath(cwd(path)) != null)
 			return true;
 		#else
@@ -87,7 +87,7 @@ class FileSystem
 	public static function rename(path:String, newPath:String):Void
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -106,7 +106,7 @@ class FileSystem
 	public static function stat(path:String):Null<FileStat>
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -130,7 +130,7 @@ class FileSystem
 	public static function fullPath(path:String):String
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -147,7 +147,7 @@ class FileSystem
 	public static function absolutePath(path:String):String
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -164,7 +164,7 @@ class FileSystem
 	public static function isDirectory(path:String):Bool
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -203,7 +203,7 @@ class FileSystem
 	public static function deleteFile(path:String):Void
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -222,7 +222,7 @@ class FileSystem
 	public static function deleteDirectory(path:String):Void
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -241,7 +241,7 @@ class FileSystem
 	public static function readDirectory(path:String):Array<String>
 	{
 		#if FEATURE_MODS
-		#if (linux || webassembly)
+		#if (linux || ios || webassembly)
 		var actualPath:String = cwd(path);
 		actualPath = getCaseInsensitivePath(path);
 		if (actualPath == null)
@@ -269,7 +269,7 @@ class FileSystem
 		return null;
 	}
 
-	#if ((linux || webassembly) && FEATURE_MODS)
+	#if ((linux || ios || webassembly) && FEATURE_MODS)
 	// Directory listings for getCaseInsensitivePath(): directory -> (lowercase name -> real name), or
 	// null for a path that is not a readable directory. The walk below only runs once the exact path
 	// failed a stat, i.e. for wrongly-cased paths and for files that do not exist - and Paths probes
@@ -333,11 +333,11 @@ class FileSystem
 	}
 
 	/**
-	 * Drops the cached directory listings used to resolve wrongly-cased paths on Linux and the web.
+	 * Drops the cached directory listings used to resolve wrongly-cased paths on Linux, iOS and the web.
 	 */
 	public static function clearCache():Void
 	{
-		#if ((linux || webassembly) && FEATURE_MODS)
+		#if ((linux || ios || webassembly) && FEATURE_MODS)
 		#if FEATURE_MULTITHREADING
 		dirEntriesMutex.acquire();
 		#end
@@ -348,7 +348,7 @@ class FileSystem
 		#end
 	}
 
-	#if ((linux || webassembly) && FEATURE_MODS)
+	#if ((linux || ios || webassembly) && FEATURE_MODS)
 	/**
 	 * Returns `path` with each component matched case-insensitively against what is on disk, or
 	 * null when no such file or directory exists. A non-null result has been checked to exist.
@@ -363,29 +363,26 @@ class FileSystem
 		if (SysFileSystem.exists(path))
 			return path;
 
-		var parts:Array<String> = path.split("/");
 		var current:String = Sys.getCwd();
 
-		if (path.charAt(0) == "/")
+		if (path.startsWith(current))
+			path = path.substr(current.length);
+		else if (path.charAt(0) == "/")
 			current = "/";
 
-		for (part in parts)
+		for (part in path.split("/"))
 		{
 			if (part == "")
 				continue;
 
 			final entries:Null<Map<String, String>> = getDirEntries(current);
-			if (entries == null)
-				return null;
-
-			final found:Null<String> = entries.get(part.toLowerCase());
+			final next:String = current.endsWith("/") ? current : current + "/";
+			// iOS doesn't let apps list the folders above their own, but it says if a path in them exists
+			final found:Null<String> = entries != null ? entries.get(part.toLowerCase()) : SysFileSystem.exists(next + part) ? part : null;
 			if (found == null)
 				return null;
 
-			if (current == "/")
-				current += found;
-			else
-				current += "/" + found;
+			current = next + found;
 		}
 
 		// The listings may predate a change made outside backend.io.

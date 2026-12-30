@@ -6,10 +6,13 @@ import substates.GameOverSubstate;
 
 class LuaSpriteFunctions
 {
+	private static var game(get, never):backend.IMusicState;
+
+	inline private static function get_game()
+		return FunkinLua.getCurrentMusicState();
+
 	public static function implement(funk:FunkinLua)
 	{
-		var game:Dynamic = FunkinLua.getCurrentMusicState();
-
 		funk.set("makeLuaSprite", function(tag:String, ?image:String = null, ?x:Float = 0, ?y:Float = 0)
 		{
 			tag = tag.replace('.', '');
@@ -22,7 +25,7 @@ class LuaSpriteFunctions
 			leSprite.active = true;
 		});
 
-		funk.set("makeAnimatedLuaSprite", function(tag:String, ?image:String = null, ?x:Float = 0, ?y:Float = 0, ?spriteType:String = "sparrow",
+		funk.set("makeAnimatedLuaSprite", function(tag:String, ?image:String = null, ?x:Float = 0, ?y:Float = 0, ?spriteType:String = "auto",
 				swfMode:Bool = false, cacheOnLoad:Bool = false)
 		{
 			tag = tag.replace('.', '');
@@ -57,12 +60,12 @@ class LuaSpriteFunctions
 			return false;
 		});
 
-		funk.set("addAnimation", function(obj:String, name:String, frames:Array<Int>, framerate:Int = 24, loop:Bool = true)
+		funk.set("addAnimation", function(obj:String, name:String, frames:Any, framerate:Int = 24, loop:Bool = true)
 		{
 			var obj:Dynamic = LuaUtils.getObjectDirectly(obj, false);
 			if (obj != null && obj.animation != null)
 			{
-				obj.animation.add(name, frames, framerate, loop);
+				obj.animation.add(name, LuaUtils.parseIndices(frames), framerate, loop);
 				if (obj.animation.curAnim == null)
 					obj.animation.play(name, true);
 				return true;
@@ -70,7 +73,7 @@ class LuaSpriteFunctions
 			return false;
 		});
 
-		funk.set("addAnimationByIndices", function(obj:String, name:String, prefix:String, indices:String, framerate:Int = 24, loop:Bool = false)
+		funk.set("addAnimationByIndices", function(obj:String, name:String, prefix:String, indices:Any, framerate:Int = 24, loop:Bool = false)
 		{
 			return LuaUtils.addAnimByIndices(obj, name, prefix, indices, framerate, loop);
 		});
@@ -125,10 +128,10 @@ class LuaSpriteFunctions
 			if (mySprite == null)
 				return false;
 
-			if (front)
+			if (front || !(game is PlayState))
 				LuaUtils.getTargetInstance().add(mySprite);
-			else if (!game.isDead)
-				game.insert(game.members.indexOf(LuaUtils.getLowestCharacterGroup()), mySprite);
+			else if (!PlayState.instance.isDead)
+				PlayState.instance.insert(PlayState.instance.members.indexOf(LuaUtils.getLowestCharacterGroup()), mySprite);
 			else
 				GameOverSubstate.instance.insert(GameOverSubstate.instance.members.indexOf(GameOverSubstate.instance.boyfriend), mySprite);
 			return true;
@@ -182,7 +185,14 @@ class LuaSpriteFunctions
 		funk.set("removeLuaSprite", function(tag:String, destroy:Bool = true)
 		{
 			if (!game.modchartSprites.exists(tag))
+			{
+				final object:Dynamic = game.variables.get(tag);
+				if (destroy)
+					LuaUtils.resetSpriteTag(tag);
+				else if (object is FlxSprite)
+					LuaUtils.getTargetInstance().remove(object, true);
 				return;
+			}
 
 			var pee:ModchartSprite = cast(game.modchartSprites.get(tag), ModchartSprite);
 			LuaUtils.getTargetInstance().remove(pee, true);
@@ -194,9 +204,9 @@ class LuaSpriteFunctions
 			}
 		});
 
-		funk.set("luaSpriteExists", game.modchartSprites.exists);
-		funk.set("luaTextExists", game.modchartTexts.exists);
-		funk.set("luaSoundExists", game.modchartSounds.exists);
+		funk.set("luaSpriteExists", (tag:String) -> game.modchartSprites.exists(tag));
+		funk.set("luaTextExists", (tag:String) -> game.modchartTexts.exists(tag));
+		funk.set("luaSoundExists", (tag:String) -> game.modchartSounds.exists(tag));
 
 		funk.set("setObjectCamera", function(obj:String, camera:String = '')
 		{
@@ -261,6 +271,10 @@ class LuaSpriteFunctions
 		{
 			if (ddt == null)
 				ddt = false;
+			final old:FlxCamera = game.modchartCameras.get(tag);
+			if (old != null && FlxG.cameras.list.contains(old))
+				FlxG.cameras.remove(old);
+
 			var camera:FlxCamera = new FlxCamera();
 			camera.bgColor.alpha = 0;
 			FlxG.cameras.add(camera, ddt);

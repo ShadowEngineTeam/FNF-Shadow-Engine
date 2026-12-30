@@ -32,25 +32,32 @@ class KeepMacro
 			// FLIXEL ADDONS
 			"flixel.addons.api",
 			"flixel.addons.display",
-			// "flixel.addons.editors",
+			"flixel.addons.editors.ogmo",
+			"flixel.addons.editors.pex",
+			"flixel.addons.editors.tiled",
 			"flixel.addons.effects",
 			// "flixel.addons.nape",
 			"flixel.addons.plugin",
 			"flixel.addons.text",
 			"flixel.addons.tile",
 			"flixel.addons.transition",
+			"flixel.addons.ui",
 			"flixel.addons.util",
 			"flixel.addons.weapon",
 			// FLIXEL ANIMATE
 			"animate",
 			// OPENFL
+			"openfl.desktop",
 			"openfl.display",
 			"openfl.display3D",
 			"openfl.errors",
 			"openfl.events",
+			"openfl.filesystem",
 			"openfl.filters",
 			"openfl.geom",
+			"openfl.globalization",
 			"openfl.media",
+			"openfl.sensors",
 			"openfl.system",
 			"openfl.text",
 			"openfl.ui",
@@ -58,8 +65,11 @@ class KeepMacro
 			// LIME
 			"lime.app",
 			"lime.graphics",
+			"lime.math",
 			"lime.media",
+			"lime.net",
 			"lime.system",
+			"lime.text",
 			"lime.ui",
 			"lime.utils",
 			// HXVLC & HXCODEC WRAPPERS
@@ -71,6 +81,9 @@ class KeepMacro
 			"hxvlc.openfl",
 			"hxffmpeg.flixel",
 			"hxffmpeg.openfl",
+			#if HXFFMPEG_ENCODE
+			"hxffmpeg",
+			#end
 			"vlc",
 			#end
 			#if FEATURE_DISCORD_RPC

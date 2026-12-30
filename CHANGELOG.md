@@ -3,25 +3,37 @@
 ## 0.11.0 - Unreleased
 
 - Switched rendering to bgfx and removed the old OpenGL renderer
-- Added a Renderer option (Vulkan/Metal first, then OpenGL; also `SDL_LIME_BGFX_RENDERER`), and a renderer that can't start falls back to another, Vulkan before OpenGL on Windows
+- Text, shapes and gradients are drawn on the GPU with NanoVG instead of on the CPU with Cairo
+- `BitmapData.applyFilter` runs on the GPU, with inner and knockout glows and shadows
+- Pixel fills, copies, color changes and masks run on the GPU too: the editors' interface, the chart waveform and flixel-addons' effects
+- Added a Renderer option (Vulkan/Metal first, then OpenGL; also `SDL_LIME_BGFX_RENDERER`), and a renderer that can't start falls back to another, Vulkan before OpenGL on Windows; the web offers WebGPU or WebGL
 - Added a Low Latency (NVIDIA Reflex) option, and desktop windows are high DPI
-- Render Scale (Native, Quality, Balanced, Performance) replaces Downscale Game on mobile
+- Render Scale (Native, Quality, Balanced, Performance) replaces Downscale Game on mobile and is available on every platform
 - Shaders are compiled ahead of time: in the preloader, in the mods menu when mods change and while a song loads, with a pop-up for any that fail
 - Shader blends now come from OpenFL and flixel, ColorSwap and PsychCamera follow them
+- Shader mods can use HLSL (`.hlsl`) as well as GLSL, with more file name endings
 - Added a web build: assets download on demand, mods, Lua and videos work, touch devices get the touch controls, and mods, `modsList.txt` and saves are kept between visits (threaded unless built with `HXCPP_NO_WASM_PTHREADS`)
+- The web build has ASTC, BC and PNG images, and downloads only the best ones the device supports
+- The web build downloads the pause and offset songs when they are needed instead of at startup
+- Fixed the web build on upright phones: the landscape prompt stays until it is used, the loading screen keeps its 1280x720 shape and the FPS counter fits the game
+- F11 toggles fullscreen while the web build is loading too
 - Added `env.txt` on Android and iOS to set environment variables before the game starts
 - Added a fourth FPS counter mode with bgfx's stats, and a Debug Display option to pick the mode on iOS and the web
+- Added a Screenshot key on desktop and the web (F10 by default)
+- Repeated debug messages are counted instead of stacked
+- New app icons
 - System Info works on every platform, shows the GPU name and no longer shows VRAM
 - Added an Unlocked Framerate option (desktop and Android)
 - The game keeps running in the background when Auto Pause is off (the web build included), at 30 FPS while unfocused
-- Updated hxluau to Luau 0.748 and libffi 3.8.2
+- Updated hxluau to Luau 0.751 and libffi 3.8.2
 - Switched hxcpp's GC to the generational one
 - Linux uses mimalloc, except on 32-bit
 - Added a native crash handler, and escaped exceptions report what was thrown
+- Crashes before the game window opens show a pop-up too, and crash logs name the version, system, GPU, state and mods
+- A damaged save file is put aside and reset instead of crashing the game at every start
 - Added new Tracy profiler calls
 - Base Game synced with Funkin (stages, cutscenes, deaths, dialogue, Erect tempo changes, re-charts and more)
 - Base Game textures re-encoded as BC7 and ASTC, and their pixels can be read, so pixel-perfect overlaps and `CoolUtil.dominantColor()` work on them
-- The title screen plays attract trailers after idling
 - Added Scroll Velocity events
 - Added `.srt` subtitles for song lyrics and cutscenes, with karaoke syllables (`{\k}` tags), their own font and font colors, `game.subtitles` for scripts and a Subtitles option. Missed notes turn the karaoke red until the next hit
 - Added a Naughtyness option
@@ -30,6 +42,13 @@
 - Reworked the game over: it uses the playing character when it has death animations, and characters can set its camera offset and zoom with `gameover`
 - Added fakeout deaths and the `onGameOverStart`, `onGameOverMusicStart` and `onGameOverConfirm` script calls
 - GF and Nene react to combos and drops
+- Updated receptor art with glow animations, aligned notes to it and centered middlescroll
+- The timer sits at the top in both scroll directions
+- Android and iOS start without the "Touch Here to Play" screen, only the web keeps it
+- The web build has one loading screen from the download to the game, and needs far less memory to start, which closed the tab on phones
+- The web build no longer leaves fullscreen when the game starts
+- The title screen uses Funkin's "Press Enter to Begin" and "Tap to Begin" text
+- Text cutscenes can be skipped with Escape, Back on Android or the touch P button
 - Reworked the rating and combo pop-ups
 - Added song mixes: a Freeplay mix picker with every mix's instrumental, a Mix dropdown in the chart editor, and the mix shown in Discord. Instrumentals and vocals are looked up by mix and Erect suffix, falling back to the plain ones
 - Charts can carry instrumental and vocal offsets
@@ -39,7 +58,7 @@
 - Health icons can be made of other icons (`images/icons/<name>.json`)
 - OG note skins and splashes work in HSV mode
 - Pixel splashes in the Note Splash Editor, and pixel note splashes centered on their strums
-- Videos can be MKV
+- Videos play with hxffmpeg instead of hxvlc and hxemvideo, and can be MKV
 - Sounds can be opus, flac and wav too
 - Chart editor waveforms read F32 audio
 - Scripts' `FileSystem` and `File` are the engine's `backend.io` ones
@@ -47,14 +66,59 @@
 - Loading runs on a thread pool, parses atlas, stage, character and event JSON ahead of PlayState, and preloads stage characters and the images their scripts load
 - Keys, gamepad buttons and touches are handled the moment they happen and judged at their exact time, and the hit window is checked at the time of the press, so low framerates no longer drop early hits or allow very late ones
 - Touch controls are drawn by what was used last, so touch and keys can be mixed on one device
+- A finger can swipe between hitbox lanes
+- Added the `onPausePost`, `onResume` and `onResumePost` script calls, and `onPause` is also called when the game pauses in the background
+- Added `FlxG.mouse.locked`, `movementX`, `movementY` and `onLockLost` for cameras that look around
+- Scripts can show the extra touch button for songs with a mechanic (`needsExtraButton`)
 - Songs are judged and drawn behind the audio device's buffer
 - Songs and music stream while they play instead of being decoded whole, so they start at once and use less memory, and menu, pause and Freeplay preview music load without freezing the game
+- Fixed characters made of several texture atlases (Boyfriend, sserafim) staying in GPU memory after the song, and the web build keeping the audio of every song played
+- Fixed a crash when a song is left during the game over screen, and Discord RPC leaving threads running
+- Fixed the Character Editor having no stage on the web when opened from a song
+- Lua and HScript errors name the script, the line, the function and what was null instead of only "Null Object Reference" or "Null Function Pointer"
+- HScript supports regular expressions, map comprehensions and enum values without the enum's name, and setting a variable of the state by its name changes it
+- Fixed Lua's `getDataFromSave` always giving the default, and `isRunning`, `getRunningScripts`, `callScript`, `removeLuaScript`, `removeHScript`, `getGlobalFromScript`, `setGlobalFromScript`, `setSoundVolume` and the camera shader functions failing
+- Fixed `onSpawnNote` scripts finding the next note in `unspawnNotes` instead of the one that spawned, hold splashes staying behind when a script moves the strums to another camera, and red and green note splashes in charts without custom note colors
+- Fixed pixel note splashes sitting off their strums with RGB notes disabled
+- Fixed mixed up frames in the pixel note splashes
+- Fixed hold splashes animating too fast while their strum moves
+- Fixed characters and stages not being preloaded in builds with ASTC or BC images, and folders of images never being preloaded
+- Fixed songs playing the normal vocals over the Erect instrumental when the Erect vocals are in one file
+- Fixed characters made of a texture atlas and a sprite sheet, such as Pico, failing to load the second time
+- Fixed the snow in the Christmas stages showing missing textures
+- Removed base game files nothing uses
+- Fixed Lua's `callMethod` without arguments, `runHaxeCode` ignoring its variables after the first call, and Lua functions doing nothing in coroutines
+- Fixed script sounds jumping to full volume in songs without vocals, and conversations without typing sounds crashing the game
+- Fixed scripts in `substatescripts/` never loading, as they were looked for as `subPauseSubState` instead of `PauseSubState`
+- Fixed Lua's sound, tween, timer and sprite functions using the state of the newest script instead of the open one, `onVideoFinished` going to the newest script, and song functions failing while a submenu is open
+- Mods made for Psych Engine 0.6.3 work better: settings and classes by their old names (`ClientPrefs.downScroll`, `Note`), `camFollowPos`, `healthBarBG`, `timeBarBG`, `sicks` and the like, `debugPrint` with more texts, `colorSwap`, and putting objects in order with the HUD
+- Note skins and splashes outside of `noteSkins/` and `noteSplashes/` keep their own colors, as they did before 0.7, and a mod's `images/NOTE_assets.png` and `images/noteSplashes.png` replace the default ones again
+- Added the Lua functions of Psych Engine 1.0: `setCameraScroll`, `addCameraScroll`, `getCameraScrollX/Y`, `setCameraFollowPoint`, `addCameraFollowPoint`, `getCameraFollowX/Y`, `loadMultipleFrames`, `updateScoreText`, `makeFlxAnimateSprite`, `loadAnimateAtlas`, custom substates, new arguments of older functions, and the `deaths`, `totalPlayed`, `totalNotesHit`, `modFolder`, `scoreZoom`, `loadedSongName` and `loadedSongPath` variables. Achievement and translation functions exist, but do nothing
+- Added `changeNoteSkin` and `setSongTime` to Lua
+- Added to Lua: ghost trails (`makeLuaTrail`, also behind texture atlas characters), endless backgrounds (`makeLuaBackdrop`, `setVelocity`), slanted sprites (`makeSkewedLuaSprite`), typed text (`makeLuaTypeText`, `startTypeText`, `resetTypeText`, `skipTypeText`, `onTypeTextCompleted`) and music visualizers (`makeLuaVisualizer`)
+- Added to Lua: `setLuaVideoTime`, `setLuaVideoLooped`, and picking and reading the audio and subtitle tracks of videos
+- Added to Lua: the title, position, size, borders and fullscreen of the window, `vibrate` and `vibratePattern`, the battery, and the clipboard
+- Lua has the libraries of LuaJIT: all of `io`, `os`, `bit` and `package`, `require`, `loadstring`, `load`, `loadfile`, `dofile`, `collectgarbage`, `string.dump`, `debug.sethook` and more of `debug`
+- A mod can have a `data/global.hx` (or `.lua`) that runs all the time, like the scripts in `data/global/`, and these get `onUpdate`, `onUpdatePost`, `onStepHit`, `onBeatHit` and `onSectionHit` too
+- Fixed global scripts not starting or stopping when their mod is turned on or off
+- `isRooted` and `isCharging` work
+- `ClientPrefs.downScroll` and every other setting work without `data` in HScript too
+- `setObjectOrder` puts an object right where another one is instead of leaving both in the same place
+- Fixed `startTween` without options
+- Removed `onNew` and `onNewPost`, which were called before any script was loaded
+- Fixed closing a submenu erasing the song scripts' static variables and global callbacks, and the Lua script of a scripted substate not getting its callbacks and running on after it closes
+- Fixed global scripts: `createGlobalCallback` crashed in them, HScript ones never got `onDestroy`, and their errors were hidden
+- Fixed `switchScriptedState` and `openScriptedSubState` cutting the last letter of names without an extension, `addLuaScript`, `addHScript` and `removeHScript` never finding a script named without its extension, `isRunning` saying yes for closed scripts, and HScript's `anyGamepadPressed` returning nothing
+- Lua's `callMethod` and `instanceArg` find sprites, texts and other objects made by scripts
+- Fixed memory kept by Lua scripts that close themselves or fail to load, by `runHaxeCode`, by HScript classes, by `makeLuaCamera` and by the vocals of each song
 - Added live sound filters (low/high/band-pass, notch, EQ, shelves, delay, reverb) and loudness for scripts: `addSoundFilter`, `setSoundFilter`, `getSoundFilter`, `removeSoundFilter`, `getSoundPeak` in Lua and `backend.audio.SoundEffects` in HScript
 - Reworked the mods menu: mods are imported as zip, 7z, rar or tar archives (with a file picker on iOS), unpacked a file at a time, mods can be deleted, the mods folder button moved there, and mod icons can be animated GIF or WebP (`pack.gif`, `pack.webp`)
 - Fixed doubled vocals and stacked song sync threads
 - Fixed vocals playing after leaving PlayState
 - Fixed a crash on ghost-tap misses
+- Fixed the accuracy being too high after turning botplay off in the middle of a song, and in practice mode
 - Fixed Nene's speaker visualizer
+- Visualizers follow the volume of the game, and the one it has in the volume mixer of Windows and Linux, or of the device on macOS, iOS and Android
 - Fixed the oversized BF in Graphics options
 - Fixed image paths on case-sensitive file systems
 - Fixed chart editor test play pop-ups, hold splashes and offsets
@@ -68,6 +132,14 @@
 - EReg uses PCRE2's JIT
 - Final builds are stripped and link-time optimized
 - New iOS app icon
+- Fixed memory leaks when typing and when leaving a menu while something flickers, a crash with broken font files, and sprites leaving their group when they are added to a state
+- HScript can import far more: typedefs (`FlxGroup`, `FlxSignal`, `FlxEmitter`...), lime's enums and types, and `openfl.desktop`, `openfl.filesystem`, `openfl.globalization`, `openfl.sensors`, `flixel.addons.ui` and the Tiled, Ogmo and Pex loaders. Lua finds typedefs too
+- Fixed `new FlxPoint()` and other abstracts being empty or crashing in HScript, their methods missing, constants like `FlxSort.ASCENDING` and `Event.CHANGE` being null, and `FlxColor` missing functions
+- Fixed a crash when a song ends after a script left it for another state
+- Fixed mods whose folders or files don't match the case the game looks for on iOS, like `data/Null-and-Void`
+- Fixed HScript classes not overriding functions that the class they extend only inherits (`update` in a `FlxBackdrop`, `beatHit` in a state...), and `super.update()` crashing there. They can extend `FlxVideoSprite` too
+- HScript can read and change lime's typed arrays with `[]`
+- Lua finds constants like `FlxSort.ASCENDING` and `Event.CHANGE`, and the fields and functions of a `FlxPoint` like `velocity.length`
 
 ## 0.10.0 - Unreleased
 

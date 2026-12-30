@@ -6,7 +6,6 @@ import openfl.utils.Promise;
 import lime.app.Future;
 import openfl.events.GamepadButtonEvent;
 import openfl.events.MouseEvent;
-import openfl.events.TouchEvent;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.Lib;
@@ -28,6 +27,10 @@ class TouchHereToPlayImage extends BitmapData
 }
 #end
 
+/**
+ * On the web the page draws the loading screen, from before the game is downloaded, and this only updates it.
+ * Its look is in `templates/webassembly/template/preloader/backend.FunkinPreloader.css`.
+ */
 class FunkinPreloader extends FlxBasePreloader
 {
 	static final BASE_WIDTH:Float = 1280;
@@ -36,7 +39,9 @@ class FunkinPreloader extends FlxBasePreloader
 	static final BAR_HEIGHT:Int = 12;
 	static final PIECES_COUNT:Int = 16;
 	static final FADE_TIME:Float = 2.5;
-	static final TOTAL_STEPS:Int = 3;
+	// The page downloads and compiles the WASM before this starts
+	static final STEPS_BEFORE:Int = #if emscripten 2 #else 0 #end;
+	static final TOTAL_STEPS:Int = STEPS_BEFORE + 3;
 	static final ELLIPSIS_TIME:Float = 0.5;
 
 	static final STATE_NOT_STARTED:String = "NotStarted";
@@ -64,6 +69,10 @@ class FunkinPreloader extends FlxBasePreloader
 	var touchHereToPlay:Bitmap;
 	var touchHereSprite:Sprite;
 	#end
+	#if emscripten
+	var pageText:Null<String> = '';
+	var pagePercentage:Int = -1;
+	#end
 	var progressBarPieces:Array<Sprite>;
 	var progressLeftText:TextField;
 	var progressRightText:TextField;
@@ -84,6 +93,7 @@ class FunkinPreloader extends FlxBasePreloader
 	public function new()
 	{
 		super(0.0);
+		lime.utils.Preloader.usesLoadingScreen = true;
 		// trace('Initializing custom preloader...');
 	}
 
@@ -92,10 +102,12 @@ class FunkinPreloader extends FlxBasePreloader
 		super.create();
 
 		setupStage();
+		#if !emscripten
 		setupProgressBar();
 		setupTextFields();
 		setupRTextGroup();
 		setupVFD();
+		#end
 		#if TOUCH_HERE_TO_PLAY
 		setupTouchHereToPlay();
 		#end
@@ -115,7 +127,7 @@ class FunkinPreloader extends FlxBasePreloader
 
 	function getRatio():Float
 	{
-		#if mobile
+		#if (mobile || emscripten)
 		// openfl_dpi_aware already gives us the stage size in physical pixels.
 		if (this._width > 0 && this._height > 0)
 			return Math.min(this._width / BASE_WIDTH, this._height / BASE_HEIGHT);
@@ -141,8 +153,8 @@ class FunkinPreloader extends FlxBasePreloader
 
 		if (progressBarPieces != null)
 		{
-			final pieceWidth:Float = (this._width - BAR_PADDING * 2) / PIECES_COUNT;
 			final pieceGap:Int = 8;
+			final pieceWidth:Float = (this._width - BAR_PADDING * 2 + pieceGap) / PIECES_COUNT;
 
 			for (i => piece in progressBarPieces)
 			{
@@ -150,7 +162,7 @@ class FunkinPreloader extends FlxBasePreloader
 				piece.graphics.beginFill(0xFFA4FF11);
 				piece.graphics.drawRoundRect(0, 0, pieceWidth - pieceGap, BAR_HEIGHT, 4, 4);
 				piece.graphics.endFill();
-				piece.x = i * pieceWidth;
+				piece.x = BAR_PADDING + i * pieceWidth;
 				piece.y = progressLines.y + 8;
 			}
 		}
@@ -252,7 +264,7 @@ class FunkinPreloader extends FlxBasePreloader
 		fnfText.height = 30;
 		rTextGroup.addChild(fnfText);
 
-		enhancedText = makeText(-100, 40, 'ENHANCED', 0xFFA4FF11);
+		enhancedText = makeText(138, 40, 'ENHANCED', 0xFFA4FF11);
 		enhancedText.height = 100;
 		rTextGroup.addChild(enhancedText);
 
@@ -325,6 +337,7 @@ class FunkinPreloader extends FlxBasePreloader
 			{
 				currentState = STATE_COMPILING_SHADERS;
 				compileShaders();
+				return compilingShadersPercent;
 			}
 			return percent;
 		}
@@ -352,8 +365,7 @@ class FunkinPreloader extends FlxBasePreloader
 			{
 				touchHereSprite.buttonMode = true;
 				touchHereToPlay.alpha = 1.0;
-				removeChild(vfdBitmap);
-				touchHereSprite.addEventListener(#if mobile TouchEvent.TOUCH_TAP #else MouseEvent.MOUSE_DOWN #end, mouseDownTouchHereToPlay);
+				touchHereSprite.addEventListener(MouseEvent.MOUSE_DOWN, mouseDownTouchHereToPlay);
 				touchHereSprite.addEventListener(GamepadButtonEvent.BUTTON_DOWN, mouseDownTouchHereToPlay);
 			}
 			return 1.0;
@@ -392,7 +404,7 @@ class FunkinPreloader extends FlxBasePreloader
 
 		haxe.Timer.delay(function():Void
 		{
-			touchHereSprite.removeEventListener(#if mobile TouchEvent.TOUCH_TAP #else MouseEvent.MOUSE_DOWN #end, mouseDownTouchHereToPlay);
+			touchHereSprite.removeEventListener(MouseEvent.MOUSE_DOWN, mouseDownTouchHereToPlay);
 			touchHereSprite.removeEventListener(GamepadButtonEvent.BUTTON_DOWN, mouseDownTouchHereToPlay);
 			immediatelyStartGame();
 		}, 1000);
@@ -408,16 +420,16 @@ class FunkinPreloader extends FlxBasePreloader
 
 	function updateGraphics(percent:Float, elapsed:Float):Void
 	{
+		#if emscripten
+		if (currentState == STATE_COMPLETE && completeTime > 0.0 && elapsed - completeTime > FADE_TIME)
+			currentState = STATE_TOUCH_HERE_TO_PLAY;
+		#else
 		if (completeTime > 0.0)
 		{
 			var elapsedFinished:Float = renderDisplayFadeOut(elapsed);
 			if (elapsedFinished > FADE_TIME)
 			{
-				#if TOUCH_HERE_TO_PLAY
-				currentState = STATE_TOUCH_HERE_TO_PLAY;
-				#else
 				immediatelyStartGame();
-				#end
 			}
 		}
 		else
@@ -428,29 +440,39 @@ class FunkinPreloader extends FlxBasePreloader
 				piece.alpha = i <= piecesToRender ? 0.9 : 0.1;
 			}
 		}
+		#end
 
 		var ellipsisCount:Int = Std.int(elapsed / ELLIPSIS_TIME) % 3 + 1;
-		var ellipsis:String = [for (i in 0...ellipsisCount) '.'].join('');
+		// The page has its own dots
+		var ellipsis:String = #if emscripten '' #else [for (i in 0...ellipsisCount) '.'].join('') #end;
 		var percentage:Int = Math.floor(percent * 100);
 
 		var statusText:String;
 		if (currentState == STATE_NOT_STARTED)
-			statusText = 'Loading \n0/$TOTAL_STEPS ' + ellipsis;
+			statusText = #if emscripten 'Downloading assets \n${STEPS_BEFORE + 1}/$TOTAL_STEPS ' #else 'Loading \n0/$TOTAL_STEPS ' #end + ellipsis;
 		else if (currentState == STATE_DOWNLOADING_ASSETS)
-			statusText = 'Downloading assets \n1/$TOTAL_STEPS ' + ellipsis;
+			statusText = 'Downloading assets \n${STEPS_BEFORE + 1}/$TOTAL_STEPS ' + ellipsis;
 		else if (currentState == STATE_COMPILING_SHADERS)
-			statusText = 'Compiling shaders \n2/$TOTAL_STEPS ' + ellipsis;
+			statusText = 'Compiling shaders \n${STEPS_BEFORE + 2}/$TOTAL_STEPS ' + ellipsis;
 		else if (currentState == STATE_COMPLETE)
 			statusText = 'Finishing up \n$TOTAL_STEPS/$TOTAL_STEPS ' + ellipsis;
-		#if TOUCH_HERE_TO_PLAY
-		else if (currentState == STATE_TOUCH_HERE_TO_PLAY)
-			statusText = null;
-		#end
 		else
 			statusText = null;
 
+		#if emscripten
+		if (statusText != pageText || percentage != pagePercentage)
+		{
+			pageText = statusText;
+			pagePercentage = percentage;
+			lime.utils.Preloader.setLoadingScreen(statusText ?? '', percent);
+			// It fades out with its text still there
+			if (currentState == STATE_COMPLETE)
+				lime.utils.Preloader.hideLoadingScreen();
+		}
+		#else
 		updateProgressLeftText(statusText);
 		progressRightText.text = '$percentage%';
+		#end
 
 		#if TOUCH_HERE_TO_PLAY
 		if (currentState == STATE_TOUCH_HERE_TO_PLAY && touchHereToPlay != null)

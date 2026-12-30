@@ -265,9 +265,13 @@ class GameOverSubstate extends MusicBeatSubstate
 
 		if (usingLiveBoyfriend)
 		{
-			var group:FlxSpriteGroup = PlayState.instance.boyfriendGroup;
-			remove(group);
-			PlayState.instance.add(group);
+			// Without a PlayState the song is being left, and he goes with this substate
+			if (PlayState.instance != null)
+			{
+				var group:FlxSpriteGroup = PlayState.instance.boyfriendGroup;
+				remove(group);
+				PlayState.instance.add(group);
+			}
 		}
 		else
 		{

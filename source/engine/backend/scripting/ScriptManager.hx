@@ -137,6 +137,13 @@ class ScriptManager
 		final exclusions:Null<Array<String>> = opts.exclusions;
 
 		for (script in hscriptArray)
+			if (script != null && script.destroyed)
+			{
+				hscriptArray = hscriptArray.filter(script -> script == null || !script.destroyed);
+				break;
+			}
+
+		for (script in hscriptArray)
 		{
 			if (script == null || !script.exists(funcToCall) || (exclusions != null && exclusions.contains(script.origin)))
 				continue;
@@ -264,7 +271,7 @@ class ScriptManager
 				return false;
 
 			if (doFileMethod != null)
-				return doFileMethod(luaFile);
+				return doFileMethod(file);
 
 			var luaToLoad:String = file;
 			if (!FileSystem.exists(luaToLoad))
@@ -309,7 +316,7 @@ class ScriptManager
 				return false;
 
 			if (doFileMethod != null)
-				return doFileMethod(scriptFile);
+				return doFileMethod(file);
 
 			var scriptToLoad:String = file;
 			if (!FileSystem.exists(scriptToLoad))
@@ -410,7 +417,9 @@ class ScriptManager
 			lua.stop();
 		}
 		luaArray = [];
-		FunkinLua.customFunctions.clear();
+		// The scripts of the state below a substate still use them
+		if (state is FlxState && !(state is FlxSubState))
+			FunkinLua.customFunctions.clear();
 		#end
 
 		#if FEATURE_HSCRIPT
@@ -423,7 +432,8 @@ class ScriptManager
 			}
 		}
 		hscriptArray.resize(0);
-		HScript.sharedStaticVariables.clear();
+		if (state is FlxState && !(state is FlxSubState))
+			HScript.sharedStaticVariables.clear();
 		#end
 
 		#if FEATURE_CPPIA

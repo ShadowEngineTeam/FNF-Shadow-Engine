@@ -113,6 +113,24 @@ class FunkinLua
 		}*/
 		#end
 
+		Compat.open(lua);
+		// After this frame, as C's own ends the game in the middle of it, without saving
+		Convert.addCallback(lua, 'exit', (?code:Int = 0) -> FlxG.signals.postUpdate.addOnce(() -> lime.system.System.exit(code)));
+		Lua.getglobal(lua, 'os');
+		Lua.getglobal(lua, 'exit');
+		Lua.setfield(lua, -2, 'exit');
+		Lua.pop(lua, 1);
+		Convert.removeCallback(lua, 'exit');
+		#if FEATURE_MODS
+		if (modFolder != null)
+		{
+			Lua.getglobal(lua, 'package');
+			Lua.pushstring(lua, '${Paths.mods(modFolder)}/?.lua;${Paths.mods(modFolder)}/?.luau;./?.lua;./?.luau');
+			Lua.setfield(lua, -2, 'path');
+			Lua.pop(lua, 1);
+		}
+		#end
+
 		// Lua shit
 		set('Function_StopLua', ScriptResult.StopLua);
 		set('Function_StopHScript', ScriptResult.StopHScript);
@@ -140,6 +158,12 @@ class FunkinLua
 			set('difficultyName', Difficulty.diffToString(Difficulty.getByIndex()));
 			set('difficultyPath', Paths.formatToSongPath(Difficulty.diffToString(Difficulty.getByIndex())));
 			set('isErect', game.isErect);
+			set('difficultyNameTranslation', Difficulty.diffToString(Difficulty.getByIndex()));
+			set('loadedSongName', PlayState.SONG.song);
+			set('loadedSongPath', Paths.formatToSongPath(PlayState.SONG.song));
+			set('deaths', PlayState.deathCounter);
+			set('totalPlayed', 0);
+			set('totalNotesHit', 0);
 			set('weekRaw', PlayState.storyWeek);
 			set('week', WeekData.weeksList[PlayState.storyWeek]);
 			set('seenCutscene', PlayState.seenCutscene);
@@ -201,29 +225,29 @@ class FunkinLua
 					case 'gf' | 'girlfriend':
 						charType = 2;
 				}
-				cast(game, PlayState).addCharacterToList(name, charType);
+				PlayState.instance.addCharacterToList(name, charType);
 			});
 
 			// others
-			set("triggerEvent", function(name:String, arg1:Dynamic, arg2:Dynamic)
+			set("triggerEvent", function(name:String, ?arg1:Dynamic = '', ?arg2:Dynamic = '')
 			{
 				var value1:String = arg1;
 				var value2:String = arg2;
-				cast(game, PlayState).triggerEvent(name, value1, value2, Conductor.songPosition);
+				PlayState.instance.triggerEvent(name, value1, value2, Conductor.songPosition);
 				// trace('Triggered event: ' + name + ', ' + value1 + ', ' + value2);
 				return true;
 			});
 
-			set("startCountdown", cast(game, PlayState).startCountdown);
+			set("startCountdown", PlayState.instance.startCountdown);
 			set("endSong", function()
 			{
-				cast(game, PlayState).KillNotes();
-				cast(game, PlayState).endSong();
+				PlayState.instance.KillNotes();
+				PlayState.instance.endSong();
 				return true;
 			});
 			set("restartSong", function(?skipTransition:Bool = false)
 			{
-				cast(game, PlayState).persistentUpdate = false;
+				PlayState.instance.persistentUpdate = false;
 				FlxG.camera.followLerp = 0;
 				PlayState.startOnTime = 0;
 				if (PlayState.isPixelStage && !skipTransition)
@@ -261,7 +285,7 @@ class FunkinLua
 				FlxG.sound.playMusic(Paths.music('freakyMenu'));
 				PlayState.changedDifficulty = false;
 				PlayState.chartingMode = false;
-				cast(game, PlayState).transitioning = true;
+				PlayState.instance.transitioning = true;
 				FlxG.camera.followLerp = 0;
 				Mods.loadTopMod();
 				return true;
@@ -276,11 +300,11 @@ class FunkinLua
 				switch (type.toLowerCase())
 				{
 					case 'dad' | 'opponent':
-						return cast(game, PlayState).dadGroup.x;
+						return PlayState.instance.dadGroup.x;
 					case 'gf' | 'girlfriend':
-						return cast(game, PlayState).gfGroup.x;
+						return PlayState.instance.gfGroup.x;
 					default:
-						return cast(game, PlayState).boyfriendGroup.x;
+						return PlayState.instance.boyfriendGroup.x;
 				}
 			});
 			set("setCharacterX", function(type:String, value:Float)
@@ -288,11 +312,11 @@ class FunkinLua
 				switch (type.toLowerCase())
 				{
 					case 'dad' | 'opponent':
-						cast(game, PlayState).dadGroup.x = value;
+						PlayState.instance.dadGroup.x = value;
 					case 'gf' | 'girlfriend':
-						cast(game, PlayState).gfGroup.x = value;
+						PlayState.instance.gfGroup.x = value;
 					default:
-						cast(game, PlayState).boyfriendGroup.x = value;
+						PlayState.instance.boyfriendGroup.x = value;
 				}
 			});
 			set("getCharacterY", function(type:String)
@@ -300,11 +324,11 @@ class FunkinLua
 				switch (type.toLowerCase())
 				{
 					case 'dad' | 'opponent':
-						return cast(game, PlayState).dadGroup.y;
+						return PlayState.instance.dadGroup.y;
 					case 'gf' | 'girlfriend':
-						return cast(game, PlayState).gfGroup.y;
+						return PlayState.instance.gfGroup.y;
 					default:
-						return cast(game, PlayState).boyfriendGroup.y;
+						return PlayState.instance.boyfriendGroup.y;
 				}
 			});
 			set("setCharacterY", function(type:String, value:Float)
@@ -312,11 +336,11 @@ class FunkinLua
 				switch (type.toLowerCase())
 				{
 					case 'dad' | 'opponent':
-						cast(game, PlayState).dadGroup.y = value;
+						PlayState.instance.dadGroup.y = value;
 					case 'gf' | 'girlfriend':
-						cast(game, PlayState).gfGroup.y = value;
+						PlayState.instance.gfGroup.y = value;
 					default:
-						cast(game, PlayState).boyfriendGroup.y = value;
+						PlayState.instance.boyfriendGroup.y = value;
 				}
 			});
 			set("cameraSetTarget", function(target:String)
@@ -326,20 +350,40 @@ class FunkinLua
 				{
 					isDad = true;
 				}
-				cast(game, PlayState).moveCamera(isDad);
+				PlayState.instance.moveCamera(isDad);
 				return isDad;
 			});
+			set("setCameraScroll", (x:Float, y:Float) -> PlayState.instance.camFollowPos.setPosition(x, y));
+			set("addCameraScroll", function(?x:Float = 0, ?y:Float = 0)
+			{
+				FlxG.camera.scroll.x += x;
+				FlxG.camera.scroll.y += y;
+			});
+			set("getCameraScrollX", () -> PlayState.instance.camFollowPos.x);
+			set("getCameraScrollY", () -> PlayState.instance.camFollowPos.y);
+			set("setCameraFollowPoint", (x:Float, y:Float) -> PlayState.instance.camFollow.setPosition(x, y));
+			set("addCameraFollowPoint", function(?x:Float = 0, ?y:Float = 0)
+			{
+				PlayState.instance.camFollow.x += x;
+				PlayState.instance.camFollow.y += y;
+			});
+			set("getCameraFollowX", () -> PlayState.instance.camFollow.x);
+			set("getCameraFollowY", () -> PlayState.instance.camFollow.y);
+			set("updateScoreText", () -> PlayState.instance.updateScore());
+			set("changeNoteSkin", (player:Bool, skin:String) -> PlayState.instance.changeNoteSkin(player, skin));
+			set("setSongTime", (time:Float) -> PlayState.instance.setSongTime(time));
+
 			set("setRatingPercent", function(value:Float)
 			{
-				cast(game, PlayState).ratingPercent = value;
+				PlayState.instance.ratingPercent = value;
 			});
 			set("setRatingName", function(value:String)
 			{
-				cast(game, PlayState).ratingName = value;
+				PlayState.instance.ratingName = value;
 			});
 			set("setRatingFC", function(value:String)
 			{
-				cast(game, PlayState).ratingFC = value;
+				PlayState.instance.ratingFC = value;
 			});
 
 			set("characterDance", function(character:String)
@@ -347,22 +391,22 @@ class FunkinLua
 				switch (character.toLowerCase())
 				{
 					case 'dad':
-						cast(game, PlayState).dad.dance();
+						PlayState.instance.dad.dance();
 					case 'gf' | 'girlfriend':
-						if (cast(game, PlayState).gf != null)
-							cast(game, PlayState).gf.dance();
+						if (PlayState.instance.gf != null)
+							PlayState.instance.gf.dance();
 					default:
-						cast(game, PlayState).boyfriend.dance();
+						PlayState.instance.boyfriend.dance();
 				}
 			});
 
 			set("setHealthBarColors", function(left:String, right:String)
 			{
-				cast(game, PlayState).healthBar.setColors(CoolUtil.colorFromString(left), CoolUtil.colorFromString(right));
+				PlayState.instance.healthBar.setColors(CoolUtil.colorFromString(left), CoolUtil.colorFromString(right));
 			});
 			set("setTimeBarColors", function(left:String, right:String)
 			{
-				cast(game, PlayState).timeBar.setColors(CoolUtil.colorFromString(left), CoolUtil.colorFromString(right));
+				PlayState.instance.timeBar.setColors(CoolUtil.colorFromString(left), CoolUtil.colorFromString(right));
 			});
 
 			set("startDialogue", function(dialogueFile:String, music:String = null)
@@ -384,7 +428,7 @@ class FunkinLua
 					var shit:DialogueFile = DialogueBoxPsych.parseDialogue(path);
 					if (shit.dialogue.length > 0)
 					{
-						cast(game, PlayState).startDialogue(shit, music);
+						PlayState.instance.startDialogue(shit, music);
 						luaTrace('startDialogue: Successfully loaded dialogue', false, false, FlxColor.GREEN);
 						return true;
 					}
@@ -396,13 +440,13 @@ class FunkinLua
 				else
 				{
 					luaTrace('startDialogue: Dialogue file not found', false, false, FlxColor.RED);
-					if (cast(game, PlayState).endingSong)
+					if (PlayState.instance.endingSong)
 					{
-						cast(game, PlayState).endSong();
+						PlayState.instance.endSong();
 					}
 					else
 					{
-						cast(game, PlayState).startCountdown();
+						PlayState.instance.startCountdown();
 					}
 				}
 				return false;
@@ -412,12 +456,12 @@ class FunkinLua
 				#if FEATURE_VIDEOS
 				if (FileSystem.exists(Paths.video(videoFile)))
 				{
-					if (cast(game, PlayState).videoCutscene != null)
+					if (PlayState.instance.videoCutscene != null)
 					{
-						cast(game, PlayState).remove(cast(game, PlayState).videoCutscene);
-						cast(game, PlayState).videoCutscene.destroy();
+						PlayState.instance.remove(PlayState.instance.videoCutscene);
+						PlayState.instance.videoCutscene.destroy();
 					}
-					cast(game, PlayState).videoCutscene = cast(game, PlayState).startVideo(videoFile, forMidSong, canSkip, shouldLoop, playOnLoad);
+					PlayState.instance.videoCutscene = PlayState.instance.startVideo(videoFile, forMidSong, canSkip, shouldLoop, playOnLoad);
 					return true;
 				}
 				else
@@ -430,10 +474,10 @@ class FunkinLua
 				new FlxTimer().start(0.1, function(tmr:FlxTimer)
 				{
 					PlayState.instance.inCutscene = false;
-					if (cast(game, PlayState).endingSong)
-						cast(game, PlayState).endSong();
+					if (PlayState.instance.endingSong)
+						PlayState.instance.endSong();
 					else
-						cast(game, PlayState).startCountdown();
+						PlayState.instance.startCountdown();
 				});
 				return true;
 				#end
@@ -477,6 +521,8 @@ class FunkinLua
 		set('lowQuality', ClientPrefs.data.lowQuality);
 		set('shadersEnabled', ClientPrefs.data.shaders);
 		set('scriptName', scriptName);
+		set('modFolder', this.modFolder);
+		set('scoreZoom', ClientPrefs.data.scoreZoom);
 		set('currentModDirectory', Mods.currentModDirectory);
 
 		// Noteskin/Splash
@@ -498,7 +544,7 @@ class FunkinLua
 		set("getRunningScripts", function()
 		{
 			var runningScripts:Array<String> = [];
-			for (script in cast(game.luaArray, Array<Dynamic>))
+			for (script in getCurrentMusicState().luaArray)
 			{
 				final funk:FunkinLua = cast(script, FunkinLua);
 				runningScripts.push(funk.scriptName);
@@ -575,10 +621,10 @@ class FunkinLua
 
 			var foundScript:String = findScript(luaFile);
 			if (foundScript != null)
-				for (luaInstance in cast(game.luaArray, Array<Dynamic>))
+				for (luaInstance in getCurrentMusicState().luaArray)
 				{
 					final funk:FunkinLua = cast(luaInstance, FunkinLua);
-					if (funk.scriptName == foundScript)
+					if (funk.scriptName == foundScript && !funk.closed)
 					{
 						funk.call(funcName, args);
 						return;
@@ -590,10 +636,10 @@ class FunkinLua
 		{
 			var foundScript:String = findScript(luaFile);
 			if (foundScript != null)
-				for (_luaInstance in cast(game.luaArray, Array<Dynamic>))
+				for (_luaInstance in getCurrentMusicState().luaArray)
 				{
 					final funk:FunkinLua = cast(_luaInstance, FunkinLua);
-					if (funk.scriptName == foundScript)
+					if (funk.scriptName == foundScript && !funk.closed)
 					{
 						Lua.getglobal(funk.lua, global);
 						var value:Dynamic = Convert.fromLua(funk.lua, -1);
@@ -607,10 +653,10 @@ class FunkinLua
 		{
 			var foundScript:String = findScript(luaFile);
 			if (foundScript != null)
-				for (luaInstance in cast(game.luaArray, Array<Dynamic>))
+				for (luaInstance in getCurrentMusicState().luaArray)
 				{
 					final funk:FunkinLua = cast(luaInstance, FunkinLua);
-					if (funk.scriptName == foundScript)
+					if (funk.scriptName == foundScript && !funk.closed)
 						funk.set(global, val);
 				}
 		});
@@ -618,10 +664,10 @@ class FunkinLua
 		{
 			var foundScript:String = findScript(luaFile);
 			if (foundScript != null)
-				for (luaInstance in cast(game.luaArray, Array<Dynamic>))
+				for (luaInstance in getCurrentMusicState().luaArray)
 				{
 					final funk:FunkinLua = cast(luaInstance, FunkinLua);
-					if (funk.scriptName == foundScript)
+					if (funk.scriptName == foundScript && !funk.closed)
 						return true;
 				}
 			return false;
@@ -637,6 +683,7 @@ class FunkinLua
 		set("addLuaScript", function(luaFile:String, ?ignoreAlreadyRunning:Bool = false) // would be dope asf.
 		{
 			#if FEATURE_LUA
+			var exists:Bool = false;
 			FunkinLua.getCurrentMusicState().startLuasNamed(luaFile, function(file:String)
 			{
 				var luaToLoad:String = '';
@@ -648,11 +695,12 @@ class FunkinLua
 
 				if (FileSystem.exists(luaToLoad))
 				{
+					exists = true;
 					if (!ignoreAlreadyRunning)
 						for (script in cast(FunkinLua.getCurrentMusicState().luaArray, Array<Dynamic>))
 						{
 							final funk:FunkinLua = cast(script, FunkinLua);
-							if (funk.scriptName == luaToLoad)
+							if (funk.scriptName == luaToLoad && !funk.closed)
 							{
 								luaTrace('addLuaScript: The script "' + luaFile + '" is already running!');
 								return false;
@@ -662,17 +710,16 @@ class FunkinLua
 					new FunkinLua(luaToLoad);
 					return true;
 				}
-				else
-				{
-					luaTrace("addLuaScript: Script doesn't exist!", false, false, FlxColor.RED);
-					return false;
-				}
+				return false;
 			});
+			if (!exists)
+				luaTrace("addLuaScript: Script doesn't exist!", false, false, FlxColor.RED);
 			#end
 		});
 		set("addHScript", function(hscriptFile:String, ?ignoreAlreadyRunning:Bool = false)
 		{
 			#if FEATURE_HSCRIPT
+			var exists:Bool = false;
 			FunkinLua.getCurrentMusicState().startHScriptsNamed(hscriptFile, function(file:String)
 			{
 				var scriptToLoad:String = '';
@@ -684,6 +731,7 @@ class FunkinLua
 
 				if (FileSystem.exists(scriptToLoad))
 				{
+					exists = true;
 					if (SScript.global.exists(scriptToLoad) && !ignoreAlreadyRunning)
 					{
 						luaTrace('addHScript: The script "' + hscriptFile + '" is already running!');
@@ -693,12 +741,10 @@ class FunkinLua
 					FunkinLua.getCurrentMusicState().initHScript(scriptToLoad);
 					return true;
 				}
-				else
-				{
-					luaTrace("addHScript: Script doesn't exist!", false, false, FlxColor.RED);
-					return false;
-				}
+				return false;
 			});
+			if (!exists)
+				luaTrace("addHScript: Script doesn't exist!", false, false, FlxColor.RED);
 			#else
 			luaTrace("addHScript: HScript is not supported on this platform!", false, false, FlxColor.RED);
 			#end
@@ -708,10 +754,10 @@ class FunkinLua
 			var foundScript:String = findScript(luaFile);
 			if (foundScript != null)
 			{
-				for (luaInstance in cast(game.luaArray, Array<Dynamic>))
+				for (luaInstance in getCurrentMusicState().luaArray)
 				{
 					final funk:FunkinLua = cast(luaInstance, FunkinLua);
-					if (funk.scriptName == foundScript)
+					if (funk.scriptName == foundScript && !funk.closed)
 					{
 						funk.stop();
 						trace('Closing script ' + funk.scriptName);
@@ -727,7 +773,7 @@ class FunkinLua
 			#if FEATURE_HSCRIPT
 			function huntHScript(name:String)
 			{
-				for (script in cast(game.hscriptArray, Array<Dynamic>))
+				for (script in getCurrentMusicState().hscriptArray)
 				{
 					final hs:HScript = cast(script, HScript);
 					if (hs.origin == name)
@@ -741,13 +787,13 @@ class FunkinLua
 			}
 			var hscriptFileExt:String = haxe.io.Path.extension(hscriptFile);
 			if (hscriptFileExt != null && hscriptFileExt.length > 0)
-				return huntHScript(findScript(hscriptFile, hscriptFileExt));
+				return huntHScript(findScript(hscriptFile, '.' + hscriptFileExt));
 
 			var huntedScripts:Bool = false;
 			for (dynamicExt in cast(FunkinLua.getCurrentMusicState().scripts.hscriptExtensions, Array<Dynamic>))
 			{
 				final ext:String = cast(dynamicExt, String);
-				if (huntHScript(findScript(hscriptFile, ext)))
+				if (huntHScript(findScript(hscriptFile, '.' + ext)))
 					huntedScripts = true;
 			}
 			return huntedScripts;
@@ -803,7 +849,7 @@ class FunkinLua
 				spr.loadGraphic(Paths.image(image), animated, gridX, gridY);
 			}
 		});
-		set("loadFrames", function(variable:String, image:String, spriteType:String = "sparrow")
+		set("loadFrames", function(variable:String, image:String, spriteType:String = "auto")
 		{
 			var split:Array<String> = variable.split('.');
 			var spr:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
@@ -817,6 +863,21 @@ class FunkinLua
 				LuaUtils.loadFrames(spr, image, spriteType);
 			}
 		});
+		set("loadMultipleFrames", function(variable:String, images:Array<String>)
+		{
+			final split:Array<String> = variable.split('.');
+			final spr:FlxSprite = split.length > 1 ? LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]) : LuaUtils.getObjectDirectly(variable);
+			if (spr == null || images == null || images.length == 0)
+				return;
+
+			final atlases = [for (image in images) Paths.getAtlas(image.trim())].filter(atlas -> atlas != null);
+			if (atlases.length == 0)
+				return;
+			final frames = new flixel.graphics.frames.FlxAtlasFrames(atlases[0].parent);
+			for (atlas in atlases)
+				frames.addAtlas(atlas, true);
+			spr.frames = frames;
+		});
 
 		// shitass stuff for epic coders like me B)  *image of obama giving himself a medal*
 		// You ain't no epic coda i am :3
@@ -828,6 +889,9 @@ class FunkinLua
 			var leObj:FlxBasic = LuaUtils.getObjectDirectly(obj);
 			if (leObj != null)
 			{
+				final hudGroup:FlxBasic = group == null ? LuaUtils.getHudGroup(leObj) : null;
+				if (hudGroup != null)
+					return hudGroup.zIndex;
 				if (leObj.zIndex == -1)
 					luaTrace('getObjectOrder: Object $obj doesn\'t belong to any group!', false, false, FlxColor.RED);
 
@@ -859,7 +923,7 @@ class FunkinLua
 								leObj.zIndex = position;
 								groupOrArray.sort(sortZIndex.bind(flixel.util.FlxSort.ASCENDING));
 							default: // Is Group
-								leObj.zIndex = position;
+								LuaUtils.setOrder(groupOrArray.members, leObj, position);
 								groupOrArray.refresh();
 						}
 					}
@@ -869,7 +933,15 @@ class FunkinLua
 				else
 				{
 					var inst:Dynamic = LuaUtils.getTargetInstance();
-					leObj.zIndex = position;
+					final hudGroup:FlxBasic = LuaUtils.getHudGroup(leObj);
+					if (hudGroup != null)
+					{
+						final cameras:Array<FlxCamera> = hudGroup.cameras.copy();
+						(hudGroup : Dynamic).remove(leObj, true);
+						inst.add(leObj);
+						leObj.cameras = cameras;
+					}
+					LuaUtils.setOrder(inst.members, leObj, position);
 					inst.refresh();
 				}
 				return;
@@ -877,7 +949,7 @@ class FunkinLua
 			luaTrace('setObjectOrder: Object $obj doesn\'t exist!', false, false, FlxColor.RED);
 		});
 
-		set("mouseClicked", function(button:String)
+		set("mouseClicked", function(button:String = 'left')
 		{
 			var click:Bool = FlxG.mouse.justPressed;
 			switch (button.trim().toLowerCase())
@@ -889,7 +961,7 @@ class FunkinLua
 			}
 			return click;
 		});
-		set("mousePressed", function(button:String)
+		set("mousePressed", function(button:String = 'left')
 		{
 			var press:Bool = FlxG.mouse.pressed;
 			switch (button.trim().toLowerCase())
@@ -901,7 +973,7 @@ class FunkinLua
 			}
 			return press;
 		});
-		set("mouseReleased", function(button:String)
+		set("mouseReleased", function(button:String = 'left')
 		{
 			var released:Bool = FlxG.mouse.justReleased;
 			switch (button.trim().toLowerCase())
@@ -937,9 +1009,9 @@ class FunkinLua
 		{
 			LuaUtils.cameraFromString(camera).flash(CoolUtil.colorFromString(color), duration, null, forced);
 		});
-		set("cameraFade", function(camera:String, color:String, duration:Float, forced:Bool)
+		set("cameraFade", function(camera:String, color:String, duration:Float, forced:Bool, ?fadeOut:Bool = false)
 		{
-			LuaUtils.cameraFromString(camera).fade(CoolUtil.colorFromString(color), duration, false, null, forced);
+			LuaUtils.cameraFromString(camera).fade(CoolUtil.colorFromString(color), duration, fadeOut, null, forced);
 		});
 		final positionPoint:FlxPoint = new FlxPoint();
 		function getPositionSprite(variable:String):Null<FlxSprite>
@@ -947,11 +1019,11 @@ class FunkinLua
 			return LuaUtils.getPropertyLoop(variable.split('.'), true, false);
 		}
 
-		set("getMouseX", function(camera:String)
+		set("getMouseX", function(?camera:String)
 		{
 			return FlxG.mouse.getViewPosition(camera == null ? null : LuaUtils.cameraFromString(camera), positionPoint).x;
 		});
-		set("getMouseY", function(camera:String)
+		set("getMouseY", function(?camera:String)
 		{
 			return FlxG.mouse.getViewPosition(camera == null ? null : LuaUtils.cameraFromString(camera), positionPoint).y;
 		});
@@ -1019,7 +1091,14 @@ class FunkinLua
 		});
 		#end
 
-		set("debugPrint", function(text:Dynamic = '', color:String = 'WHITE') FunkinLua.getCurrentMusicState().addTextToDebug(text, CoolUtil.colorFromString(color)));
+		// Before 0.7 it took up to five texts
+		set("debugPrint", function(text:Dynamic = '', ?color:Dynamic = 'WHITE', ?text3:Dynamic, ?text4:Dynamic, ?text5:Dynamic)
+		{
+			final isColor:Bool = color is String && text3 == null && (FlxColor.fromString(color) ?? FlxColor.fromString('#$color')) != null;
+			if (!isColor)
+				text = [text, color, text3, text4, text5].map(part -> part != null ? Std.string(part) : '').join('');
+			FunkinLua.getCurrentMusicState().addTextToDebug(text, isColor ? CoolUtil.colorFromString(color) : FlxColor.WHITE);
+		});
 
 		addLocalCallback("close", function()
 		{
@@ -1031,6 +1110,9 @@ class FunkinLua
 		#if FEATURE_DISCORD_RPC DiscordClient.addLuaCallbacks(this); #end
 		#if FEATURE_HSCRIPT HScript.implement(this); #end
 		ScriptedState.implement(this);
+		CustomSubstate.implement(this);
+		AddonFunctions.implement(this);
+		SystemFunctions.implement(this);
 		ReflectionFunctions.implement(this);
 		TextFunctions.implement(this);
 		ExtraFunctions.implement(this);
@@ -1046,6 +1128,8 @@ class FunkinLua
 		NoteTweenFunctions.implement(this);
 		#if android AndroidFunctions.implement(this); #end
 
+		running++;
+		lastCalledScript = this;
 		try
 		{
 			var isString:Bool = !FileSystem.exists(scriptName);
@@ -1061,7 +1145,8 @@ class FunkinLua
 				trace(errorMsg);
 				CoolUtil.showPopUp(errorMsg, 'Error on lua script!');
 				luaTrace('$scriptName\n$errorMsg', true, false, FlxColor.RED);
-				lua = null;
+				running--;
+				stop();
 				return;
 			}
 			if (isString)
@@ -1069,7 +1154,14 @@ class FunkinLua
 		}
 		catch (e:Dynamic)
 		{
+			running--;
 			trace('$scriptName: $e');
+			return;
+		}
+		running--;
+		if (closed)
+		{
+			stop();
 			return;
 		}
 		call('onCreate', []);
@@ -1082,11 +1174,34 @@ class FunkinLua
 
 	public static var lastCalledScript:FunkinLua = null;
 
+	// How many calls into the script are going on, as it can not be freed during them
+	var running:Int = 0;
+
 	public function call(func:String, args:Array<Dynamic>):Dynamic
 	{
 		if (closed)
 			return ScriptResult.Continue;
 
+		final previous:FunkinLua = lastCalledScript;
+		final previousFunction:String = lastCalledFunction;
+
+		running++;
+		final result:Dynamic = callFunction(func, args);
+		running--;
+
+		if (closed)
+			stop();
+
+		// It was called by another script, or by a function of its own, that goes on now
+		if (previous != null && previous.running > 0)
+			lastCalledScript = previous;
+		if (running > 0)
+			lastCalledFunction = previousFunction;
+		return result;
+	}
+
+	function callFunction(func:String, args:Array<Dynamic>):Dynamic
+	{
 		lastCalledFunction = func;
 		lastCalledScript = this;
 		#if FEATURE_LUA
@@ -1129,7 +1244,7 @@ class FunkinLua
 				{
 					errorStr = getErrorMessage(status);
 				}
-				luaTrace("ERROR (" + func + "): " + errorStr, false, false, FlxColor.RED);
+				reportError(func, errorStr);
 				return ScriptResult.Continue;
 			}
 
@@ -1139,16 +1254,25 @@ class FunkinLua
 				result = ScriptResult.Continue;
 
 			Lua.pop(lua, 1);
-			if (closed)
-				stop();
 			return result;
 		}
-		catch (e:Dynamic)
+		catch (e:haxe.Exception)
 		{
-			trace(e);
+			reportError(func, Convert.describe(e));
 		}
 		#end
 		return ScriptResult.Continue;
+	}
+
+	var lastError:String = '';
+
+	function reportError(func:String, error:String):Void
+	{
+		if (getBool('luaDebugMode'))
+			luaTrace('ERROR ($func): $error', false, false, FlxColor.RED);
+		else if (lastError != error)
+			trace('ERROR ($scriptName, $func): $error'); // once, as it can be the same one every frame
+		lastError = error;
 	}
 
 	public function set(variable:String, data:Dynamic)
@@ -1173,10 +1297,11 @@ class FunkinLua
 		closed = true;
 
 		#if FEATURE_LUA
-		if (lua == null)
+		if (lua == null || running > 0)
 		{
 			return;
 		}
+		LuaFunction.closing(lua);
 		Lua.close(lua);
 		lua = null;
 		#end
@@ -1349,7 +1474,7 @@ class FunkinLua
 	{
 		final s = FlxG.state;
 
-		if (Std.isOfType(s, ScriptedSubState) || Std.isOfType(s.subState, ScriptedSubState))
+		if (Std.isOfType(s, ScriptedSubState) || Std.isOfType(s.subState, ScriptedSubState) || Std.isOfType(s.subState, CustomSubstate))
 			return lastMusicState;
 
 		if (s.subState != null && Std.isOfType(s.subState, MusicBeatSubstate))

@@ -145,7 +145,8 @@ class Convert
 			case type if (type == Lua.TTABLE):
 				ret = convertTable(l, idx);
 			case type if (type == Lua.TFUNCTION):
-				ret = new LuaFunction(cpp.Pointer.fromRaw(l), Lua.ref(l, idx));
+				// The main thread, as a coroutine can be gone when the function is called
+				ret = new LuaFunction(cpp.Pointer.fromRaw(Lua.mainthread(l)), Lua.ref(l, idx));
 			case type if (type == Lua.TVECTOR):
 				final vec:cpp.RawConstPointer<Lua_VectorType> = Lua.tovector(l, idx);
 				if (vec != null)
@@ -169,6 +170,9 @@ class Convert
 
 	public static function callFunctionWithoutName(l:State, args:Array<Dynamic>):Array<Dynamic>
 	{
+		// What was there before belongs to the caller
+		final top:Int = Lua.gettop(l) - 1;
+
 		for (arg in args)
 			toLua(l, arg);
 
@@ -187,10 +191,10 @@ class Convert
 		final args:Array<Dynamic> = [];
 
 		{
-			final count:Int = Lua.gettop(l);
+			final count:Int = Lua.gettop(l) - top;
 
 			for (i in 0...count)
-				args.push(fromLua(l, i + 1));
+				args.push(fromLua(l, top + i + 1));
 
 			Lua.pop(l, count);
 		}
@@ -295,28 +299,48 @@ class Convert
 		}
 	}
 
+	/** The message of an exception, and where in the engine it comes from. **/
+	public static function describe(e:haxe.Exception):String
+	{
+		final calls:Array<String> = [];
+		for (item in e.stack)
+		{
+			switch (item)
+			{
+				case FilePos(_, file, line) if (calls.length < 3 && file != null && !file.endsWith('Convert.hx') && !file.contains('std/')):
+					final call:String = '$file:$line';
+					if (!calls.contains(call))
+						calls.push(call);
+				default:
+			}
+		}
+		return e.message + (calls.length > 0 ? ' (${calls.join(' < ')})' : '');
+	}
+
 	@:noCompletion
 	private static var callbacks:Map<String, Dynamic> = new Map();
 
 	@:noCompletion
 	private static function handleCallback(l:State):Int
 	{
+		final callbackName:String = Lua.tostring(l, Lua.upvalueindex(1));
 		try
 		{
-			var callbackName:String = Lua.tostring(l, Lua.upvalueindex(1));
+			// Callbacks work in coroutines too
+			final main:State = Lua.mainthread(l);
 			var callbackMethod:Dynamic = callbacks.get(callbackName);
 
 			if (callbackMethod == null)
 			{
 				// trace('checking last script');
 				var last:FunkinLua = FunkinLua.lastCalledScript;
-				if (last == null || last.lua != l)
+				if (last == null || last.lua != main)
 				{
 					// trace('looping thru scripts');
 					for (script in cast(FunkinLua.getCurrentMusicState().luaArray, Array<Dynamic>))
 					{
 						final funk:FunkinLua = cast(script, FunkinLua);
-						if (funk != FunkinLua.lastCalledScript && funk != null && funk.lua == l)
+						if (funk != FunkinLua.lastCalledScript && funk != null && funk.lua == main)
 						{
 							// trace('found script');
 							callbackMethod = funk.callbacks.get(callbackName);
@@ -352,9 +376,9 @@ class Convert
 				return 1;
 			}
 		}
-		catch (e:Dynamic)
+		catch (e:haxe.Exception)
 		{
-			LuaL.error(l, '%s', cpp.ConstCharStar.fromString('CALLBACK ERROR! ${if (e.details() != null) e.details() else e}'));
+			LuaL.error(l, '%s', cpp.ConstCharStar.fromString('$callbackName: ${describe(e)}'));
 			return 0;
 		}
 

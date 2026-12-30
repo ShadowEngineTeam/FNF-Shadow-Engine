@@ -9,7 +9,7 @@ Friday Night Funkin': Shadow Engine — a heavily modified Psych Engine 0.7.3 fo
 ## Setup
 
 ```bash
-git submodule update --init --recursive   # assets/ (ShadowEngineTeam/FNF-SE-Assets) and shadowcode/ (ShadowEngineTeam/ShadowCode, which has submodules of its own)
+git submodule update --init --recursive   # assets/ (ShadowEngineTeam/FNF-SE-Assets), art/ (ShadowEngineTeam/FNF-SE-Art) and shadowcode/ (ShadowEngineTeam/ShadowCode, which has submodules of its own)
 haxelib git hmm https://github.com/ShadowEngineTeam/hmm --skip-dependencies
 haxelib run hmm install              # installs pinned deps into the local .haxelib/
 ```
@@ -17,6 +17,7 @@ haxelib run hmm install              # installs pinned deps into the local .haxe
 x86 builds should also have [NASM](https://www.nasm.us) in the `PATH`: hxffmpeg compiles FFmpeg with the game, and without NASM videos decode much slower.
 
 Desktop builds also compile Shadow Code, the editor for CPPIA mods, from `shadowcode/`. On Linux it needs the development packages of GTK 3 and WebKitGTK 4.1 (`libgtk-3-dev` and `libwebkit2gtk-4.1-dev` on Ubuntu). Pass `-D NO_FEATURE_SHADOWCODE` to build without it.
+Lime's native library is not in its repository. Build it once per platform, and again after a Lime update, with `haxelib run lime rebuild windows` (it only recompiles what changed). On Linux this needs the dev packages listed in `.github/workflows/build.yml`.
 
 CI pins Haxe 4.3.7. Dependencies live in a project-local `.haxelib/` repository, not the global one.
 
@@ -28,7 +29,7 @@ lime test windows -D ASTC            # build + run
 lime test windows -D ASTC -debug     # debug build
 ```
 
-- **Every `lime` command needs a texture-format define: `-D ASTC` or `-D BC`.** In this repo, use `-D ASTC`. The define selects which compressed-texture asset set (`assets/images-astc`, `images-bc`, or `images-png` fallback) gets bundled; CI uses BC for x86 desktop and ASTC for ARM/mobile targets.
+- **Every `lime` command needs a texture-format define: `-D ASTC` or `-D BC`.** In this repo, use `-D ASTC`. The define selects which compressed-texture asset set (`assets/images-astc`, `images-bc`, or `images-png` fallback) gets bundled; CI uses BC for x86 desktop and ASTC for ARM/mobile targets. The web build bundles all three without a define, and `backend.WebAssets.pickImageFormat()` leaves only the one the device supports (ASTC, then BC, then PNG) before anything downloads.
 - **There is no test suite and no separate lint step.** Verification is a full `lime build windows -D ASTC`: Haxe type/null-safety errors abort in the early compiler phase (fast); only a clean pass reaches the long C++ codegen. Run it in the background and keep working. Do not use `lime display`-based typecheck shortcuts.
 - Output lands in `export/release/<target>/bin/` (or `export/debug/` for `-debug` builds).
 - Other targets: `linux`, `mac`, `android`, `ios` (see `.github/workflows/main.yml` for the exact per-platform flags).
@@ -50,6 +51,7 @@ Source roots are `source/engine`, `source/haxe_std_shadows`, and `source/library
 - `source/library_shadows/compatibility/` — files that shadow individual haxelib classes (e.g. `flixel.input.mouse.FlxMouse`, `hscript.SScript`). **Prefer adding a shadow here over editing a lib inside `.haxelib/`** — `.haxelib/` edits are local-only and CI will not see them; real lib changes must land in the ShadowEngineTeam fork and get the `hmm.json` ref bumped.
 - `assets/` — git submodule; per-format image sets (`images-png`/`images-astc`/`images-bc`), `funkin_resources/` (base-game content behind `FEATURE_FUNKIN_CONTENT`), `mobile/`.
 - `shadowcode/` — git submodule; `macros.ShadowCodeMacro` builds it into the export folder when `FEATURE_SHADOWCODE` is on, and stops the build if that fails. Its web client is committed already compiled, so Node.js is only needed to change it.
+- `art/` — git submodule; Flash source files and the app icons (`art/icons`).
 - `gpu_texture_generator/` — Python scripts (astcenc/compressonator) that produce the ASTC/BC compressed texture sets from PNGs.
 - **Never search or edit `export/`** — it's build output plus locally installed mods (thousands of JSONs that pollute searches). Search `.haxelib/` only when investigating framework internals.
 

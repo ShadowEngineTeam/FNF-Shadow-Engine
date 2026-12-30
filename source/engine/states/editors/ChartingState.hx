@@ -1689,26 +1689,27 @@ class ChartingState extends MusicBeatState
 			opponentVocals.destroy();
 		}
 
+		final voices:{player:Null<String>, opponent:Null<String>} = Song.pickVocals(currentSongName, _song.variant, characterData.vocalsP1, characterData.vocalsP2);
 		vocals = new FlxSound();
 		opponentVocals = new FlxSound();
 		try
 		{
-			playerVocals = findVocals(characterData.vocalsP1) ?? findVocals('Player') ?? findVocals();
+			playerVocals = voices.player != null ? Paths.returnSound(null, voices.player) : null;
 			vocals.loadAudio(playerVocals);
 		}
 		vocals.autoDestroy = false;
-		FlxG.sound.list.add(vocals);
+		Song.trackVocals(vocals);
 
 		opponentVocals = new FlxSound();
 		try
 		{
 			// Paths caches sounds, so the same file would be the same Sound playing twice
-			final oppVocals:Sound = findVocals(characterData.vocalsP2) ?? findVocals('Opponent');
+			final oppVocals:Null<Sound> = voices.opponent != null ? Paths.returnSound(null, voices.opponent) : null;
 			if (oppVocals != null && oppVocals != playerVocals)
 				opponentVocals.loadAudio(oppVocals);
 		}
 		opponentVocals.autoDestroy = false;
-		FlxG.sound.list.add(opponentVocals);
+		Song.trackVocals(opponentVocals);
 
 		generateSong();
 		FlxG.sound.music.pause();
@@ -1776,9 +1777,6 @@ class ChartingState extends MusicBeatState
 		#end
 		super.closeSubState();
 	}
-
-	inline function findVocals(?name:String):Sound
-		return Song.findVocals(currentSongName, _song.variant, name);
 
 	function generateSong()
 	{

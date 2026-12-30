@@ -439,13 +439,12 @@ class EditorPlayState extends MusicBeatSubstate
 		{
 			if (songData.needsVoices)
 			{
-				final playerVocals:Sound = Song.findVocals(songData.song, songData.variant, boyfriendVocals, true)
-					?? Song.findVocals(songData.song, songData.variant, 'Player', true) ?? Song.findVocals(songData.song, songData.variant, null, true);
+				final voices:{player:Null<String>, opponent:Null<String>} = Song.pickVocals(songData.song, songData.variant, boyfriendVocals, dadVocals);
+				final playerVocals:Null<Sound> = voices.player != null ? Paths.returnSound(null, voices.player, null, true) : null;
 				vocals.loadAudio(playerVocals);
 
 				// The same file would play twice
-				final oppVocals:Sound = Song.findVocals(songData.song, songData.variant, dadVocals, true)
-					?? Song.findVocals(songData.song, songData.variant, 'Opponent', true);
+				final oppVocals:Null<Sound> = voices.opponent != null ? Paths.returnSound(null, voices.opponent, null, true) : null;
 				if (oppVocals != null && !Paths.isSameSound(oppVocals, playerVocals))
 					opponentVocals.loadAudio(oppVocals);
 			}
@@ -458,8 +457,8 @@ class EditorPlayState extends MusicBeatSubstate
 		opponentVocals.volume = 0;
 		vocals.pitch = playbackRate;
 		opponentVocals.pitch = playbackRate;
-		FlxG.sound.list.add(vocals);
-		FlxG.sound.list.add(opponentVocals);
+		Song.trackVocals(vocals);
+		Song.trackVocals(opponentVocals);
 
 		inst = new FlxSound().loadAudio(Song.findInst(songData.song, songData.variant, null, true));
 		FlxG.sound.list.add(inst);
@@ -671,7 +670,6 @@ class EditorPlayState extends MusicBeatSubstate
 				ratingsData[3]; // default to shit
 		};
 
-		totalNotesHit += daRating.ratingMod;
 		note.ratingMod = daRating.ratingMod;
 		if (!note.ratingDisabled)
 			daRating.hits++;
@@ -683,6 +681,7 @@ class EditorPlayState extends MusicBeatSubstate
 		if (!note.ratingDisabled)
 		{
 			songHits++;
+			totalNotesHit += daRating.ratingMod;
 			totalPlayed++;
 			recalculateRating(false);
 		}
@@ -922,6 +921,11 @@ class EditorPlayState extends MusicBeatSubstate
 		final buttonCode:Int = PlayState.resolveButtonCode(button);
 		if (buttonCode < 0 || eventReleasedLanes[buttonCode] == true)
 			return;
+
+		// A finger that swiped to another lane must not release this one again when it lifts
+		for (id => lane in touchLanes)
+			if (lane == buttonCode)
+				touchLanes.remove(id);
 
 		keyReleased(buttonCode);
 	}

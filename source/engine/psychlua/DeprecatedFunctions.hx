@@ -176,5 +176,20 @@ class DeprecatedFunctions
 			FlxG.sound.music.fadeOut(duration, toValue);
 			FunkinLua.luaTrace('musicFadeOut is deprecated! Use soundFadeOut instead.', false, true);
 		});
+
+		// Shadow Engine has no achievements or translations, but scripts that use them must go on
+		for (name in ['achievementExists', 'unlockAchievement', 'isAchievementUnlocked'])
+			funk.set(name, function(achievement:String) return false);
+		for (name in ['getAchievementScore', 'setAchievementScore', 'addAchievementScore'])
+			funk.set(name, function(achievement:String, ?value:Float, ?saveIfNotUnlocked:Bool) return 0);
+		funk.set("getFileTranslation", function(key:String) return key);
+		funk.set("getTranslationPhrase", function(key:String, ?defaultPhrase:String, ?values:Array<Dynamic>)
+		{
+			var phrase:String = defaultPhrase ?? key;
+			if (values != null)
+				for (i in 0...values.length)
+					phrase = phrase.replace('{${i + 1}}', Std.string(values[i]));
+			return phrase;
+		});
 	}
 }

@@ -6,7 +6,7 @@ import haxe.macro.Expr;
 #end
 
 #if ((linux || mac) && !macro)
-@:image('icons/desktop/iconOG.png')
+@:image('art/icons/desktop/iconOG.png')
 private class ApplicationIcon extends lime.graphics.Image {}
 #end
 
@@ -116,6 +116,9 @@ class OpenFLBootstrap
 
 		#if !disable_preloader_assets
 		ManifestResources.init(config);
+		#if ON_DEMAND_ASSETS
+		backend.WebAssets.pickImageFormat();
+		#end
 
 		for (library in ManifestResources.preloadLibraries)
 		{

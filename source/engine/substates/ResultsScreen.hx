@@ -47,7 +47,7 @@ class ResultsScreen extends MusicBeatSubstate
 		background.scrollFactor.set();
 		add(background);
 
-		music = PauseSubState.createPauseMusic();
+		music = PauseSubState.createPauseMusic(() -> exists);
 		FlxG.sound.list.add(music);
 
 		background.alpha = 0;

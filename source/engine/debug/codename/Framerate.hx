@@ -366,7 +366,7 @@ class Framerate extends Sprite
 	public inline function setScale(?scale:Float)
 	{
 		if (scale == null)
-			scale = FlxG.stage.stageHeight / FlxG.height;
+			scale = Math.min(FlxG.stage.stageWidth / FlxG.width, FlxG.stage.stageHeight / FlxG.height);
 		scaleX = scaleY = scale > 0 ? scale : 1;
 	}
 }

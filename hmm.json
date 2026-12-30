@@ -3,37 +3,37 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "a7d77620acab091a0720a802a37ec622e5a5dbd4",
+      "ref": "5580ebcbd53d5f3d7579c262231ea12d301236d2",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
       "name": "openfl",
       "type": "git",
-      "ref": "5410791cd3ec201778ee3742935075d049d778ac",
+      "ref": "c106f2d428531d10e6c8c8c4d3598399b660591e",
       "url": "https://github.com/ShadowEngineTeam/openfl"
     },
     {
       "name": "flixel",
       "type": "git",
-      "ref": "e6b0ada9d90a24a7cafc4df8904d30e5b0617376",
+      "ref": "c8b369f7f10041dc0ff337b09e035745f93cb31b",
       "url": "https://github.com/ShadowEngineTeam/flixel"
     },
     {
       "name": "flixel-addons",
       "type": "git",
-      "ref": "d8a2ccd692b23da928bedb48be0453b43de4f96a",
+      "ref": "966ba313919d6c091c39398a3e2341323f817af0",
       "url": "https://github.com/ShadowEngineTeam/flixel-addons"
     },
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "3f214cbe16a8c3e41a7827daa8eac9ba13984326",
+      "ref": "7e73ab921e5d8f77be5f5ce0677f9f4a246756cb",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
       "name": "SScript",
       "type": "git",
-      "ref": "2bc5864ed01de1bed9c44bffc076a5040ce8dc85",
+      "ref": "c7cb5a98a25a45c22315ab21747572624b9b0d3c",
       "url": "https://github.com/ShadowEngineTeam/ShadowScript"
     },
     {
@@ -51,7 +51,7 @@
     {
       "name": "hxluau",
       "type": "git",
-      "ref": "19823e94123118d23439ac831990614c65492246",
+      "ref": "da14e349da9259d9f08eb9b812cf814fc34880ba",
       "url": "https://github.com/ShadowEngineTeam/hxluau"
     },
     {
@@ -81,13 +81,13 @@
     {
       "name": "hxffmpeg",
       "type": "git",
-      "ref": "5621db0ca7bf192adb1cd4cb34ba566820d70e09",
+      "ref": "d0e083910e6be12ad4aeb431fd67860aa0e14ddb",
       "url": "https://github.com/ShadowEngineTeam/hxffmpeg"
     },
     {
       "name": "flixel-animate",
       "type": "git",
-      "ref": "0170b6bb1881a0f38914feebaa5c29415f1fe3b9",
+      "ref": "e00563027733046aae3d8553559b5d447e9ba8bc",
       "url": "https://github.com/ShadowEngineTeam/flixel-animate"
     },
     {

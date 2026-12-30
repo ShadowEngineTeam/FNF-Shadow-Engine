@@ -5,17 +5,21 @@ import backend.audio.SoundEffects;
 
 class SoundFunctions
 {
+	private static var game(get, never):backend.IMusicState;
+
+	inline private static function get_game()
+		return FunkinLua.getCurrentMusicState();
+
 	// Sound functions
 	public static function implement(funk:FunkinLua)
 	{
-		var game:Dynamic = FunkinLua.getCurrentMusicState();
-
 		funk.set("playMusic", function(sound:String, volume:Float = 1, loop:Bool = false)
 		{
 			FlxG.sound.playMusic(Paths.music(sound), volume, loop);
 		});
-		funk.set("playSound", function(sound:String, volume:Float = 1, ?tag:String = null)
+		funk.set("playSound", function(sound:String, volume:Float = 1, ?tag:String = null, ?loop:Bool = false)
 		{
+			final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
 			if (tag != null && tag.length > 0)
 			{
 				tag = tag.replace('.', '');
@@ -23,14 +27,16 @@ class SoundFunctions
 				{
 					game.modchartSounds.get(tag).stop();
 				}
-				game.modchartSounds.set(tag, FlxG.sound.play(Paths.sound(sound), volume, false, null, true, function()
+				game.modchartSounds.set(tag, FlxG.sound.play(Paths.sound(sound), volume, loop, null, true, function()
 				{
+					if (loop)
+						return;
 					game.modchartSounds.remove(tag);
 					game.callOnLuas('onSoundFinished', [tag]);
 				}));
 				return;
 			}
-			FlxG.sound.play(Paths.sound(sound), volume);
+			FlxG.sound.play(Paths.sound(sound), volume, loop);
 		});
 		funk.set("stopSound", function(tag:String)
 		{
@@ -199,7 +205,7 @@ class SoundFunctions
 	 * The sound tagged `tag`, or the music for an empty tag, `music` or `inst`, and the song's vocals for `vocals` and
 	 * `opponentVocals`.
 	 */
-	static function getSound(game:Dynamic, tag:String):Null<FlxSound>
+	public static function getSound(game:Dynamic, tag:String):Null<FlxSound>
 	{
 		if (tag == null || tag.length == 0)
 			return FlxG.sound.music;

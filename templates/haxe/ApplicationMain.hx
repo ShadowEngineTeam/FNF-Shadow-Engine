@@ -40,6 +40,9 @@ class ApplicationMain
 		LimeBootstrap.applyOrientation();
 		final app:openfl.display.Application = OpenFLBootstrap.createApplication();
 
+		// Before the window and the preloader, so a crash in them is reported too.
+		backend.CrashHandler.init();
+
 		// Setup shader cache folder.
 		#if (lime_bgfx && sys && !emscripten)
 		shaders.ShaderPrecompiler.initShaderCache();

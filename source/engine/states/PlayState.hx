@@ -157,6 +157,45 @@ class PlayState extends MusicBeatState
 	public var eventNotes:Array<EventNote> = [];
 
 	public var camFollow:FlxObject;
+
+	// What scripts of older Psych Engine versions know these as
+	public final camFollowPos:psychlua.OldNames.CamFollowPos = new psychlua.OldNames.CamFollowPos();
+	public var healthBarBG(get, never):FlxSprite;
+	public var timeBarBG(get, never):FlxSprite;
+	public var sicks(get, set):Int;
+	public var goods(get, set):Int;
+	public var bads(get, set):Int;
+	public var shits(get, set):Int;
+
+	function get_healthBarBG():FlxSprite
+		return healthBar.bg;
+
+	function get_timeBarBG():FlxSprite
+		return timeBar.bg;
+
+	function get_sicks():Int
+		return ratingsData[0].hits;
+
+	function set_sicks(value:Int):Int
+		return ratingsData[0].hits = value;
+
+	function get_goods():Int
+		return ratingsData[1].hits;
+
+	function set_goods(value:Int):Int
+		return ratingsData[1].hits = value;
+
+	function get_bads():Int
+		return ratingsData[2].hits;
+
+	function set_bads(value:Int):Int
+		return ratingsData[2].hits = value;
+
+	function get_shits():Int
+		return ratingsData[3].hits;
+
+	function set_shits(value:Int):Int
+		return ratingsData[3].hits = value;
 	final cameraMidpoint:FlxPoint = new FlxPoint();
 
 	private static var prevCamFollow:FlxObject;
@@ -1389,9 +1428,6 @@ class PlayState extends MusicBeatState
 	inline function findInst():Sound
 		return Song.findInst(SONG.song, SONG.variant, altInstrumental, true);
 
-	inline function findVocals(?name:String):Sound
-		return Song.findVocals(SONG.song, SONG.variant, name, true);
-
 	function startSong():Void
 	{
 		startingSong = false;
@@ -1451,17 +1487,16 @@ class PlayState extends MusicBeatState
 		vocals = new FlxSound();
 		opponentVocals = new FlxSound();
 
-		FlxG.sound.list.add(vocals);
-		FlxG.sound.list.add(opponentVocals);
 		try
 		{
 			if (SONG.needsVoices)
 			{
-				final playerVocals:Sound = findVocals(boyfriend.vocalsFile) ?? findVocals('Player') ?? findVocals();
+				final voices:{player:Null<String>, opponent:Null<String>} = Song.pickVocals(SONG.song, SONG.variant, boyfriend.vocalsFile, dad.vocalsFile);
+				final playerVocals:Null<Sound> = voices.player != null ? Paths.returnSound(null, voices.player, null, true) : null;
 				vocals.loadAudio(playerVocals);
 				vocals.pitch = playbackRate;
 
-				final oppVocals:Sound = findVocals(dad.vocalsFile) ?? findVocals('Opponent');
+				final oppVocals:Null<Sound> = voices.opponent != null ? Paths.returnSound(null, voices.opponent, null, true) : null;
 				// The same file would play twice
 				if (oppVocals != null && !Paths.isSameSound(oppVocals, playerVocals)) {
 					opponentVocals.loadAudio(oppVocals);
@@ -1470,6 +1505,8 @@ class PlayState extends MusicBeatState
 			}
 		}
 		catch (e:Dynamic) {}
+		Song.trackVocals(vocals);
+		Song.trackVocals(opponentVocals);
 
 		noteGroup.add(notes = new FlxTypedGroup<Note>());
 
@@ -1773,7 +1810,8 @@ class PlayState extends MusicBeatState
 	{
 		stagesFunc((stage:BaseStage) -> stage.closeSubState());
 
-		if (paused && !closedFromPause)
+		final resumed:Bool = paused && !closedFromPause;
+		if (resumed)
 		{
 			if (FlxG.sound.music != null && !startingSong)
 				resyncVocals();
@@ -1781,7 +1819,8 @@ class PlayState extends MusicBeatState
 			FlxTimer.globalManager.forEach((tmr:FlxTimer) -> if (!tmr.finished) tmr.active = true);
 			FlxTween.globalManager.forEach((twn:FlxTween) -> if (!twn.finished) twn.active = true);
 
-			paused = closedFromPause =  false;
+			paused = closedFromPause = false;
+			callOnScripts('onResume');
 
 			#if FEATURE_MOBILE_CONTROLS
 			syncGameplayTouchControls();
@@ -1794,6 +1833,9 @@ class PlayState extends MusicBeatState
 			#end
 		}
 		super.closeSubState();
+
+		if (resumed)
+			callOnScripts('onResumePost');
 	}
 
 	override public function onFocus():Void
@@ -1885,11 +1927,7 @@ class PlayState extends MusicBeatState
 
 		if (!skipDialoguePressed && (Funkin.controls.PAUSE #if android || FlxG.android.justReleased.BACK #end
 			#if FEATURE_MOBILE_CONTROLS || (touchPad.visible && touchPad.buttonP.justPressed) #end) && startedCountdown && canPause)
-		{
-			var ret:Dynamic = callOnScripts('onPause', null, true);
-			if (ret != ScriptResult.Stop)
-				openPauseMenu();
-		}
+			openPauseMenu();
 
 		if (!endingSong && !inCutscene && allowDebugKeys)
 		{
@@ -1993,7 +2031,7 @@ class PlayState extends MusicBeatState
 
 			while (unspawnNotes.length > 0 && unspawnNotes[0].strumTime - Math.max(Conductor.songPosition, visualSongPosition) < time)
 			{
-				final dunceNote:Note = unspawnNotes.shift();
+				final dunceNote:Note = unspawnNotes[0];
 				notes.insert(0, dunceNote);
 				dunceNote.spawned = true;
 
@@ -2008,6 +2046,8 @@ class PlayState extends MusicBeatState
 					callOnLuas('onSpawnNote', args);
 					callOnHScript('onSpawnNote', [dunceNote]);
 				}
+
+				unspawnNotes.remove(dunceNote);
 			}
 		}
 
@@ -2230,6 +2270,9 @@ class PlayState extends MusicBeatState
 
 	function openPauseMenu()
 	{
+		if (callOnScripts('onPause', null, true) == ScriptResult.Stop)
+			return;
+
 		FlxG.camera.followLerp = 0;
 		persistentUpdate = false;
 		persistentDraw = true;
@@ -2250,6 +2293,8 @@ class PlayState extends MusicBeatState
 		if (autoUpdateRPC)
 			DiscordClient.changePresence(detailsPausedText, discordSongText(), iconP2.getCharacter());
 		#end
+
+		callOnScripts('onPausePost');
 	}
 
 	public function pauseForBackground():Void
@@ -2289,7 +2334,8 @@ class PlayState extends MusicBeatState
 		paused = true;
 		FlxG.sound.music?.stop();
 		#if FEATURE_DISCORD_RPC DiscordClient.resetClientID(); #end
-		Funkin.switchState(CharacterEditorState, [SONG.player2]);
+		StageData.forceNextDirectory = 'week1';
+		LoadingState.loadAndSwitchState(CharacterEditorState, [SONG.player2]);
 	}
 
 	public var isDead:Bool = false; // Don't mess with this on Lua!!!
@@ -3032,7 +3078,6 @@ class PlayState extends MusicBeatState
 			default: ++totalSick;
 		}
 
-		totalNotesHit += daRating.ratingMod;
 		note.ratingMod = daRating.ratingMod;
 
 		if (!note.ratingDisabled)
@@ -3043,10 +3088,14 @@ class PlayState extends MusicBeatState
 		if (daRating.noteSplash && !note.noteSplashData.disabled)
 			spawnNoteSplashOnNote(note);
 
-		if (!practiceMode && !cpuControlled && !note.ratingDisabled)
+		if (!cpuControlled && !note.ratingDisabled)
 		{
-			songScore += Rating.scoreNote(noteDiff);
-			songHits++;
+			if (!practiceMode)
+			{
+				songScore += Rating.scoreNote(noteDiff);
+				songHits++;
+			}
+			totalNotesHit += daRating.ratingMod;
 			totalPlayed++;
 		}
 
@@ -3484,6 +3533,11 @@ class PlayState extends MusicBeatState
 		final buttonCode:Int = resolveButtonCode(button);
 		if (buttonCode < 0 || eventReleasedLanes[buttonCode] == true)
 			return;
+
+		// A finger that swiped to another lane must not release this one again when it lifts
+		for (id => lane in touchLanes)
+			if (lane == buttonCode)
+				touchLanes.remove(id);
 
 		callOnScripts('onButtonReleasePre', [buttonCode]);
 		keyReleased(buttonCode);
@@ -4044,6 +4098,7 @@ class PlayState extends MusicBeatState
 		@:privateAccess
 		FlxG.game._filters = [];
 		camGame.filters = camHUD.filters = camOther.filters = [];
+		psychlua.ShaderFunctions.storedFilters.clear();
 
 		#if FEATURE_MULTITHREADING
 		shutdownThread = true;
@@ -4051,7 +4106,10 @@ class PlayState extends MusicBeatState
 		#end
 
 		if (FlxG.sound.music != null)
+		{
 			FlxG.sound.music.pitch = 1;
+			FlxG.sound.music.onComplete = null; // A script can leave while the song still plays
+		}
 		Conductor.offset = 0;
 		vocals = FlxDestroyUtil.destroy(vocals);
 		opponentVocals = FlxDestroyUtil.destroy(opponentVocals);
@@ -4237,6 +4295,8 @@ class PlayState extends MusicBeatState
 		setOnScripts('rating', ratingPercent);
 		setOnScripts('ratingName', ratingName);
 		setOnScripts('ratingFC', ratingFC);
+		setOnScripts('totalPlayed', totalPlayed);
+		setOnScripts('totalNotesHit', totalNotesHit);
 	}
 
 	public var runtimeShaders:Map<String, Array<String>> = new Map<String, Array<String>>();

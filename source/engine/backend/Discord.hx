@@ -9,6 +9,8 @@ import hxdiscord_rpc.Types;
 class DiscordClient
 {
 	public static var isInitialized:Bool = false;
+	/** Goes up at every start and stop, which ends the thread of the one before. */
+	private static var session:Int = 0;
 	private static final _defaultID:String = "1482658467125661818";
 	public static var clientID(default, set):String = _defaultID;
 	private static var presence:DiscordRichPresence = #if (hxdiscord_rpc > "1.2.4") new DiscordRichPresence(); #else DiscordRichPresence.create(); #end
@@ -16,7 +18,10 @@ class DiscordClient
 	public static function check()
 	{
 		if (ClientPrefs.data.discordRPC)
-			initialize();
+		{
+			if (!isInitialized)
+				initialize();
+		}
 		else if (isInitialized)
 			shutdown();
 	}
@@ -35,6 +40,7 @@ class DiscordClient
 
 	public dynamic static function shutdown()
 	{
+		session++;
 		Discord.Shutdown();
 		isInitialized = false;
 	}
@@ -50,10 +56,10 @@ class DiscordClient
 		if (!isInitialized)
 			trace("(Discord) Client initialized");
 
+		final thisSession:Int = ++session;
 		sys.thread.Thread.create(() ->
 		{
-			var localID:String = clientID;
-			while (localID == clientID)
+			while (session == thisSession)
 			{
 				#if DISCORD_DISABLE_IO_THREAD
 				Discord.UpdateConnection();

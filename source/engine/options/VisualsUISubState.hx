@@ -182,7 +182,7 @@ class VisualsUISubState extends BaseOptionsMenu
 		if (ClientPrefs.data.pauseMusic == 'None')
 			FlxG.sound.music.volume = 0;
 		else
-			FlxG.sound.playMusic(Paths.music(Paths.formatToSongPath(ClientPrefs.data.pauseMusic)));
+			substates.PauseSubState.playSelectedMusic(1, () -> exists);
 
 		changedMusic = true;
 	}

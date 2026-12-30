@@ -6,6 +6,7 @@ import flixel.input.gamepad.FlxGamepadInputID;
 import states.TitleState;
 
 // Add a variable here and it will get automatically saved
+@:build(macros.SettingsMacro.collect())
 @:structInit class SaveVariables
 {
 	// Mobile and Mobile Controls Releated
@@ -115,6 +116,7 @@ import states.TitleState;
 	public var showNoteTiming:Bool = false;
 }
 
+@:build(macros.SettingsMacro.build())
 class ClientPrefs
 {
 	public static var data:SaveVariables = {};
@@ -230,7 +232,7 @@ class ClientPrefs
 
 		// Placing this in a separate save so that it can be manually deleted without removing your Score and stuff
 		var save:FlxSave = new FlxSave();
-		save.bind('controls_v3', CoolUtil.getSavePath());
+		save.bind('controls_v3', CoolUtil.getSavePath(), CoolUtil.replaceBrokenSave);
 		save.data.keyboard = keyBinds;
 		save.data.gamepad = gamepadBinds;
 		#if FEATURE_MOBILE_CONTROLS
@@ -303,7 +305,7 @@ class ClientPrefs
 
 		// controls on a separate save file
 		var save:FlxSave = new FlxSave();
-		save.bind('controls_v3', CoolUtil.getSavePath());
+		save.bind('controls_v3', CoolUtil.getSavePath(), CoolUtil.replaceBrokenSave);
 		if (save != null)
 		{
 			if (save.data.keyboard != null)

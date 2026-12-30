@@ -16,10 +16,11 @@ class CrashHandler
 	public static function init():Void
 	{
 		#if FEATURE_NATIVE_CRASH_HANDLER
-		backend.crash.NativeCrash.install('logs', lime.app.Application.current?.meta.get('title') ?? 'Shadow Engine');
+		backend.crash.NativeCrash.install('logs', lime.app.Application.current?.meta.get('name') ?? 'Shadow Engine');
 		#end
 
-		openfl.Lib.current.loaderInfo.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, onUncaughtError);
+		// loaderInfo is null until there is a window
+		@:privateAccess openfl.Lib.current.__loaderInfo.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, onUncaughtError);
 		untyped __global__.__hxcpp_set_critical_error_handler(onError);
 	}
 
@@ -96,6 +97,27 @@ class CrashHandler
 		lime.system.System.exit(1);
 	}
 
+	private static function getGameInfo():String
+	{
+		final lines:Array<String> = [];
+
+		try
+		{
+			lines.push('Version: ${lime.app.Application.current.meta.get('version')}');
+			lines.push('System: ${lime.system.System.platformLabel}');
+			lines.push('GPU: ${debug.codename.SystemInfo.gpuName}');
+			if (FlxG.game != null && FlxG.state != null)
+				lines.push('State: ${Type.getClassName(Type.getClass(FlxG.state))}');
+			#if FEATURE_MODS
+			lines.push('Mods: ${Mods.parseList().enabled.join(', ')}');
+			#end
+		}
+		catch (e:haxe.Exception)
+			lines.push('Could not get more: ${e.message}');
+
+		return lines.join('\n');
+	}
+
 	private static function saveErrorMessage(message:String):Void
 	{
 		final folder:String = Sys.getCwd() + 'logs/';
@@ -105,7 +127,7 @@ class CrashHandler
 			if (!FileSystem.exists(folder))
 				FileSystem.createDirectory(folder);
 
-			File.saveContent(folder + Date.now().toString().replace(' ', '-').replace(':', "'") + '.txt', message);
+			File.saveContent(folder + Date.now().toString().replace(' ', '-').replace(':', "'") + '.txt', '${getGameInfo()}\n\n$message');
 		}
 		catch (e:haxe.Exception)
 			trace(message);

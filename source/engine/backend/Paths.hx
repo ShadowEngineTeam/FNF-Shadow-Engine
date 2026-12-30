@@ -10,7 +10,6 @@ import openfl.display.BitmapData;
 import openfl.display3D.textures.RectangleTexture;
 import openfl.utils.AssetType;
 import openfl.utils.Assets;
-import openfl.system.System;
 import openfl.geom.Rectangle;
 import openfl.media.Sound;
 import backend.TaskHandler;
@@ -29,13 +28,9 @@ class Paths
 	public static final dumpExclusions:Array<String> = [
 		'assets/shared/images/touchpad/bg.$IMAGE_EXT',
 		#if USING_GPU_TEXTURES
-		#if BC
 		'assets/shared/images/touchpad/bg.dds',
-		#elseif ASTC
 		'assets/shared/images/touchpad/bg.astc',
 		#end
-		#end
-		'assets/images/ui/cursor.png',
 		'assets/images/ui/cursorCross.png',
 		'assets/music/freakyMenu.ogg'
 	];
@@ -98,13 +93,15 @@ class Paths
 			{
 				currentTrackedAssets.remove(key);
 				FlxG.bitmap.remove(graphic);
+				#if ON_DEMAND_ASSETS
+				WebAssets.release(key);
+				#end
 			}
 		}
 
 		parsedFiles.clear();
 
 		// run the garbage collector after
-		System.gc();
 		cpp.NativeGc.run(true);
 	}
 
@@ -346,10 +343,10 @@ class Paths
 		#end
 
 		#if USING_GPU_TEXTURES
-		if (path.endsWith(IMAGE_EXT))
+		if (key.endsWith(IMAGE_EXT))
 		{
 			for (ext in GPU_IMAGE_EXTS)
-				if (FileSystem.exists(haxe.io.Path.withoutExtension(path) + '.$ext'))
+				if (FileSystem.exists(getPath(haxe.io.Path.withoutExtension(key) + '.$ext', BINARY, library)))
 					return true;
 		}
 		#end

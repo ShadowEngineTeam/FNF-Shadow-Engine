@@ -298,6 +298,9 @@ class DialogueBox extends FlxSpriteGroup
 			}
 			dialogueText.sounds.push(sound);
 		}
+		// FlxTypeText plays a random one, which must exist
+		if (dialogueText.sounds.length == 0)
+			dialogueText.sounds = null;
 	}
 
 	function positionGraphic(sprite:Character):Void

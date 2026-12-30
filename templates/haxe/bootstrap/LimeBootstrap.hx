@@ -11,6 +11,10 @@ import lime._internal.backend.native.NativeCFFI;
 #if (lime_cffi && !macro)
 @:access(lime._internal.backend.native.NativeCFFI)
 #end
+#if (!macro && !display && !lime_app_file)
+// Without the names from it, the saves would go to another folder
+#error "Lime's compiled tools are older than Lime, update them with: haxelib run lime rebuild tools"
+#end
 #if (static_link || ios)
 @:cppFileCode("\nextern \"C\" int lime_register_prims ();\n::foreach ndlls::::if (registerStatics)::extern \"C\" int ::nameSafe::_register_prims ();::end::::end::")
 #end

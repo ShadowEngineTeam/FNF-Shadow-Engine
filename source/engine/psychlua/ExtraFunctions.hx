@@ -130,7 +130,7 @@ class ExtraFunctions
 			{
 				var save:FlxSave = new FlxSave();
 				// folder goes unused for flixel 5 users. @BeastlyGhost
-				save.bind(name, CoolUtil.getSavePath() + '/' + folder);
+				save.bind(name, CoolUtil.getSavePath() + '/' + folder, CoolUtil.replaceBrokenSave);
 				FunkinLua.getCurrentMusicState().modchartSaves.set(name, save);
 				return;
 			}
@@ -149,7 +149,7 @@ class ExtraFunctions
 		{
 			if (FunkinLua.getCurrentMusicState().modchartSaves.exists(name))
 			{
-				var saveData:FlxSave = cast(FunkinLua.getCurrentMusicState().modchartSaves.get(name), FlxSave).data;
+				var saveData:Dynamic = cast(FunkinLua.getCurrentMusicState().modchartSaves.get(name), FlxSave).data;
 				if (Reflect.hasField(saveData, field))
 					return Reflect.field(saveData, field);
 				else
@@ -213,10 +213,18 @@ class ExtraFunctions
 			}
 			return false;
 		});
-		funk.set("deleteFile", function(path:String, ?ignoreModFolders:Bool = false)
+		funk.set("deleteFile", function(path:String, ?ignoreModFolders:Bool = false, ?absolute:Bool = false)
 		{
 			try
 			{
+				if (absolute)
+				{
+					if (!FileSystem.exists(path))
+						return false;
+					FileSystem.deleteFile(path);
+					return true;
+				}
+
 				#if FEATURE_MODS
 				if (!ignoreModFolders)
 				{

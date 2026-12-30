@@ -63,6 +63,9 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 	public var mobileControls:IMobileControls;
 	public var mobileControlsCam:ShadowCamera;
 
+	/** Scripts set this in onCreate when the song has a mechanic, so the extra button shows even if the player turned it off. **/
+	public var needsExtraButton:Bool = false;
+
 	public function addTouchPad(DPad:String, Action:String)
 	{
 		touchPad = new TouchPad(DPad, Action);
@@ -87,7 +90,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 
 	public function addMobileControls(defaultDrawTarget:Bool = false):Void
 	{
-		mobileControls = MobileControls.createLayout();
+		mobileControls = MobileControls.createLayout(true, needsExtraButton);
 		mobileControlsCam = new ShadowCamera();
 		mobileControlsCam.bgColor.alpha = 0;
 		FlxG.cameras.add(mobileControlsCam, defaultDrawTarget);
@@ -280,9 +283,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 		#if (FEATURE_LUA || FEATURE_HSCRIPT)
 		currentClassName = Std.string(Type.getClassName(Type.getClass(this))).replace('states.', '').replace('.', '/');
 		#end
-		callOnScripts('onNew');
 		super();
-		callOnScripts('onNewPost');
 	}
 
 	override function create()
@@ -514,6 +515,8 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 
 		setOnScripts('curSection', curSection);
 		callOnScripts('onSectionHit');
+		GlobalScript.set('curSection', curSection);
+		GlobalScript.call('onSectionHit');
 	}
 
 	function stagesFunc(func:BaseStage->Void)

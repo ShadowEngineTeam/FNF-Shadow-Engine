@@ -93,6 +93,14 @@ class Song
 			songJson.arrowSkin == null;
 		}
 
+		// The default ones before 0.7. Unless the mod brings its own, that means the default ones now.
+		if (songJson.playerArrowSkin == 'NOTE_assets' && !objects.Note.modReplaces('NOTE_assets', ''))
+			songJson.playerArrowSkin = null;
+		if (songJson.opponentArrowSkin == 'NOTE_assets' && !objects.Note.modReplaces('NOTE_assets', ''))
+			songJson.opponentArrowSkin = null;
+		if (songJson.splashSkin == 'noteSplashes' && !objects.Note.modReplaces('noteSplashes', ''))
+			songJson.splashSkin = null;
+
 		if (songJson.disableNoteRGB != null)
 		{
 			songJson.disableNoteCustomColor = songJson.disableNoteRGB;
@@ -211,6 +219,55 @@ class Song
 	 */
 	public static function findVocals(song:String, ?variant:String, ?name:String, stream:Bool = false):Null<Sound>
 		return findSongSound(vocalKeys(song, variant, name), stream);
+
+	/** Empty vocals stay out of the list, as it would reuse them for the next sound that plays. */
+	public static function trackVocals(vocals:FlxSound):Void
+	{
+		if (vocals.exists)
+			FlxG.sound.list.add(vocals);
+	}
+
+	/**
+	 * The vocals of a song's player and opponent, from the most specific mix that has some, so the Erect mix never gets
+	 * the normal vocals while it has its own. Vocals without a name have both in them.
+	 * @return The keys for `Paths.returnSound()`, null for vocals there are none of.
+	 */
+	public static function pickVocals(song:String, ?variant:String, ?player:String, ?opponent:String):{player:Null<String>, opponent:Null<String>}
+	{
+		var playerKey:Null<String> = null;
+		var opponentKey:Null<String> = null;
+
+		for (suffix in audioSuffixes(variant))
+		{
+			function find(names:Array<Null<String>>):Null<String>
+			{
+				for (name in names)
+				{
+					if (name == null || name.length == 0)
+						continue;
+					final key:String = Paths.voicesKey(song, suffix != null ? '$name-$suffix' : name);
+					if (Paths.findSoundFile(null, key) != null)
+						return key;
+				}
+				return null;
+			}
+
+			playerKey ??= find([player, 'Player']);
+			opponentKey ??= find([opponent, 'Opponent']);
+
+			if (playerKey == null)
+			{
+				final key:String = Paths.voicesKey(song, suffix);
+				if (Paths.findSoundFile(null, key) != null)
+				{
+					playerKey = key;
+					break;
+				}
+			}
+		}
+
+		return {player: playerKey, opponent: opponentKey};
+	}
 
 	static function findSongSound(keys:Array<String>, stream:Bool):Null<Sound>
 	{

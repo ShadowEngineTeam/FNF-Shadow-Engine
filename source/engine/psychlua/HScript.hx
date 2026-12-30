@@ -40,6 +40,9 @@ class HScript extends SScript
 		}
 		else
 		{
+			if (varsToBring != null)
+				for (key in Reflect.fields(varsToBring))
+					hs.set(key.trim(), Reflect.field(varsToBring, key));
 			hs.doString(code);
 			@:privateAccess
 			if (hs.parsingException != null)
@@ -120,7 +123,7 @@ class HScript extends SScript
 		setGlobal('FlxTimer', flixel.util.FlxTimer);
 		setGlobal('FlxTween', flixel.tweens.FlxTween);
 		setGlobal('FlxEase', flixel.tweens.FlxEase);
-		setGlobal('FlxColor', CustomFlxColor);
+		setGlobal('FlxColor', Type.resolveClass('flixel.util.FlxColor_HSC'));
 		setGlobal('FlxTypedGroup', flixel.group.FlxGroup.FlxTypedGroup);
 		setGlobal('FlxSpriteGroup', flixel.group.FlxSpriteGroup);
 		setGlobal('FlxSound', flixel.sound.FlxSound);
@@ -154,6 +157,7 @@ class HScript extends SScript
 		setGlobal('StringTools', StringTools);
 		setGlobal('ScriptedState', psychlua.ScriptedState);
 		setGlobal('ScriptedSubState', psychlua.ScriptedSubState);
+		setGlobal('CustomSubstate', psychlua.CustomSubstate);
 		setGlobal('Mods', backend.Mods);
 		setGlobal('Difficulty', backend.Difficulty);
 		setGlobal('Highscore', backend.Highscore);
@@ -231,7 +235,7 @@ class HScript extends SScript
 		set('keyboardReleased', function(name:String) return Reflect.getProperty(FlxG.keys.justReleased, name));
 
 		set('anyGamepadJustPressed', function(name:String) return FlxG.gamepads.anyJustPressed(name));
-		set('anyGamepadPressed', function(name:String) FlxG.gamepads.anyPressed(name));
+		set('anyGamepadPressed', function(name:String) return FlxG.gamepads.anyPressed(name));
 		set('anyGamepadReleased', function(name:String) return FlxG.gamepads.anyJustReleased(name));
 
 		set('gamepadAnalogX', function(id:Int, ?leftStick:Bool = true)
@@ -335,12 +339,15 @@ class HScript extends SScript
 		#if FEATURE_LUA
 		set('createGlobalCallback', function(name:String, func:Dynamic)
 		{
-			for (script in cast(FunkinLua.getCurrentMusicState().luaArray, Array<Dynamic>))
-			{
-				final funk:FunkinLua = cast(script, FunkinLua);
-				if (funk != null && funk.lua != null && !funk.closed)
-					Convert.addCallback(funk.lua, name, func);
-			}
+			// Global scripts run before the first state that has scripts
+			final state:backend.IMusicState = FunkinLua.getCurrentMusicState();
+			if (state != null)
+				for (script in cast(state.luaArray, Array<Dynamic>))
+				{
+					final funk:FunkinLua = cast(script, FunkinLua);
+					if (funk != null && funk.lua != null && !funk.closed)
+						Convert.addCallback(funk.lua, name, func);
+				}
 
 			FunkinLua.customFunctions.set(name, func);
 		});
@@ -366,7 +373,7 @@ class HScript extends SScript
 				if (libPackage.length > 0)
 					str = libPackage + '.';
 
-				set(libName, Type.resolveClass(str + libName));
+				set(libName, OldNames.findClass(str + libName));
 			}
 			catch (e:Dynamic)
 			{
@@ -508,6 +515,11 @@ class HScript extends SScript
 		funk.addLocalCallback("runHaxeFunction", function(funcToRun:String, ?funcArgs:Array<Dynamic> = null)
 		{
 			#if FEATURE_HSCRIPT
+			if (funk.hscript == null)
+			{
+				FunkinLua.luaTrace('runHaxeFunction: There is no $funcToRun, as runHaxeCode was not used yet', false, false, FlxColor.RED);
+				return null;
+			}
 			var callValue = funk.hscript.executeFunction(funcToRun, funcArgs);
 			if (!callValue.succeeded)
 			{
@@ -532,7 +544,7 @@ class HScript extends SScript
 			else if (libName == null)
 				libName = '';
 
-			var c:Dynamic = Type.resolveClass(str + libName);
+			var c:Dynamic = OldNames.findClass(str + libName);
 			if (c == null)
 				c = Type.resolveEnum(str + libName);
 
@@ -572,62 +584,12 @@ class HScript extends SScript
 		origin = null;
 		#if FEATURE_LUA parentLua = null; #end
 
+		// They keep the whole script, and block another class of the same name
+		if (interp != null)
+			for (name in [for (name => handler in sharedCustomClasses) if (handler.ogInterp == interp) name])
+				sharedCustomClasses.remove(name);
+
 		super.destroy();
-	}
-}
-
-class CustomFlxColor
-{
-	public static var TRANSPARENT(default, null):Int = FlxColor.TRANSPARENT;
-	public static var BLACK(default, null):Int = FlxColor.BLACK;
-	public static var WHITE(default, null):Int = FlxColor.WHITE;
-	public static var GRAY(default, null):Int = FlxColor.GRAY;
-
-	public static var GREEN(default, null):Int = FlxColor.GREEN;
-	public static var LIME(default, null):Int = FlxColor.LIME;
-	public static var YELLOW(default, null):Int = FlxColor.YELLOW;
-	public static var ORANGE(default, null):Int = FlxColor.ORANGE;
-	public static var RED(default, null):Int = FlxColor.RED;
-	public static var PURPLE(default, null):Int = FlxColor.PURPLE;
-	public static var BLUE(default, null):Int = FlxColor.BLUE;
-	public static var BROWN(default, null):Int = FlxColor.BROWN;
-	public static var PINK(default, null):Int = FlxColor.PINK;
-	public static var MAGENTA(default, null):Int = FlxColor.MAGENTA;
-	public static var CYAN(default, null):Int = FlxColor.CYAN;
-
-	public static function fromInt(Value:Int):Int
-	{
-		return cast FlxColor.fromInt(Value);
-	}
-
-	public static function fromRGB(Red:Int, Green:Int, Blue:Int, Alpha:Int = 255):Int
-	{
-		return cast FlxColor.fromRGB(Red, Green, Blue, Alpha);
-	}
-
-	public static function fromRGBFloat(Red:Float, Green:Float, Blue:Float, Alpha:Float = 1):Int
-	{
-		return cast FlxColor.fromRGBFloat(Red, Green, Blue, Alpha);
-	}
-
-	public static inline function fromCMYK(Cyan:Float, Magenta:Float, Yellow:Float, Black:Float, Alpha:Float = 1):Int
-	{
-		return cast FlxColor.fromCMYK(Cyan, Magenta, Yellow, Black, Alpha);
-	}
-
-	public static function fromHSB(Hue:Float, Sat:Float, Brt:Float, Alpha:Float = 1):Int
-	{
-		return cast FlxColor.fromHSB(Hue, Sat, Brt, Alpha);
-	}
-
-	public static function fromHSL(Hue:Float, Sat:Float, Light:Float, Alpha:Float = 1):Int
-	{
-		return cast FlxColor.fromHSL(Hue, Sat, Light, Alpha);
-	}
-
-	public static function fromString(str:String):Int
-	{
-		return cast FlxColor.fromString(str);
 	}
 }
 #end

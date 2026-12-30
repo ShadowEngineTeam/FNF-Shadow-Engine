@@ -36,7 +36,7 @@ class InitState extends FlxState
 		FlxG.fixedTimestep = false;
 		FlxG.game.focusLostFramerate = 30;
 		FlxG.keys.preventDefaultKeys = [TAB];
-		FlxG.save.bind('funkin', CoolUtil.getSavePath());
+		FlxG.save.bind('funkin', CoolUtil.getSavePath(), CoolUtil.replaceBrokenSave);
 
 		if (FlxG.save.data?.fullscreen)
 			FlxG.fullscreen = FlxG.save.data.fullscreen;

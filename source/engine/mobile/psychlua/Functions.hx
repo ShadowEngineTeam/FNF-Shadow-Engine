@@ -1,7 +1,6 @@
 package mobile.psychlua;
 
 #if FEATURE_LUA
-//import lime.ui.Haptic;
 import psychlua.FunkinLua;
 import psychlua.LuaUtils;
 import mobile.backend.TouchUtil;
@@ -89,15 +88,6 @@ class MobileFunctions
 			#end
 			return false;
 		});
-
-		/*funk.set("vibrate", (?duration:Int, ?period:Int) ->
-		{
-			if (duration == null)
-				return FunkinLua.luaTrace('vibrate: No duration specified.');
-			else if (period == null)
-				period = 0;
-			return Haptic.vibrate(period, duration);
-		});*/
 
 		funk.set("addTouchPad", (DPadMode:String, ActionMode:String) ->
 		{
@@ -337,17 +327,15 @@ class MobileFunctions
 #if android
 class AndroidFunctions
 {
-	// static var spicyPillow:AndroidBatteryManager = new AndroidBatteryManager();
 	public static function implement(funk:FunkinLua)
 	{
 		var lua:State = funk.lua;
-		// funk.set("isRooted", AndroidTools.isRooted());
+		funk.set("isRooted", AndroidTools.isRooted());
 		funk.set("isDolbyAtmos", AndroidTools.isDolbyAtmos());
 		funk.set("isAndroidTV", AndroidTools.isAndroidTV());
 		funk.set("isTablet", AndroidTools.isTablet());
 		funk.set("isChromebook", AndroidTools.isChromebook());
 		funk.set("isDeXMode", AndroidTools.isDeXMode());
-		// funk.set("isCharging", spicyPillow.isCharging());
 
 		funk.set("backJustPressed", FlxG.android.justPressed.BACK);
 		funk.set("backPressed", FlxG.android.pressed.BACK);
