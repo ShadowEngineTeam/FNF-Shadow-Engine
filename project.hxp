@@ -260,7 +260,7 @@ class Project extends HXProject
 		FEATURE_HAPTICS.integrate(true);
 		FEATURE_GAMEPAD_LED.integrate(true);
 		FEATURE_NATIVE_CRASH_HANDLER.integrate((isDesktop() || isMobile()) && isCPP());
-		FEATURE_CPPIA.integrate(isDesktop() || isMobile() || isWeb());
+		FEATURE_CPPIA.integrate(isCPP());
 		FEATURE_SHADOWCODE.integrate(FEATURE_CPPIA.isEnabled() && isDesktop());
 
 		final wasmPthreads:Bool = isWeb() && !defines.exists("HXCPP_NO_WASM_PTHREADS") && !haxedefs.exists("HXCPP_NO_WASM_PTHREADS");
