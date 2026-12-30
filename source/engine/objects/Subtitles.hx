@@ -7,11 +7,14 @@ import flixel.sound.FlxSound;
 /**
  * Shows the lines of an `.srt` file in time with a sound, as in Funkin.
  * Lines with karaoke tags color each syllable as it is sung.
+ * Shouts and sounds have a box of their own next to the lines, so those stay in place.
  */
 class Subtitles extends FlxSpriteGroup
 {
 	var subtitleText:SubtitlesText;
 	var background:FlxSprite;
+	var asideText:SubtitlesText;
+	var asideBackground:FlxSprite;
 	var subtitlesData:Array<SubtitleEntry>;
 	var assignedSound:FlxSound;
 	var soundStarted:Bool = false;
@@ -28,21 +31,25 @@ class Subtitles extends FlxSpriteGroup
 	public var offsets(default, set):Array<Float> = [0, 0];
 	public var alignment(default, set):SubtitlesAlignment = SUBTITLES_BOTTOM;
 
+	/** The space between the line and the shouts and sounds. */
+	public var asideGap(default, set):Float = 0;
+
 	public function new(x:Float = 0, y:Float = 0, alignment:SubtitlesAlignment = SUBTITLES_BOTTOM, ?font:String)
 	{
 		super(0, 0);
 
 		background = new FlxSprite();
-		background.alpha = 0.5;
-		add(background);
-
 		subtitleText = new SubtitlesText(0, 0, 30, font ?? Paths.font('vcr.ttf'));
-		add(subtitleText);
+		asideBackground = new FlxSprite();
+		asideText = new SubtitlesText(0, 0, 30, font ?? Paths.font('vcr.ttf'));
+		background.alpha = asideBackground.alpha = 0.5;
+		for (object in [background, subtitleText, asideBackground, asideText])
+			add(object);
 
 		this.offsets = [x, y];
 		this.alignment = alignment;
 
-		setText([], true);
+		setText([], []);
 
 		instances.push(this);
 	}
@@ -104,11 +111,12 @@ class Subtitles extends FlxSpriteGroup
 
 		final time:Float = assignedSound.time;
 		final currentLines:Array<String> = [];
+		final asides:Array<String> = [];
 		for (data in subtitlesData)
 			if (time >= data.start && time <= data.end)
-				currentLines.unshift(data.syllables != null ? karaokeText(data, time) : data.text);
+				(data.aside ? asides : currentLines).unshift(data.syllables != null ? karaokeText(data, time) : data.text);
 
-		setText(currentLines, currentLines.length == 0);
+		setText(currentLines, asides);
 	}
 
 	/**
@@ -116,7 +124,7 @@ class Subtitles extends FlxSpriteGroup
 	 */
 	public function assignSubtitles(key:String, sound:FlxSound):Void
 	{
-		setText([], true);
+		setText([], []);
 
 		subtitlesData = null;
 		assignedSound = null;
@@ -172,35 +180,49 @@ class Subtitles extends FlxSpriteGroup
 		return '<font color="#$color">$text</font>';
 	}
 
-	function setText(lines:Array<String>, hide:Bool = false):Void
+	function setText(lines:Array<String>, asides:Array<String>):Void
 	{
-		visible = !hide;
+		final changed:Bool = setBox(subtitleText, background, lines);
+		if (setBox(asideText, asideBackground, asides) || changed)
+			updatePosition();
+	}
+
+	function setBox(box:SubtitlesText, behind:FlxSprite, lines:Array<String>):Bool
+	{
+		box.visible = behind.visible = lines.length > 0;
 
 		final targetText:String = lines.join('\n');
-		if (subtitleText.text == targetText)
-			return;
+		if (box.text == targetText)
+			return false;
 
-		subtitleText.text = targetText;
-		background.makeGraphic(Math.ceil(subtitleText.width), Math.ceil(subtitleText.height), FlxColor.BLACK, true);
-
-		updatePosition();
+		box.text = targetText;
+		behind.makeGraphic(Math.ceil(box.width), Math.ceil(box.height), FlxColor.BLACK, true);
+		return true;
 	}
 
 	function updatePosition():Void
 	{
-		if (subtitleText == null)
+		if (asideText == null)
 			return;
 
-		screenCenter(X);
-		x += offsets[0];
+		final top:Bool = alignment == SUBTITLES_TOP;
+		// Without a line its place is kept, so the shouts and sounds stay too when one comes
+		final lineHeight:Float = subtitleText.visible ? subtitleText.height : asideText.height;
+		subtitleText.y = top ? offsets[1] : FlxG.height - lineHeight - offsets[1];
+		asideText.y = top ? offsets[1] + lineHeight + asideGap : subtitleText.y - asideText.height - asideGap;
 
-		switch (alignment)
-		{
-			case SUBTITLES_TOP:
-				y = offsets[1];
-			case SUBTITLES_BOTTOM:
-				y = FlxG.height - height - offsets[1];
-		}
+		for (box in [subtitleText, asideText])
+			box.x = (FlxG.width - box.width) / 2 + offsets[0];
+
+		background.setPosition(subtitleText.x, subtitleText.y);
+		asideBackground.setPosition(asideText.x, asideText.y);
+	}
+
+	function set_asideGap(value:Float):Float
+	{
+		asideGap = value;
+		updatePosition();
+		return asideGap;
 	}
 
 	function set_alignment(value:SubtitlesAlignment):SubtitlesAlignment

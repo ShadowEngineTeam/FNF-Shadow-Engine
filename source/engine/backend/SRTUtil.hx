@@ -1,5 +1,6 @@
 package backend;
 
+using Lambda;
 using StringTools;
 
 class SubtitleEntry
@@ -12,6 +13,8 @@ class SubtitleEntry
 	public var syllables:Null<Array<KaraokeSyllable>>;
 	// set when a karaoke line is wrapped in `<font color="#RRGGBB">`, the color it is sung in
 	public var color:Null<String>;
+	// a sound or shout next to another line, like `(Woo)` or `*door opens*`, which gets a place of its own
+	public var aside:Bool = false;
 
 	public function new(id:Int = 0, start:Float = 0, end:Float = 0, text:String = '')
 	{
@@ -81,6 +84,12 @@ class SRTParser
 
 			out.push(entry);
 		}
+
+		final asidePattern:EReg = ~/^(\([^()]*\)|\*[^*]*\*)$/;
+		for (entry in out)
+			entry.aside = entry.syllables == null
+				&& asidePattern.match(entry.text.trim())
+				&& out.exists(other -> other != entry && other.start < entry.end && entry.start < other.end);
 
 		out.sort((a:SubtitleEntry, b:SubtitleEntry) -> a.id - b.id);
 		return out;
