@@ -98,7 +98,7 @@
 - Added to Lua: ghost trails (`makeLuaTrail`, also behind texture atlas characters), endless backgrounds (`makeLuaBackdrop`, `setVelocity`), slanted sprites (`makeSkewedLuaSprite`), typed text (`makeLuaTypeText`, `startTypeText`, `resetTypeText`, `skipTypeText`, `onTypeTextCompleted`) and music visualizers (`makeLuaVisualizer`)
 - Added to Lua: `setLuaVideoTime`, `setLuaVideoLooped`, and picking and reading the audio and subtitle tracks of videos
 - Added to Lua: the title, position, size, borders and fullscreen of the window, `vibrate` and `vibratePattern`, the battery, and the clipboard
-- Lua has the libraries of LuaJIT: all of `io`, `os`, `bit` and `package`, `require`, `loadstring`, `load`, `loadfile`, `dofile`, `collectgarbage`, and more of `debug`
+- Lua has the libraries of LuaJIT: all of `io`, `os`, `bit` and `package`, `require`, `loadstring`, `load`, `loadfile`, `dofile`, `collectgarbage`, `string.dump`, `debug.sethook` and more of `debug`
 - `isRooted` and `isCharging` work
 - `ClientPrefs.downScroll` and every other setting work without `data` in HScript too
 - `setObjectOrder` puts an object right where another one is instead of leaving both in the same place
@@ -115,6 +115,7 @@
 - Fixed vocals playing after leaving PlayState
 - Fixed a crash on ghost-tap misses
 - Fixed Nene's speaker visualizer
+- Visualizers follow the volume of the game, and on Android the volume of the device too
 - Fixed the oversized BF in Graphics options
 - Fixed image paths on case-sensitive file systems
 - Fixed chart editor test play pop-ups, hold splashes and offsets
