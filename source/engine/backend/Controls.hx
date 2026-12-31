@@ -137,9 +137,7 @@ class Controls
 	// Gamepad, Keyboard & Mobile stuff
 	public var keyboardBinds:Map<String, Array<FlxKey>>;
 	public var gamepadBinds:Map<String, Array<FlxGamepadInputID>>;
-	#if FEATURE_MOBILE_CONTROLS
 	public var mobileBinds:Map<String, Array<MobileInputID>>;
-	#end
 
 	public function justPressed(key:String)
 	{
@@ -227,7 +225,6 @@ class Controls
 		return false;
 	}
 
-	#if FEATURE_MOBILE_CONTROLS
 	public var isInSubstate:Bool = false; // don't worry about this it becomes true and false on it's own in MusicBeatSubstate
 	public var requestedInstance(get, default):Dynamic; // is set to MusicBeatState or MusicBeatSubstate when the constructor is called
 	public var requestedMobileC(get, default):IMobileControls; // for PlayState and EditorPlayState (hitbox and touchPad)
@@ -305,12 +302,8 @@ class Controls
 	@:noCompletion
 	private function get_mobileC():Bool
 	{
-		return TouchUtil.detected;
+		return #if FEATURE_MOBILE_CONTROLS TouchUtil.detected #else false #end;
 	}
-	#else
-	public var isInSubstate:Bool = false;
-	public var mobileC:Bool = false;
-	#end
 
 	// IGNORE THESE
 	public static var instance:Controls;

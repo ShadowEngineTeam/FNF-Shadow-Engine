@@ -1,0 +1,3 @@
+# Makes the classes.zip of an engine for Shadow Code, see Make.hx
+--class-path shadowcode
+--run Make

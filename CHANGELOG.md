@@ -140,6 +140,9 @@
 - Fixed HScript classes not overriding functions that the class they extend only inherits (`update` in a `FlxBackdrop`, `beatHit` in a state...), and `super.update()` crashing there. They can extend `FlxVideoSprite` too
 - HScript can read and change lime's typed arrays with `[]`
 - Lua finds constants like `FlxSort.ASCENDING` and `Event.CHANGE`, and the fields and functions of a `FlxPoint` like `velocity.length`
+- Added CPPIA mods: compiled Haxe, turned into machine code where the device allows it (JIT). Shadow Code, an editor for them, comes with the desktop builds and is an app of its own on Android and iOS ([ShadowCode](https://github.com/ShadowEngineTeam/ShadowCode)), and `stubs/mod.hxml` builds them without it. Errors have the files and lines of the mod
+- The classes of the touch controls and `DiscordClient` exist on every platform for mods, and do nothing where they aren't used. CPPIA mods can check the engine's features, like `#if FEATURE_DISCORD_RPC`
+- Android: older versions have to be uninstalled before this one can be installed, which deletes their mods and saves, so make a copy of the game's folder first. The game shares its user with Shadow Code now, and Android doesn't allow changing that in an update
 
 ## 0.10.0 - Unreleased
 

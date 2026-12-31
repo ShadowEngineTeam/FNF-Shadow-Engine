@@ -227,6 +227,24 @@ jobs:
         shell: bash
         run: haxelib run lime build ${{ inputs.buildArgs }} -D ${{ inputs.assetType }}
 
+      - name: Add Shadow Code
+        if: ${{ startsWith(inputs.name, 'Windows') || startsWith(inputs.name, 'Linux') || startsWith(inputs.name, 'macOS') }}
+        shell: bash
+        run: |
+          case "${{ inputs.name }}" in
+            Windows*) FOLDER=export/release/windows/bin/shadowcode ;;
+            Linux*) FOLDER=export/release/linux/bin/shadowcode ;;
+            macOS*) FOLDER=export/release/macos/bin/${{ env.PROJECT_NAME }}.app/Contents/Resources/shadowcode ;;
+          esac
+          NAME="${{ inputs.name }}"
+          case "$NAME" in macOS*) NAME="macOS" ;; esac
+          if curl -fsSL --retry 3 -o shadowcode.zip "https://github.com/ShadowEngineTeam/ShadowCode/releases/latest/download/ShadowCode-${NAME// /-}.zip"; then
+            unzip -o shadowcode.zip -d "$FOLDER"
+          else
+            # The game offers to download it then
+            echo "::warning::This build has no Shadow Code, there is no release of it for $NAME"
+          fi
+
       - name: Make IPA
         if: startsWith(inputs.name, 'iOS')
         shell: bash

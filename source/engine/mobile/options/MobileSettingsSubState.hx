@@ -6,10 +6,8 @@ import options.Option;
 
 class MobileSettingsSubState extends BaseOptionsMenu
 {
-	#if FEATURE_MOBILE_CONTROLS
 	final exControlTypes:Array<String> = ["NONE", "SINGLE", "DOUBLE"];
 	final hintOptions:Array<String> = ["No Gradient", "No Gradient (Old)", "Gradient", "Hidden"];
-	#end
 	var option:Option;
 
 	public function new()

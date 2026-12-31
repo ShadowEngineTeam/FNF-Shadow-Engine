@@ -1,6 +1,5 @@
 package mobile.backend;
 
-#if FEATURE_MOBILE_CONTROLS
 import haxe.ds.Map;
 import haxe.io.Path;
 import openfl.utils.Assets;
@@ -157,4 +156,3 @@ enum ExtraActions
 	DOUBLE;
 	NONE;
 }
-#end

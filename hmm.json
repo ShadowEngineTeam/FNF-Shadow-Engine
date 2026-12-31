@@ -27,13 +27,13 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "7e73ab921e5d8f77be5f5ce0677f9f4a246756cb",
+      "ref": "ae6e7b3a857f42906df3c53a682461e962f3b177",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
       "name": "SScript",
       "type": "git",
-      "ref": "c7cb5a98a25a45c22315ab21747572624b9b0d3c",
+      "ref": "3b46b00b8193933c88e22831e2866c4021af8420",
       "url": "https://github.com/ShadowEngineTeam/ShadowScript"
     },
     {
@@ -95,6 +95,12 @@
       "type": "git",
       "ref": "601e668035d002f0fa407927360b92bd3840855c",
       "url": "https://github.com/ShadowEngineTeam/extension-haptics"
+    },
+    {
+      "name": "hxwebview",
+      "type": "git",
+      "ref": "f86ed1dec7fc61148dfb69e3df680703f74e14f9",
+      "url": "https://github.com/ShadowEngineTeam/hxwebview"
     },
     {
       "name": "tink_core",

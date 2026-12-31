@@ -130,15 +130,6 @@ class FlxAnimateFrames extends FlxAtlasFrames
 		{
 			return dictionary.get(name);
 		}
-		else
-		{
-			if (name.contains("/")) // Look for the shortcut name if the symbol is contained in a folder
-			{
-				final shortcut:String = name.split("/").pop();
-				if (dictionary.exists(shortcut))
-					return dictionary.get(shortcut);
-			}
-		}
 
 		if (_isInlined)
 		{
@@ -164,6 +155,14 @@ class FlxAnimateFrames extends FlxAtlasFrames
 				var timeline = new Timeline(data, this, name);
 				return setSymbol(null, new SymbolItem(timeline));
 			}
+		}
+
+		// Only after its full name, symbols in different folders can share the short one
+		if (name.contains("/"))
+		{
+			final shortcut:String = name.split("/").pop();
+			if (dictionary.exists(shortcut))
+				return dictionary.get(shortcut);
 		}
 
 		for (collection in addedCollections)

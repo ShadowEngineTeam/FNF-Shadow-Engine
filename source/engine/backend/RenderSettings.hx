@@ -123,7 +123,6 @@ class RenderSettings
 		}
 	}
 
-	#if desktop
 	public static function supportsLowLatency():Bool
 		return !haxe.Int64.isZero(BGFX.getCaps().supported & BGFX.CAPS_LOW_LATENCY);
 
@@ -132,6 +131,5 @@ class RenderSettings
 		if (supportsLowLatency())
 			BGFX.setLowLatency(Std.int(Math.max(0, LOW_LATENCY_MODES.indexOf(ClientPrefs.data.lowLatency))));
 	}
-	#end
 }
 #end

@@ -904,7 +904,6 @@ class EditorPlayState extends MusicBeatSubstate
 		}
 	}
 
-	#if FEATURE_MOBILE_CONTROLS
 	private function onButtonPress(button:TouchButton):Void
 	{
 		final buttonCode:Int = PlayState.resolveButtonCode(button);
@@ -964,7 +963,6 @@ class EditorPlayState extends MusicBeatSubstate
 		eventReleasedLanes[buttonCode] = true;
 		keyReleased(buttonCode);
 	}
-	#end
 
 	// Hold notes
 	private function keysCheck():Void

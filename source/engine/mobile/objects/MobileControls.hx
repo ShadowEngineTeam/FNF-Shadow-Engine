@@ -1,6 +1,5 @@
 package mobile.objects;
 
-#if FEATURE_MOBILE_CONTROLS
 import mobile.backend.MobileData.ExtraActions;
 
 /** Preview group and shared layout selection for gameplay and the controls editor. */
@@ -44,4 +43,3 @@ class MobileControls extends FlxTypedSpriteGroup<MobileInputManager>
 		MobileData.forcedMode = null;
 	}
 }
-#end

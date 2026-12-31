@@ -27,6 +27,9 @@ class MainMenuState extends MusicBeatState
 		Mods.pushGlobalMods();
 		#end
 		Mods.loadTopMod();
+		#if FEATURE_CPPIA
+		backend.scripting.CppiaMods.load();
+		#end
 
 		#if FEATURE_DISCORD_RPC
 		// Updating Discord Rich Presence

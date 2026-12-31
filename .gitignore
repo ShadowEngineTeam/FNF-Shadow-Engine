@@ -14,3 +14,8 @@ vs_Community.exe
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+
+# What Shadow Code needs
+shadowcode/stubs/*
+shadowcode/classes.zip
+export_classes.info

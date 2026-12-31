@@ -45,34 +45,12 @@ class DiscordClient
 		isInitialized = false;
 	}
 
-	private static function onReady(request:cpp.RawConstPointer<DiscordUser>):Void
-	{
-		var requestPtr:cpp.Star<DiscordUser> = cpp.ConstPointer.fromRaw(request).ptr;
-
-		if (Std.parseInt(cast(requestPtr.discriminator, String)) != 0) // New Discord IDs/Discriminator system
-			trace('(Discord) Connected to User (${cast (requestPtr.username, String)}#${cast (requestPtr.discriminator, String)})');
-		else // Old discriminators
-			trace('(Discord) Connected to User (${cast (requestPtr.username, String)})');
-
-		changePresence();
-	}
-
-	private static function onError(errorCode:Int, message:cpp.ConstCharStar):Void
-	{
-		trace('(Discord) Error ($errorCode: ${cast (message, String)})');
-	}
-
-	private static function onDisconnected(errorCode:Int, message:cpp.ConstCharStar):Void
-	{
-		trace('(Discord) Disconnected ($errorCode: ${cast (message, String)})');
-	}
-
 	public static function initialize()
 	{
 		var discordHandlers:DiscordEventHandlers = #if (hxdiscord_rpc > "1.2.4") new DiscordEventHandlers(); #else DiscordEventHandlers.create(); #end
-		discordHandlers.ready = cpp.Function.fromStaticFunction(onReady);
-		discordHandlers.disconnected = cpp.Function.fromStaticFunction(onDisconnected);
-		discordHandlers.errored = cpp.Function.fromStaticFunction(onError);
+		discordHandlers.ready = cpp.Function.fromStaticFunction(DiscordCallbacks.onReady);
+		discordHandlers.disconnected = cpp.Function.fromStaticFunction(DiscordCallbacks.onDisconnected);
+		discordHandlers.errored = cpp.Function.fromStaticFunction(DiscordCallbacks.onError);
 		Discord.Initialize(clientID, cpp.RawPointer.addressOf(discordHandlers), #if (hxdiscord_rpc > "1.2.4") false #else 1 #end, null);
 
 		if (!isInitialized)
@@ -165,6 +143,66 @@ class DiscordClient
 			trace('(Discord) Changing clientID to $newID');
 		});
 	}
+	#end
+}
+
+/**
+ * Private because scripts can't call functions that take C pointers, and Haxe doesn't make private classes scriptable.
+ */
+private class DiscordCallbacks
+{
+	public static function onReady(request:cpp.RawConstPointer<DiscordUser>):Void
+	{
+		var requestPtr:cpp.Star<DiscordUser> = cpp.ConstPointer.fromRaw(request).ptr;
+
+		if (Std.parseInt(cast(requestPtr.discriminator, String)) != 0) // New Discord IDs/Discriminator system
+			trace('(Discord) Connected to User (${cast (requestPtr.username, String)}#${cast (requestPtr.discriminator, String)})');
+		else // Old discriminators
+			trace('(Discord) Connected to User (${cast (requestPtr.username, String)})');
+
+		DiscordClient.changePresence();
+	}
+
+	public static function onError(errorCode:Int, message:cpp.ConstCharStar):Void
+	{
+		trace('(Discord) Error ($errorCode: ${cast (message, String)})');
+	}
+
+	public static function onDisconnected(errorCode:Int, message:cpp.ConstCharStar):Void
+	{
+		trace('(Discord) Disconnected ($errorCode: ${cast (message, String)})');
+	}
+}
+#else
+/**
+ * Does nothing where Discord isn't available, so mods that use it work on every platform.
+ */
+class DiscordClient
+{
+	public static var isInitialized:Bool = false;
+	public static var clientID:String = '';
+
+	public static function check():Void {}
+
+	public static function prepare():Void {}
+
+	public dynamic static function shutdown():Void {}
+
+	public static function initialize():Void {}
+
+	public static function changePresence(?details:String = 'In the Menus', ?state:Null<String>, ?smallImageKey:String, ?hasStartTimestamp:Bool,
+		?endTimestamp:Float):Void {}
+
+	public static function updatePresence():Void {}
+
+	public static function resetClientID():Void {}
+
+	#if FEATURE_MODS
+	public static function loadModRPC():Void {}
+	#end
+
+	#if FEATURE_LUA
+	public static function addLuaCallbacks(funk:psychlua.FunkinLua):Void {}
 	#end
 }
 #end

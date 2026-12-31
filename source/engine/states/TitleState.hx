@@ -68,7 +68,6 @@ class TitleState extends MusicBeatState
 	 */
 	var keyTitleText:FlxSprite;
 
-	#if FEATURE_MOBILE_CONTROLS
 	/**
 	 * Funkin's "Tap to Begin" text, shown after a touch until a key or a button is pressed.
 	 */
@@ -78,7 +77,6 @@ class TitleState extends MusicBeatState
 	 * Whether the touch text was shown last, kept for the next time the title is opened.
 	 */
 	static var touchTitle:Null<Bool> = null;
-	#end
 	var swagShader:ColorSwap = null;
 
 	function startIntro()
@@ -363,7 +361,6 @@ class TitleState extends MusicBeatState
 		#end
 	}
 
-	#if FEATURE_MOBILE_CONTROLS
 	function setTouchTitle(touch:Bool):Void
 	{
 		if (touchTitleText == null)
@@ -374,7 +371,6 @@ class TitleState extends MusicBeatState
 		touchTitleText.visible = touch;
 		titleText = touch ? touchTitleText : keyTitleText;
 	}
-	#end
 
 	function createCoolText(textArray:Array<String>, ?offset:Float = 0)
 	{

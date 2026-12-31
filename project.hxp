@@ -28,6 +28,16 @@ class Project extends HXProject
 	static var PRELOADER:String = "backend.FunkinPreloader";
 	static final SOURCE_FOLDERS:Array<String> = ["source/engine", "source/haxe_std_shadows"];
 	static final LIBRARY_SHADOWS_LIST:Array<String> = ["compatibility"];
+	static final CPPIA_SOURCES_COPY:Array<String> = [
+		"flixel/util/FlxSignal.hx",
+		"openfl/display/Shader.hx",
+		"openfl/utils/_internal/ShaderMacro.hx",
+		"openfl/utils/_internal/AssetsMacro.hx",
+		"lime/_internal/macros/AssetsMacro.hx",
+		"flixel/system/macros/FlxMacroUtil.hx",
+		"StringTools.hx",
+		"haxe/Json.hx",
+		"haxe/format/JsonParser.hx"];
 
 	static final FEATURE_MODS:CompileFlag = CompileFlag.get("FEATURE_MODS");
 	static final FEATURE_HSCRIPT:CompileFlag = CompileFlag.get("FEATURE_HSCRIPT");
@@ -44,6 +54,8 @@ class Project extends HXProject
 	static final FEATURE_GAMEPAD_LED:CompileFlag = CompileFlag.get("FEATURE_GAMEPAD_LED");
 	static final FEATURE_NATIVE_CRASH_HANDLER:CompileFlag = CompileFlag.get("FEATURE_NATIVE_CRASH_HANDLER");
 	static final FEATURE_MULTITHREADING:CompileFlag = CompileFlag.get("FEATURE_MULTITHREADING");
+	static final FEATURE_CPPIA:CompileFlag = CompileFlag.get("FEATURE_CPPIA");
+	static final FEATURE_SHADOWCODE:CompileFlag = CompileFlag.get("FEATURE_SHADOWCODE");
 
 	static final ENABLE_ASCII_ART:Bool = true;
 
@@ -248,6 +260,8 @@ class Project extends HXProject
 		FEATURE_HAPTICS.integrate(true);
 		FEATURE_GAMEPAD_LED.integrate(true);
 		FEATURE_NATIVE_CRASH_HANDLER.integrate((isDesktop() || isMobile()) && isCPP());
+		FEATURE_CPPIA.integrate(isCPP());
+		FEATURE_SHADOWCODE.integrate(FEATURE_CPPIA.isEnabled());
 
 		final wasmPthreads:Bool = isWeb() && !defines.exists("HXCPP_NO_WASM_PTHREADS") && !haxedefs.exists("HXCPP_NO_WASM_PTHREADS");
 		FEATURE_MULTITHREADING.integrate(isCPP() && (!isWeb() || wasmPthreads));
@@ -375,6 +389,14 @@ class Project extends HXProject
 			keystore.aliasPassword = Std.string(keyData.keypass);
 		}
 
+		// Shadow Code uses the same, so it can open the mods. It can't be changed later, Android refuses the update.
+		if (isAndroid())
+			config.set("android.manifest", {"android:sharedUserId": "org.shadowengineteam"});
+
+		// Only then iOS tells whether Shadow Code is installed
+		if (isIOS())
+			config.set("ios.info-plist-children", ["<key>LSApplicationQueriesSchemes</key><array><string>shadowcode</string></array>"]);
+
 		if (isIOS())
 			config.set("ios.category_type", "public.app-category.music-games");
 		if (isMac())
@@ -387,6 +409,27 @@ class Project extends HXProject
 		{
 			addHaxeFlag("-dce no");
 			addMacroFlag("macros.KeepMacro.keepClasses()");
+		}
+
+		if (FEATURE_CPPIA.isEnabled())
+		{
+			setHaxedef("scriptable");
+			setHaxedef("SHADOW_ENGINE_VERSION", VERSION);
+
+			addMacroFlag("macros.ScriptableMacro.init()");
+			
+			// What mods are compiled with, for Shadow Code
+			final stubsFolder:Null<String> = isMac() ? 'macos/bin/${app.file}.app/Contents/Resources/shadowcode' : isWindows() ? "windows/bin/shadowcode" : isLinux() ? "linux/bin/shadowcode" : isAndroid() ? "android/bin/app/src/main/assets" : isIOS() ? 'ios/${app.file}/assets' : null;
+			if (FEATURE_SHADOWCODE.isEnabled() && stubsFolder != null && !isDisplay())
+			{
+				// Xcode runs Haxe in export/release/ios/ShadowEngine/haxe
+				final root:String = isIOS() ? "../../../../../" : "";
+				final classes:String = isIOS() ? Path.join([app.path, "ios", app.file, "haxe/export_classes.info"]) : "export_classes.info";
+				sources.push("shadowcode");
+				addMacroFlag("ClassesMacro.generate('" + root + "shadowcode/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "], 'Shadow Engine', '" + VERSION + "')");
+				// Haxe runs it at the end, before Gradle and Xcode pack the assets
+				addHaxeFlag('--cmd haxe ${isIOS() ? '--cwd $root ' : ""}--class-path shadowcode --run PackStubs ${Path.join([app.path, stubsFolder, "classes.zip"])} $classes');
+			}
 		}
 
 		// see https://haxe.org/manual/cr-static-analyzer.html
