@@ -3,13 +3,13 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "5580ebcbd53d5f3d7579c262231ea12d301236d2",
+      "ref": "ee1f17f759827ecf2b7cadf7520f3781ec163204",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
       "name": "openfl",
       "type": "git",
-      "ref": "c106f2d428531d10e6c8c8c4d3598399b660591e",
+      "ref": "9c76439c57b8824a9430b962d5cfce1042cd8f44",
       "url": "https://github.com/ShadowEngineTeam/openfl"
     },
     {
@@ -27,13 +27,13 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "ae6e7b3a857f42906df3c53a682461e962f3b177",
+      "ref": "8bdb7ec91fabb6ce2ab6ddb69a59f876b9a114f5",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
       "name": "SScript",
       "type": "git",
-      "ref": "3b46b00b8193933c88e22831e2866c4021af8420",
+      "ref": "c1ab789abb8c0d4da730db5939c897b0929085a7",
       "url": "https://github.com/ShadowEngineTeam/ShadowScript"
     },
     {
@@ -51,7 +51,7 @@
     {
       "name": "hxluau",
       "type": "git",
-      "ref": "da14e349da9259d9f08eb9b812cf814fc34880ba",
+      "ref": "15afa38236359e3f615a857b3651880f8d71a4cc",
       "url": "https://github.com/ShadowEngineTeam/hxluau"
     },
     {
@@ -81,7 +81,7 @@
     {
       "name": "hxffmpeg",
       "type": "git",
-      "ref": "d0e083910e6be12ad4aeb431fd67860aa0e14ddb",
+      "ref": "0f1fb74a8987f116aa93ef5703de3258a17032d4",
       "url": "https://github.com/ShadowEngineTeam/hxffmpeg"
     },
     {
