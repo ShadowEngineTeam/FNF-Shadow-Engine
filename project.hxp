@@ -389,13 +389,16 @@ class Project extends HXProject
 			keystore.aliasPassword = Std.string(keyData.keypass);
 		}
 
-		// Shadow Code uses the same, so it can open the mods. It can't be changed later, Android refuses the update.
-		if (isAndroid())
-			config.set("android.manifest", {"android:sharedUserId": "org.shadowengineteam"});
+		if (FEATURE_SHADOWCODE.isEnabled())
+		{
+			// Shadow Code uses the same, so it can open the mods. It can't be changed later, Android refuses the update.
+			if (isAndroid())
+				config.set("android.manifest", {"android:sharedUserId": "org.shadowengineteam"});
 
-		// Only then iOS tells whether Shadow Code is installed
-		if (isIOS())
-			config.set("ios.info-plist-children", ["<key>LSApplicationQueriesSchemes</key><array><string>shadowcode</string></array>"]);
+			// Only then iOS tells whether Shadow Code is installed
+			if (isIOS())
+				config.set("ios.info-plist-children", ["<key>LSApplicationQueriesSchemes</key><array><string>shadowcode</string></array>"]);
+		}
 
 		if (isIOS())
 			config.set("ios.category_type", "public.app-category.music-games");
