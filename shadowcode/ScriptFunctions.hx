@@ -213,7 +213,7 @@ class ScriptFunctions
 
 	static function findCallbacks(code:String, callbacks:Map<String, ScriptCallback>):Void
 	{
-		final call:EReg = ~/\b(callOnScripts|callOnLuas|callOnHScript|call|callOne|gameAndChars(?:Call|Event)|event|callScriptOnNote)\(['"]([a-z]\w+)['"](, *(\[|\w+))?/;
+		final call:EReg = ~/\b(callOnScripts|callOnLuas|callOnHScript|call|callOne|dispatch|gameAndChars(?:Call|Event)|event|callScriptOnNote)\(['"]([a-z]\w+)['"](, *(\[|\w+))?/;
 		each(code, call, (end) ->
 		{
 			final name:String = call.matched(2);
@@ -244,6 +244,15 @@ class ScriptFunctions
 			if (target != 'callOnLuas' && (callback.hscript == null || callback.hscript == ''))
 				callback.hscript = args;
 		});
+
+		// Like `for (name => event in ["onA" => a, "onB" => b]) event.add(... dispatch(name, [...]))`
+		final loop:EReg = ~/for \(name => \w+ in \[([^\]]+)\]\)[^;]*?\bdispatch\(name, *\[/;
+		each(code, loop, (end) ->
+		{
+			final args:String = [for (value in split(ScriptTypes.getInside(code, end - 1))) toName(value)].join(', ');
+			final names:EReg = ~/['"](\w+)['"] *=>/;
+			each(loop.matched(1), names, (_) -> callbacks.set(names.matched(1), {name: names.matched(1), lua: args, hscript: args}));
+		});
 	}
 
 	/**
@@ -254,6 +263,7 @@ class ScriptFunctions
 		if (value.contains('.indexOf('))
 			return 'index';
 
+		value = value.replace('.toLowerCase()', '');
 		final name:EReg = ~/(\w+)\W*$/;
 		if (value.contains('?') || value.contains("'") || !name.match(value) || ~/^\d/.match(name.matched(1)))
 			return 'value';
@@ -268,11 +278,11 @@ class ScriptFunctions
 	static function getArguments(code:String, start:Int):Null<String>
 	{
 		final value:String = code.substr(start, 200);
-		final reference:EReg = ~/^(?:LuaUtils|PlayState\.instance)\.(\w+)\)/;
+		final reference:EReg = ~/^(?:(LuaUtils|PlayState\.instance)\.)?([a-z]\w*)\)/;
 		if (reference.match(value))
 		{
-			final owner:String = ScriptTypes.or(helpers[value.startsWith('LuaUtils') ? 'LuaUtils.hx' : 'PlayState.hx'], '');
-			final method:Int = owner.indexOf('function ${reference.matched(1)}(');
+			final owner:String = reference.matched(1) == null ? code : ScriptTypes.or(helpers[value.startsWith('LuaUtils') ? 'LuaUtils.hx' : 'PlayState.hx'], '');
+			final method:Int = owner.indexOf('function ${reference.matched(2)}(');
 
 			return method < 0 ? null : clean(ScriptTypes.getInside(owner, owner.indexOf('(', method)));
 		}
