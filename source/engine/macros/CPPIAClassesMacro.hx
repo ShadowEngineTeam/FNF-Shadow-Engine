@@ -78,7 +78,7 @@ class CPPIAClassesMacro
 	 * @param stubOutputDir The output folder of the stubs.
 	 * @param filesToCopy 	File to copy directly from their source as-is without stubbing them.
 	 */
-	public static function generate(stubOutputDir:String = "cppia/stubs/src", ?filesToCopy:Array<String>)
+	public static function generate(stubOutputDir:String = "shadowcode/stubs/src", ?filesToCopy:Array<String>)
 	{
 		outputDir = stubOutputDir;
 		var classPaths = getClassPaths();

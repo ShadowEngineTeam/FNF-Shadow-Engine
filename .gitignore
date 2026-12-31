@@ -15,6 +15,6 @@ vs_Community.exe
 !.vscode/launch.json
 !.vscode/extensions.json
 
-# cppia stubs
-cppia/stubs/*
+# What Shadow Code needs
+shadowcode/stubs/*
 export_classes.info

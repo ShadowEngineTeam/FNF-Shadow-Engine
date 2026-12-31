@@ -18,20 +18,20 @@ class PackStubs
 	static function main():Void
 	{
 		final output:String = Sys.args()[0];
-		final versionFile:String = 'cppia/stubs/version.txt';
+		final versionFile:String = 'shadowcode/stubs/version.txt';
 
 		// It's the first file a build writes, stubs older than it are from classes that were removed
-		addFolder('cppia/stubs/src', 'src', FileSystem.stat(versionFile).mtime.getTime());
-		addFolder('cppia/constant_stubs/src', 'src', 0);
-		addFolder('cppia/template', 'template', 0);
+		addFolder('shadowcode/stubs/src', 'src', FileSystem.stat(versionFile).mtime.getTime());
+		addFolder('shadowcode/constant_stubs/src', 'src', 0);
+		addFolder('shadowcode/template', 'template', 0);
 		addFile(Sys.args()[1], 'export_classes.info');
 		addFile(versionFile, 'version.txt');
-		addFile('cppia/stubs/defines.hxml', 'defines.hxml');
-		File.saveContent('cppia/stubs/mod.hxml', getBuildFile(File.getContent(versionFile)));
-		addFile('cppia/stubs/mod.hxml', 'mod.hxml');
+		addFile('shadowcode/stubs/defines.hxml', 'defines.hxml');
+		File.saveContent('shadowcode/stubs/mod.hxml', getBuildFile(File.getContent(versionFile)));
+		addFile('shadowcode/stubs/mod.hxml', 'mod.hxml');
 
-		File.saveContent('cppia/stubs/scripts.json', ScriptFunctions.toJson());
-		addFile('cppia/stubs/scripts.json', 'scripts.json');
+		File.saveContent('shadowcode/stubs/scripts.json', ScriptFunctions.toJson());
+		addFile('shadowcode/stubs/scripts.json', 'scripts.json');
 
 		FileSystem.createDirectory(Path.directory(output));
 		final file:sys.io.FileOutput = File.write(output);
@@ -47,7 +47,7 @@ class PackStubs
 	static function getBuildFile(version:String):String
 	{
 		return [
-			'# Unpack cppia.zip as "stubs", next to the "source" folder of the mod, then run:',
+			'# Unpack classes.zip as "stubs", next to the "source" folder of the mod, then run:',
 			'# haxe stubs/mod.hxml --cppia mymod.cppia',
 			'--class-path stubs/src',
 			'--class-path source',

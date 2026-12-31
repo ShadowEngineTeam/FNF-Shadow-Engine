@@ -32,7 +32,7 @@ private typedef Declaration =
  */
 class ScriptTypes
 {
-	static final STUBS:String = 'cppia/stubs/src';
+	static final STUBS:String = 'shadowcode/stubs/src';
 
 	/**
 	 * Has too much, and scripts don't get far into these.

@@ -27,7 +27,7 @@ class ShadowCode
 	/**
 	 * What mods are compiled with, made when the engine is built.
 	 */
-	static final STUBS:String = 'shadowcode/cppia.zip';
+	static final STUBS:String = 'shadowcode/classes.zip';
 	#end
 
 	/**
@@ -87,7 +87,7 @@ class ShadowCode
 		#if ios
 		// Apps can't read each other's there, only the folder that the player shares
 		FileSystem.createDirectory('shadowcode');
-		sys.io.File.copy(haxe.io.Path.join([lime.system.System.applicationDirectory, 'assets/cppia.zip']), 'shadowcode/cppia.zip');
+		sys.io.File.copy(haxe.io.Path.join([lime.system.System.applicationDirectory, 'assets/classes.zip']), 'shadowcode/classes.zip');
 		#end
 
 		// It's its own app there, which takes what mods are compiled with from ours
