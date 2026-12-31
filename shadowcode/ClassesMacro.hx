@@ -116,11 +116,14 @@ class ClassesMacro
 
 			var moduleList = [for (mod => types in byModule) {mod: mod, types: types}];
 			var total = moduleList.length;
+			// A CI log keeps every \r update as a new line
+			var showProgress:Bool = Sys.getEnv("CI") == null;
 
 			for (i => entry in moduleList)
 			{
 			    processModule(entry.mod, entry.types);
-			    Sys.print('\rGenerating classes... ${i + 1}/$total modules');
+				if (showProgress)
+					Sys.print('\rGenerating classes... ${i + 1}/$total modules');
 			}
 
 			Sys.println('\rFinished generating the classes! ($total modules)');
