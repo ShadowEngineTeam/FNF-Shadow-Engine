@@ -1823,9 +1823,15 @@ class ClassesMacro
 						ETry(body, catches);
 					case [":stubNew", ENew(type, args)]: ENew(makeTypePath(values[0], type.params), args);
 					case [":stubNew", ECall(_, args)]: ENew(makeTypePath(values[0], []), args);
+					#if (haxe_ver >= 4.3)
 					case [":stubCast", EField(owner, field, kind)]: EField(castTo(owner, values[0]), field, kind);
 					case [":stubStatic", EField(_, _, kind)]: EField(Context.parse(values[0], e.pos), values[1], kind);
 					case [":stubField", EField(owner, _, kind)]: EField(owner, values[0], kind);
+					#else
+					case [":stubCast", EField(owner, field)]: EField(castTo(owner, values[0]), field);
+					case [":stubStatic", EField(_, _)]: EField(Context.parse(values[0], e.pos), values[1]);
+					case [":stubField", EField(owner, _)]: EField(owner, values[0]);
+					#end
 					case [":stubNull", EBinop(op, value, other)]: EBinop(op, {expr: EParenthesis({expr: ECheckType(value, parseType('Null<${values[0]}>')), pos: e.pos}), pos: e.pos}, other);
 					case [":stubThisCall", ECall(_, args)]: ECall({expr: EField(castTo(args[0], values[0]), values[1]), pos: e.pos}, args.slice(1));
 					case [":stubStaticCall", ECall(_, args)]: ECall({expr: EField(Context.parse(values[0], e.pos), values[1]), pos: e.pos}, args);
@@ -1855,7 +1861,11 @@ class ClassesMacro
 			{
 				case EBinop(op, a, b): EBinop(op, wrap(a), op.match(OpAssign | OpAssignOp(_)) ? b : wrap(b));
 				case EUnop(op, postFix, inner): EUnop(op, postFix, wrap(inner));
+				#if (haxe_ver >= 4.3)
 				case EField(owner, field, kind): EField(wrap(owner), field, kind);
+				#else
+				case EField(owner, field): EField(wrap(owner), field);
+				#end
 				case EArray(array, index): EArray(wrap(array), index);
 				case ECall(func, args): ECall(wrap(func), args);
 				case def: def;
@@ -2048,8 +2058,14 @@ class ClassesMacro
 	 */
 	static function getClassPaths():Array<String>
 	{
+		#if (haxe_ver >= 4.3)
 		var buildArgs:Array<String> = Compiler.getConfiguration().args;
 		var classPaths = [for (i => a in buildArgs) if (a == "-cp") buildArgs[i + 1] else continue];
+		#else
+		// Without the ones of Haxe itself
+		var haxe = Path.directory(Context.resolvePath("StdTypes.hx"));
+		var classPaths = Context.getClassPath().filter(path -> path != "" && !path.startsWith(haxe));
+		#end
 		classPaths = classPaths.filter(f -> !f.startsWith(Path.directory(Compiler.getOutput())));
 
 		for (lib in LIBS_SKIP)

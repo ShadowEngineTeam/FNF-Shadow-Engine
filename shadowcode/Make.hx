@@ -12,6 +12,7 @@ using StringTools;
  * 2. Run `haxe shadowcode/make.hxml` there
  * 3. Choose shadowcode/classes.zip in Shadow Code
  *
+ * Works with the older versions of Haxe that many engines need, so nothing newer than 4.2 can be used in this folder.
  * Only reads the code of the engine, so it's a lot faster than building it.
  */
 class Make
@@ -24,7 +25,7 @@ class Make
 		if (project == null)
 			fail('There is no Project.xml or project.hxp here. Put the shadowcode folder next to it, and run this from there.');
 
-		final platform:String = Sys.args()[0] ?? switch (Sys.systemName())
+		final platform:String = Sys.args().length > 0 ? Sys.args()[0] : switch (Sys.systemName())
 		{
 			case 'Windows': 'windows';
 			case 'Mac': 'mac';
@@ -39,12 +40,12 @@ class Make
 
 		// Without the first line of XML files, that has a version of its own
 		final code:String = ~/<\?.*?\?>/.replace(File.getContent(project), '');
-		final name:String = find(code, [~/<app\s[^>]*\btitle="([^"]+)"/, ~/\bTITLE\w*(?::String)? *= *["']([^"]+?)["'];/, ~/\btitle *= *["']([^"]+?)["'];/]) ?? Path.withoutDirectory(Path.removeTrailingSlashes(Sys.getCwd()));
+		final name:String = ScriptTypes.or(find(code, [~/<app\s[^>]*\btitle="([^"]+)"/, ~/\bTITLE\w*(?::String)? *= *["']([^"]+?)["'];/, ~/\btitle *= *["']([^"]+?)["'];/]), Path.withoutDirectory(Path.removeTrailingSlashes(Sys.getCwd())));
 		// Most of them start with the name of the game
 		final short:String = ~/^Friday Night Funkin.?[:\- ]+/.replace(name, '');
-		final version:String = find(code, [~/<app\s[^>]*\bversion="([^"]+)"/, ~/\bVERSION(?::String)? *= *["']([^"']+)["']/, ~/\bversion *= *["']([^"']+)["']/]) ?? '';
+		final version:String = ScriptTypes.or(find(code, [~/<app\s[^>]*\bversion="([^"]+)"/, ~/\bVERSION(?::String)? *= *["']([^"']+)["']/, ~/\bversion *= *["']([^"']+)["']/]), '');
 		// Newer versions of Lime have it alone in a line
-		final mainClass:String = find(flags, [~/^([\w.]+)\r?$/m]) ?? find(code, [~/<app\s[^>]*\bmain="([\w.]+)"/, ~/\bMAIN_CLASS(?::String)? *= *["']([\w.]+)["']/, ~/\bmain *= *["']([\w.]+)["']/]) ?? 'Main';
+		final mainClass:String = ScriptTypes.or(find(flags, [~/^([\w.]+)\r?$/m]), ScriptTypes.or(find(code, [~/<app\s[^>]*\bmain="([\w.]+)"/, ~/\bMAIN_CLASS(?::String)? *= *["']([\w.]+)["']/, ~/\bmain *= *["']([\w.]+)["']/]), 'Main'));
 
 		// Its own main class starts the game and needs files that only a build makes
 		final arguments:Array<String> = [for (line in flags.split('\n')) line.trim()].filter((line) -> line.startsWith('-') && !~/^(-main|-cpp|--cpp|--no-output|--cmd|-cmd|-D dll_export\b)/.match(line));

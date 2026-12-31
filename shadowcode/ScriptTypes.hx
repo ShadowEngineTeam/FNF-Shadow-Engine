@@ -46,7 +46,18 @@ class ScriptTypes
 
 	static function get_engine():{name:String, sources:Array<String>}
 	{
-		return engine ??= haxe.Json.parse(File.getContent('shadowcode/stubs/engine.json'));
+		if (engine == null)
+			engine = haxe.Json.parse(File.getContent('shadowcode/stubs/engine.json'));
+
+		return engine;
+	}
+
+	/**
+	 * `??` only exists since Haxe 4.3.
+	 */
+	public static function or<T>(value:Null<T>, other:T):T
+	{
+		return value == null ? other : value;
 	}
 
 	/**
@@ -119,7 +130,7 @@ class ScriptTypes
 			final parent:EReg = ~/\bextends ([\w.]+)/;
 			if (declaration.kind == 'class' && parent.match(declaration.lines[0]))
 			{
-				info.parent = resolve(parent.matched(1)) ?? parent.matched(1);
+				info.parent = or(resolve(parent.matched(1)), parent.matched(1));
 				waiting.push(info.parent);
 			}
 			types.set(path, info);
@@ -167,7 +178,7 @@ class ScriptTypes
 		final name:String = path.substr(dot + 1);
 		final own:Null<Declaration> = getModule(path)[name];
 
-		return own ?? (dot < 0 ? null : getModule(path.substr(0, dot))[name]);
+		return own != null || dot < 0 ? own : getModule(path.substr(0, dot))[name];
 	}
 
 	/**

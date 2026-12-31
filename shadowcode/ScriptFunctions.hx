@@ -63,7 +63,9 @@ class ScriptFunctions
 				case 'IScriptedClass.hx':
 					findMethods(code, callbacks);
 				case 'FunkinLua.hx':
-					findNames(code, ~/\b(?:set\(|addLocalCallback\(|Lua_helper\.add_callback\(lua, )['"](\w+)['"]( \+ i)?,\s*/, lua, false);
+					// Older ones have HScript in there too
+					findNames(code, ~/\bvariables\.set\(['"](\w+)['"]( \+ i)?,\s*/, hscript, false);
+					findNames(code, ~/(?<!variables\.)\b(?:set\(|addLocalCallback\(|Lua_helper\.add_callback\(lua, )['"](\w+)['"]( \+ i)?,\s*/, lua, false);
 				case 'HScript.hx':
 					findNames(code, ~/funk\.(?:set|addLocalCallback)\(['"](\w+)['"]( \+ i)?,\s*/, lua, false);
 					findNames(code, ~/(?<![.\w])(?:set|setGlobal)\(['"](\w+)['"]( \+ i)?,\s*/, hscript, false);
@@ -215,7 +217,7 @@ class ScriptFunctions
 		each(code, call, (end) ->
 		{
 			final name:String = call.matched(2);
-			final callback:ScriptCallback = callbacks[name] ?? {name: name};
+			final callback:ScriptCallback = ScriptTypes.or(callbacks[name], {name: name});
 			callbacks.set(name, callback);
 
 			var args:String = '';
@@ -269,7 +271,7 @@ class ScriptFunctions
 		final reference:EReg = ~/^(?:LuaUtils|PlayState\.instance)\.(\w+)\)/;
 		if (reference.match(value))
 		{
-			final owner:String = helpers[value.startsWith('LuaUtils') ? 'LuaUtils.hx' : 'PlayState.hx'] ?? '';
+			final owner:String = ScriptTypes.or(helpers[value.startsWith('LuaUtils') ? 'LuaUtils.hx' : 'PlayState.hx'], '');
 			final method:Int = owner.indexOf('function ${reference.matched(1)}(');
 
 			return method < 0 ? null : clean(ScriptTypes.getInside(owner, owner.indexOf('(', method)));
