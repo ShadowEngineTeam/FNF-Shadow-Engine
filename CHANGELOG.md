@@ -2,6 +2,7 @@
 
 ## 0.11.0 - Unreleased
 
+- Lua can use particle emitters, motion paths, camera and sprite filters, drawing, sprite effects, bars, slice, tiled and cloth sprites, controller rumble, gestures and sound panning
 - Switched rendering to bgfx and removed the old OpenGL renderer
 - Text, shapes and gradients are drawn on the GPU with NanoVG instead of on the CPU with Cairo
 - `BitmapData.applyFilter` runs on the GPU, with inner and knockout glows and shadows

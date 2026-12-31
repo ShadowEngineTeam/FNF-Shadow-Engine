@@ -1,5 +1,12 @@
 package psychlua;
 
+import flixel.FlxCamera;
+import flixel.graphics.frames.FlxFilterFrames;
+import flixel.graphics.frames.FlxFramesCollection;
+import openfl.filters.BlurFilter;
+import openfl.filters.ColorMatrixFilter;
+import openfl.filters.DropShadowFilter;
+import openfl.filters.GlowFilter;
 import openfl.filters.BitmapFilter;
 import openfl.filters.ShaderFilter;
 import flixel.addons.display.FlxRuntimeShader;
@@ -89,6 +96,41 @@ class ShaderFunctions
 				return true;
 			}
 			return false;
+		});
+
+		// `options` can have color, alpha, blurX, blurY, strength, distance, angle and matrix
+		funk.set("addCameraFilter", function(tag:String, camera:String, type:String, ?options:Dynamic):Bool
+		{
+			final filter:Null<BitmapFilter> = makeFilter(type, options);
+			if (filter == null)
+				return false;
+			removeCameraFilter(tag);
+			final target:FlxCamera = LuaUtils.cameraFromString(camera);
+			final filters:Array<BitmapFilter> = target.filters != null ? target.filters.copy() : [];
+			filters.push(filter);
+			target.filters = filters;
+			FunkinLua.getCurrentMusicState().variables.set('cameraFilter_$tag', {camera: target, filter: filter});
+			return true;
+		});
+		funk.set("removeCameraFilter", removeCameraFilter);
+		funk.set("setSpriteFilter", function(obj:String, type:String, ?options:Dynamic):Bool
+		{
+			final sprite:FlxSprite = LuaUtils.getObjectDirectly(obj);
+			final filter:Null<BitmapFilter> = makeFilter(type, options);
+			if (sprite == null || sprite.frames == null || filter == null)
+				return false;
+			// Room around each frame for what spreads out of it
+			final pad:Int = Math.ceil(2 * (Math.max(option(options, 'blurX', 8), option(options, 'blurY', 8)) + option(options, 'distance', 4)));
+			FlxFilterFrames.fromFrames(unfiltered(sprite), pad, pad, [filter]).applyToSprite(sprite, true, true);
+			return true;
+		});
+		funk.set("removeSpriteFilter", function(obj:String):Bool
+		{
+			final sprite:FlxSprite = LuaUtils.getObjectDirectly(obj);
+			if (sprite == null || !(sprite.frames is FlxFilterFrames))
+				return false;
+			sprite.setFrames(unfiltered(sprite), true);
+			return true;
 		});
 
 		funk.set("removeSpriteShader", function(obj:String)
@@ -299,5 +341,51 @@ class ShaderFunctions
 		if (obj.toLowerCase().trim() == "global")
 			return FlxG.game;
 		return LuaUtils.cameraFromString(obj);
+	}
+	static function removeCameraFilter(tag:String):Bool
+	{
+		final variables:Map<String, Dynamic> = FunkinLua.getCurrentMusicState().variables;
+		final entry:Null<{camera:FlxCamera, filter:BitmapFilter}> = variables.get('cameraFilter_$tag');
+		if (entry == null)
+			return false;
+		variables.remove('cameraFilter_$tag');
+		if (entry.camera.filters != null)
+			entry.camera.filters = entry.camera.filters.filter(filter -> filter != entry.filter);
+		return true;
+	}
+
+	static function unfiltered(sprite:FlxSprite):FlxFramesCollection
+	{
+		return sprite.frames is FlxFilterFrames ? (cast sprite.frames : FlxFilterFrames).sourceFrames : sprite.frames;
+	}
+
+	static function option(options:Dynamic, name:String, fallback:Float):Float
+	{
+		final value:Null<Float> = options == null ? null : Reflect.field(options, name);
+		return value ?? fallback;
+	}
+
+	static function makeFilter(type:String, options:Dynamic):Null<BitmapFilter>
+	{
+		final name:Null<String> = options == null ? null : Reflect.field(options, 'color');
+		final color:FlxColor = name == null ? FlxColor.BLACK : CoolUtil.colorFromString(name);
+		final alpha:Float = option(options, 'alpha', 1);
+		final blurX:Float = option(options, 'blurX', 8);
+		final blurY:Float = option(options, 'blurY', 8);
+		final strength:Float = option(options, 'strength', 1);
+		return switch (type.toLowerCase())
+		{
+			case 'blur':
+				new BlurFilter(blurX, blurY);
+			case 'glow':
+				new GlowFilter(name == null ? FlxColor.WHITE : color.rgb, alpha, blurX, blurY, strength);
+			case 'dropshadow':
+				new DropShadowFilter(option(options, 'distance', 4), option(options, 'angle', 45), color.rgb, alpha, blurX, blurY, strength);
+			case 'colormatrix':
+				final matrix:Null<Array<Float>> = options == null ? null : Reflect.field(options, 'matrix');
+				matrix != null && matrix.length == 20 ? new ColorMatrixFilter(matrix) : null;
+			default:
+				null;
+		}
 	}
 }

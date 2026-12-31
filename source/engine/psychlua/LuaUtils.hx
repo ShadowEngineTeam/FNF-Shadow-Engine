@@ -509,7 +509,7 @@ class LuaUtils
 		if (!FunkinLua.getCurrentMusicState().modchartSprites.exists(tag))
 		{
 			final object:Dynamic = FunkinLua.getCurrentMusicState().variables.get(tag);
-			if (object is FlxSprite)
+			if (object is FlxSprite || object is flixel.effects.particles.FlxEmitter.FlxTypedEmitter)
 			{
 				getTargetInstance().remove(object, true);
 				object.destroy();
@@ -536,6 +536,12 @@ class LuaUtils
 			FunkinLua.getCurrentMusicState().modchartTweens.remove(tag);
 		}
 		#end
+	}
+
+	/** `x1, y1, x2, y2` and so on from a script, as points. **/
+	public static function points(values:Array<Float>):Array<flixel.math.FlxPoint>
+	{
+		return [for (i in 0...Std.int(values.length / 2)) flixel.math.FlxPoint.get(values[i * 2], values[i * 2 + 1])];
 	}
 
 	public static function tweenPrepare(tag:String, vars:String)

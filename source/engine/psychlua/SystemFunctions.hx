@@ -93,6 +93,28 @@ class SystemFunctions
 		funk.set("getSensorData", function(?type:String = 'accelerometer'):Null<Array<Float>>
 			return readSensor(type.toLowerCase().startsWith('gyro') ? SensorType.GYRO : SensorType.ACCEL));
 
+		funk.set("getSystemTheme", function():String
+		{
+			return switch (LimeSystem.getTheme())
+			{
+				case LIGHT: 'light';
+				case DARK: 'dark';
+				default: 'unknown';
+			}
+		});
+		funk.set("getPreferredLanguages", () -> [
+			for (locale in LimeSystem.getPreferredLocales())
+				locale.country == null || locale.country.length == 0 ? locale.language : '${locale.language}-${locale.country}'
+		]);
+		funk.set("getPlatformVersion", () -> LimeSystem.platformVersion);
+		funk.set("getDeviceVendor", () -> LimeSystem.deviceVendor);
+
+		// Strengths go from 0 to 1, the duration is in milliseconds
+		funk.set("gamepadRumble", function(id:Int, low:Float, high:Float, ?duration:Int = 200):Bool
+			return FlxG.gamepads.getByID(id)?.rumble(low, high, duration) ?? false);
+		funk.set("gamepadRumbleTriggers", function(id:Int, left:Float, right:Float, ?duration:Int = 200):Bool
+			return FlxG.gamepads.getByID(id)?.rumbleTriggers(left, right, duration) ?? false);
+
 		funk.set("getClipboard", () -> Clipboard.text ?? '');
 		funk.set("setClipboard", (text:String) -> Clipboard.text = text);
 	}

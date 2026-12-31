@@ -1,6 +1,9 @@
 package psychlua;
 
+import flixel.FlxObject;
+import flixel.effects.FlxFlicker;
 import flixel.tweens.FlxTween;
+import flixel.util.FlxAxes;
 import flixel.util.FlxTimer;
 import flixel.util.FlxColor;
 import psychlua.LuaUtils.LuaTweenOptions;
@@ -103,6 +106,41 @@ class TweenFunctions
 			}
 		});
 
+		funk.set("doTweenCircle", function(tag:String, vars:String, centerX:Float, centerY:Float, radius:Float, ?angle:Float = 0,
+				?clockwise:Bool = true, ?duration:Float = 1, ?ease:String = 'linear')
+			return motionTween(tag, vars, 'doTweenCircle',
+				(target, options) -> FlxTween.circularMotion(target, centerX, centerY, radius, angle, clockwise, duration, true, options), ease));
+		// `points` is x1, y1, x2, y2 and so on. A curved path takes a start, then a control point and an end for each curve
+		funk.set("doTweenPath", function(tag:String, vars:String, points:Array<Float>, ?duration:Float = 1, ?ease:String = 'linear', ?curved:Bool = false)
+		{
+			final count:Int = Std.int(points.length / 2);
+			if (curved ? (count < 3 || count % 2 == 0) : count < 2)
+			{
+				FunkinLua.luaTrace('doTweenPath: Wrong number of points: ' + count, false, false, FlxColor.RED);
+				return false;
+			}
+			return motionTween(tag, vars, 'doTweenPath',
+				(target, options) -> curved ? FlxTween.quadPath(target, LuaUtils.points(points), duration, true, options)
+					: FlxTween.linearPath(target, LuaUtils.points(points), duration, true, options), ease);
+		});
+		funk.set("doTweenShake", function(tag:String, vars:String, ?intensity:Float = 0.05, ?duration:Float = 1, ?axes:String = 'xy')
+			return motionTween(tag, vars, 'doTweenShake',
+				(target, options) -> FlxTween.shake(cast target, intensity, duration, FlxAxes.fromString(axes), options), 'linear'));
+		funk.set("flickerObject", function(obj:String, ?duration:Float = 1, ?interval:Float = 0.04, ?endVisible:Bool = true):Bool
+		{
+			final target:FlxObject = LuaUtils.getObjectDirectly(obj);
+			if (target != null)
+				FlxFlicker.flicker(target, duration, interval, endVisible);
+			return target != null;
+		});
+		funk.set("stopFlicker", function(obj:String):Bool
+		{
+			final target:FlxObject = LuaUtils.getObjectDirectly(obj);
+			if (target != null)
+				FlxFlicker.stopFlickering(target);
+			return target != null;
+		});
+
 		funk.set("cancelTween", LuaUtils.cancelTween);
 		funk.set("runTimer", function(tag:String, time:Float = 1, loops:Int = 1)
 		{
@@ -120,6 +158,26 @@ class TweenFunctions
 			}, loops));
 		});
 		funk.set("cancelTimer", LuaUtils.cancelTimer);
+	}
+
+	static function motionTween(tag:String, vars:String, funcName:String, start:(FlxObject, TweenOptions) -> FlxTween, ease:String):Bool
+	{
+		final target:FlxObject = LuaUtils.tweenPrepare(tag, vars);
+		if (target == null)
+		{
+			FunkinLua.luaTrace('$funcName: Couldnt find object: $vars', false, false, FlxColor.RED);
+			return false;
+		}
+		final game:backend.IMusicState = FunkinLua.getCurrentMusicState(); // The same one when it ends
+		game.modchartTweens.set(tag, start(target, {
+			ease: LuaUtils.getTweenEaseByString(ease),
+			onComplete: function(twn:FlxTween)
+			{
+				game.modchartTweens.remove(tag);
+				game.callOnLuas('onTweenCompleted', [tag, vars]);
+			}
+		}));
+		return true;
 	}
 
 	static function oldTweenFunction(tag:String, vars:String, tweenValue:Any, duration:Float, ease:String, funcName:String)

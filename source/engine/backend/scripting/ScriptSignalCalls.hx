@@ -2,6 +2,7 @@ package backend.scripting;
 
 import backend.IMusicState;
 import flixel.FlxG;
+import lime.ui.Gesture;
 
 class ScriptSignalCalls
 {
@@ -12,6 +13,22 @@ class ScriptSignalCalls
 		if (initialized)
 			return;
 		initialized = true;
+
+		for (name => event in [
+			"onGestureStart" => Gesture.onStart,
+			"onGestureMove" => Gesture.onMove,
+			"onGestureEnd" => Gesture.onEnd,
+			"onGestureCancel" => Gesture.onCancel
+		])
+			event.add(gesture -> dispatch(name, [
+				Std.string(gesture.type).toLowerCase(),
+				gesture.x,
+				gesture.y,
+				gesture.magnification,
+				gesture.rotation,
+				gesture.panTranslationX,
+				gesture.panTranslationY
+			]));
 
 		FlxG.signals.focusGained.add(function()
 		{

@@ -163,6 +163,22 @@ class SoundFunctions
 				}
 			}
 		});
+		// The music when there is no tag
+		funk.set("getSoundPan", (?tag:String) -> getSound(game, tag)?.pan ?? 0.0);
+		funk.set("setSoundPan", function(?tag:String, value:Float):Bool
+		{
+			final sound:Null<FlxSound> = getSound(game, tag);
+			if (sound != null)
+				sound.pan = value;
+			return sound != null;
+		});
+		funk.set("setSoundLoop", function(?tag:String, looped:Bool):Bool
+		{
+			final sound:Null<FlxSound> = getSound(game, tag);
+			if (sound != null)
+				sound.looped = looped;
+			return sound != null;
+		});
 		funk.set("getSoundPitch", function(tag:String)
 		{
 			if (tag != null && tag.length > 0 && game.modchartSounds.exists(tag))
