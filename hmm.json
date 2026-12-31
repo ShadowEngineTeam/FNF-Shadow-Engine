@@ -3,7 +3,7 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "cbb302cb6f16e9e1917f83e435116c7394912d69",
+      "ref": "ee090e2f279185519acc1ace9c1d5085caa19a3f",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
@@ -27,7 +27,7 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "b72ee2ef2e2489241656fafe5b1aaf66febcaf3a",
+      "ref": "c818b93e5176035d66cd3770970c6ae25b047ddb",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
