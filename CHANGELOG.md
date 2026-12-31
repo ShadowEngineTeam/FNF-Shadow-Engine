@@ -29,6 +29,7 @@
 - Updated hxluau to Luau 0.751 and libffi 3.8.2
 - Switched hxcpp's GC to the generational one
 - Linux uses mimalloc, except on 32-bit
+- 32-bit Linux needs a CPU with SSE2 (Pentium 4, Athlon 64 or newer), like 32-bit Windows
 - Added a native crash handler, and escaped exceptions report what was thrown
 - Crashes before the game window opens show a pop-up too, and crash logs name the version, system, GPU, state and mods
 - A damaged save file is put aside and reset instead of crashing the game at every start
