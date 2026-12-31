@@ -30,6 +30,7 @@
 - Switched hxcpp's GC to the generational one
 - Linux uses mimalloc, except on 32-bit
 - 32-bit Linux needs a CPU with SSE2 (Pentium 4, Athlon 64 or newer), like 32-bit Windows
+- CPPIA mods can use the JIT on iOS when StikDebug or another tool turns it on for the game (on iOS 26 pick its `universal.js` script), and are interpreted otherwise
 - Added a native crash handler, and escaped exceptions report what was thrown
 - Crashes before the game window opens show a pop-up too, and crash logs name the version, system, GPU, state and mods
 - A damaged save file is put aside and reset instead of crashing the game at every start
