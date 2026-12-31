@@ -3,7 +3,7 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "a3ba92846d8ac080f592c6ded642a94b75052255",
+      "ref": "11ada85bd351985e377626ec0444392f0bc415b4",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
@@ -27,7 +27,7 @@
     {
       "name": "hxcpp",
       "type": "git",
-      "ref": "aaa456b0768125831152cff3556e63e2bdf6dcc9",
+      "ref": "217919c8f7bb0e64032a4736b1b28bd23ff0aeb6",
       "url": "https://github.com/ShadowEngineTeam/libhxcpp"
     },
     {
@@ -81,7 +81,7 @@
     {
       "name": "hxffmpeg",
       "type": "git",
-      "ref": "ec81f572af154fc9c8ff9eb62a123087f0d636c2",
+      "ref": "ad2c986516947de37e50f910e4c8db9ce4094eb1",
       "url": "https://github.com/ShadowEngineTeam/hxffmpeg"
     },
     {
