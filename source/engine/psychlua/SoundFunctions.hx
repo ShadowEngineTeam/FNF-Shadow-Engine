@@ -38,6 +38,16 @@ class SoundFunctions
 			}
 			FlxG.sound.play(Paths.sound(sound), volume, loop);
 		});
+		// Shows `data/<key>.srt` with a tagged sound, or with the music. Needs PlayState and subtitles turned on.
+		funk.set("assignSubtitles", function(key:String, ?tag:String):Bool
+		{
+			final subtitles:Null<objects.Subtitles> = PlayState.instance?.subtitles;
+			final sound:Null<FlxSound> = tag == null || tag.length == 0 ? FlxG.sound.music : game.modchartSounds.get(tag.replace('.', ''));
+			if (subtitles == null || sound == null)
+				return false;
+			subtitles.assignSubtitles(key, sound);
+			return true;
+		});
 		funk.set("stopSound", function(tag:String)
 		{
 			if (tag != null && tag.length > 1 && game.modchartSounds.exists(tag))

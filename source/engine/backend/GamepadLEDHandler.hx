@@ -47,6 +47,9 @@ class GamepadLEDHandler
 
 	public var targetLEDColor:FlxColor = FlxColor.WHITE;
 
+	/** Takes the place of `targetLEDColor` while a script holds the light. */
+	public var scriptColor:Null<FlxColor>;
+
 	public function new()
 	{
 		FlxG.signals.postUpdate.add(updateLED);
@@ -70,13 +73,14 @@ class GamepadLEDHandler
 		if (gamepad != _appliedGamepad)
 			currentLEDColor = _currentLEDColor;
 
-		if (_currentLEDColor == targetLEDColor)
+		final target:FlxColor = scriptColor ?? targetLEDColor;
+		if (_currentLEDColor == target)
 			return;
 
-		final next:FlxColor = FlxColor.interpolate(_currentLEDColor, targetLEDColor, Math.min(1, FlxG.elapsed * 12));
+		final next:FlxColor = FlxColor.interpolate(_currentLEDColor, target, Math.min(1, FlxG.elapsed * 12));
 
 		// Rounding can stop the fade a step short of the target
-		currentLEDColor = next == _currentLEDColor ? targetLEDColor : next;
+		currentLEDColor = next == _currentLEDColor ? target : next;
 	}
 }
 #end

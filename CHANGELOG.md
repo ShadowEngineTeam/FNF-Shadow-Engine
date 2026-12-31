@@ -98,6 +98,7 @@
 - Added to Lua: ghost trails (`makeLuaTrail`, also behind texture atlas characters), endless backgrounds (`makeLuaBackdrop`, `setVelocity`), slanted sprites (`makeSkewedLuaSprite`), typed text (`makeLuaTypeText`, `startTypeText`, `resetTypeText`, `skipTypeText`, `onTypeTextCompleted`) and music visualizers (`makeLuaVisualizer`)
 - Added to Lua: `setLuaVideoTime`, `setLuaVideoLooped`, and picking and reading the audio and subtitle tracks of videos
 - Added to Lua: the title, position, size, borders and fullscreen of the window, `vibrate` and `vibratePattern`, the battery, and the clipboard
+- Added to Lua: the device (`getDeviceModel`, `getPlatformName`, `getDeviceFormFactor`, `isChromebook`, `isDeXMode`, `isGooglePlayOnPC`, `getSystemLanguage`), the accelerometer and gyroscope (`getSensorData`), the controller light (`setGamepadLight`), `vibrateRamp`, `setScreenTimeout`, `openURL` for web pages, `assignSubtitles`, and pie dials, radial gauges and star fields (`makeLuaPieDial`, `makeLuaRadialGauge`, `makeLuaStarField`)
 - Lua has the libraries of LuaJIT: all of `io`, `os`, `bit` and `package`, `require`, `loadstring`, `load`, `loadfile`, `dofile`, `collectgarbage`, `string.dump`, `debug.sethook` and more of `debug`
 - A mod can have a `data/global.hx` (or `.lua`) that runs all the time, like the scripts in `data/global/`, and these get `onUpdate`, `onUpdatePost`, `onStepHit`, `onBeatHit` and `onSectionHit` too
 - Fixed global scripts not starting or stopping when their mod is turned on or off

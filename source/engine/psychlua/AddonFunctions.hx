@@ -1,6 +1,10 @@
 package psychlua;
 
 import flixel.addons.display.FlxBackdrop;
+import flixel.addons.display.FlxPieDial;
+import flixel.addons.display.FlxRadialGauge;
+import flixel.addons.display.FlxStarField.FlxStarField2D;
+import flixel.addons.display.FlxStarField.FlxStarField3D;
 import flixel.addons.effects.FlxSkewedSprite;
 import flixel.addons.text.FlxTypeText;
 import flixel.util.FlxAxes;
@@ -58,6 +62,31 @@ class AddonFunctions
 			else
 				state.insert(behind, trail);
 			return true;
+		});
+
+		// Fill them through their `amount`, from 0 to 1
+		funk.set("makeLuaPieDial", function(tag:String, x:Float = 0, y:Float = 0, radius:Int = 50, ?color:String = 'FFFFFF', ?clockwise:Bool = true,
+				?innerRadius:Int = 0)
+		{
+			final dial:FlxPieDial = new FlxPieDial(x, y, radius, CoolUtil.colorFromString(color), 36, CIRCLE, clockwise, innerRadius);
+			dial.antialiasing = ClientPrefs.data.antialiasing;
+			setObject(tag, dial);
+		});
+		funk.set("makeLuaRadialGauge", function(tag:String, x:Float = 0, y:Float = 0, ?image:String, ?radius:Int = 50, ?color:String = 'FFFFFF',
+				?innerRadius:Int = 0)
+		{
+			final gauge:FlxRadialGauge = new FlxRadialGauge(x, y);
+			if (image != null && image.length > 0)
+				gauge.loadGraphic(Paths.image(image));
+			else
+				gauge.makeShapeGraphic(CIRCLE, radius, innerRadius, CoolUtil.colorFromString(color));
+			gauge.antialiasing = ClientPrefs.data.antialiasing;
+			setObject(tag, gauge);
+		});
+		funk.set("makeLuaStarField", function(tag:String, x:Int = 0, y:Int = 0, ?width:Int = 0, ?height:Int = 0, ?stars:Int = 300, ?is3D:Bool = false)
+		{
+			final field:FlxSprite = is3D ? new FlxStarField3D(x, y, width, height, stars) : new FlxStarField2D(x, y, width, height, stars);
+			setObject(tag, field);
 		});
 
 		funk.set("makeLuaTypeText", function(tag:String, ?text:String = '', ?width:Int = 0, ?x:Float = 0, ?y:Float = 0)
