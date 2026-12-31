@@ -54,7 +54,7 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		var option:Option = new Option('Framerate', "Pretty self explanatory, isn't it?", 'framerate', 'int');
 		addOption(option);
 
-		final refreshRate:Int = Math.round(FlxG.stage.application.window.displayMode.refreshRate);
+		final refreshRate:Float = FlxG.stage.application.window.displayMode.refreshRate;
 		option.minValue = 60;
 		option.maxValue = 240;
 		option.defaultValue = Std.int(FlxMath.bound(refreshRate, option.minValue, option.maxValue));

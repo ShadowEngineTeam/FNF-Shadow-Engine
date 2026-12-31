@@ -168,7 +168,7 @@ class FlxAnimateFrames extends FlxAtlasFrames
 		for (collection in addedCollections)
 		{
 			if (collection == null || collection.dictionary == null)
-				break;
+				continue;
 			if (collection.dictionary.exists(name))
 				return collection.dictionary.get(name);
 		}

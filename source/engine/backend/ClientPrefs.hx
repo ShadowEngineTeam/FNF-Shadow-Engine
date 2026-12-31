@@ -268,7 +268,7 @@ class ClientPrefs
 
 		if (FlxG.save.data.framerate == null)
 		{
-			final refreshRate:Int = Math.round(FlxG.stage.application.window.displayMode.refreshRate);
+			final refreshRate:Float = FlxG.stage.application.window.displayMode.refreshRate;
 			data.framerate = Std.int(FlxMath.bound(refreshRate, 60, 240));
 		}
 

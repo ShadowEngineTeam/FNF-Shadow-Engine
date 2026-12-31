@@ -132,6 +132,24 @@ extern class Native_TracyProfiler
   **/
   @:native('::__hxcpp_tracy_zone_value')
   public static function zoneValue(_value:cpp.Int64):Void;
+
+  /**
+    Add a setting the profiler can change while the app runs. `_type` is 0 for Int, 1 for Bool and 2 for a trigger button.
+  **/
+  @:native('::__hxcpp_tracy_parameter_setup')
+  public static function parameterSetup(_idx:Int, _name:String, _type:cpp.UInt8, _val:Int):Void;
+
+  /**
+    Get the latest value of a parameter, or for a trigger the number of presses since the last call.
+  **/
+  @:native('::__hxcpp_tracy_parameter_get')
+  public static function parameterGet(_idx:Int):Int;
+
+  /**
+    Send a screenshot of the current frame to the profiler. `_offset` is how many frames ago it was taken.
+  **/
+  @:native('::__hxcpp_tracy_frame_image')
+  public static function frameImage(_data:Array<cpp.UInt8>, _width:Int, _height:Int, _offset:Int, _flip:Bool):Void;
 }
 
 #if (scriptable || cppia)
@@ -191,6 +209,17 @@ class Cppia_TracyProfiler
 
   @:inheritDoc(cpp.vm.tracy.Native_TracyProfiler.zoneValue)
   public static function zoneValue(_value:cpp.Int64) Native_TracyProfiler.zoneValue(_value);
+
+  @:inheritDoc(cpp.vm.tracy.Native_TracyProfiler.parameterSetup)
+  public static function parameterSetup(_idx:Int, _name:String, _type:cpp.UInt8, _val:Int)
+      Native_TracyProfiler.parameterSetup(_idx, _name, _type, _val);
+
+  @:inheritDoc(cpp.vm.tracy.Native_TracyProfiler.parameterGet)
+  public static function parameterGet(_idx:Int):Int return Native_TracyProfiler.parameterGet(_idx);
+
+  @:inheritDoc(cpp.vm.tracy.Native_TracyProfiler.frameImage)
+  public static function frameImage(_data:Array<cpp.UInt8>, _width:Int, _height:Int, _offset:Int, _flip:Bool)
+      Native_TracyProfiler.frameImage(_data, _width, _height, _offset, _flip);
 }
 
 typedef TracyProfiler = Cppia_TracyProfiler;
