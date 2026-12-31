@@ -118,6 +118,8 @@ class ClassesMacro
 			var total = moduleList.length;
 			// A CI log keeps every \r update as a new line
 			var showProgress:Bool = Sys.getEnv("CI") == null;
+			if (!showProgress)
+				Sys.println('Generating classes...');
 
 			for (i => entry in moduleList)
 			{
