@@ -1,5 +1,3 @@
-package macros;
-
 #if macro
 import haxe.io.Path;
 import haxe.macro.Compiler;
@@ -13,7 +11,7 @@ import sys.FileSystem;
 using StringTools;
 using haxe.macro.TypeTools;
 
-class CPPIAClassesMacro
+class ClassesMacro
 {
 	/**
 	 * An array of metas that will define a type to be excluded.
@@ -77,13 +75,15 @@ class CPPIAClassesMacro
 	 *  
 	 * @param stubOutputDir The output folder of the stubs.
 	 * @param filesToCopy 	File to copy directly from their source as-is without stubbing them.
+	 * @param name 			What the engine is called.
+	 * @param version 		For mods to remember the one they were made for.
 	 */
-	public static function generate(stubOutputDir:String = "shadowcode/stubs/src", ?filesToCopy:Array<String>)
+	public static function generate(stubOutputDir:String = "shadowcode/stubs/src", ?filesToCopy:Array<String>, name:String = "FNF", version:String = "")
 	{
 		outputDir = stubOutputDir;
 		var classPaths = getClassPaths();
 
-		writeVersion();
+		writeEngine(name, version, classPaths);
 
 		// Copy specified source files verbatim before stub generation
 		if (filesToCopy != null)
@@ -120,25 +120,31 @@ class CPPIAClassesMacro
 			for (i => entry in moduleList)
 			{
 			    processModule(entry.mod, entry.types);
-			    Sys.print('\rGenerating CPPIA stubs... ${i + 1}/$total modules');
+			    Sys.print('\rGenerating classes... ${i + 1}/$total modules');
 			}
 
-			Sys.println('\rFinished generating CPPIA stubs! ($total modules)');
+			Sys.println('\rFinished generating the classes! ($total modules)');
 		});
 	}
 
 	/**
-	 * Writes the engine's version, for mods to remember the one they were made for, and its features, for them to check with `#if`.
+	 * Writes what the engine is, and its features, for mods to check with `#if`.
 	 * It's written before the stubs, so the ones that are older than it are from a previous build.
 	 */
-	static function writeVersion():Void
+	static function writeEngine(name:String, version:String, classPaths:Array<String>):Void
 	{
-		var version = Context.definedValue("SHADOW_ENGINE_VERSION");
 		var folder = Path.directory(Path.removeTrailingSlashes(outputDir));
 		if (!FileSystem.exists(folder))
 			FileSystem.createDirectory(folder);
 
 		File.saveContent('$folder/version.txt', version);
+
+		// The engine's own code, libraries can be in its folder too
+		var root = Path.normalize(FileSystem.absolutePath('$folder/../..')) + '/';
+		var sources = [for (path in classPaths) if (path != '' && FileSystem.exists(path)) Path.removeTrailingSlashes(Path.normalize(FileSystem.absolutePath(path)))];
+		sources = [for (path in sources) if (path.startsWith(root)) path.substr(root.length)];
+		sources = sources.filter(path -> !~/(^|\/)(\.haxelib|export|bin|shadowcode)(\/|$)/.match(path));
+		File.saveContent('$folder/engine.json', haxe.Json.stringify({name: name, sources: sources}));
 
 		var features = [for (name in Context.getDefines().keys()) if (name.startsWith("FEATURE_")) name];
 		features.sort(Reflect.compare);
@@ -176,7 +182,7 @@ class CPPIAClassesMacro
 
 		if (resolvedPath == null)
 		{
-			Context.warning('CPPIAClassesMacro: could not find $sourcePath in any classpath', Context.currentPos());
+			Context.warning('ClassesMacro: could not find $sourcePath in any classpath', Context.currentPos());
 			return;
 		}
 
@@ -650,7 +656,7 @@ class CPPIAClassesMacro
 		}
 
 		buf.add(' =\n');
-		buf.add(typeToStringForTypedef(td.type));
+		buf.add(expand(td, [], () -> typeToStringForTypedef(td.type)));
 		buf.add(';\n');
 
 		return buf.toString();
@@ -957,7 +963,7 @@ class CPPIAClassesMacro
 							name += '<${params.map(p -> typeToString(p)).join(", ")}>';
 						return stripStd(name);
 					case _:
-						return typeToString(followed);
+						return expand(td, params, () -> typeToString(followed));
 				}
 
 			case TInst(_.get() => cl, params):
@@ -1021,6 +1027,27 @@ class CPPIAClassesMacro
 	}
 
 	/**
+	 * The typedefs that are being replaced with what they stand for right now.
+	 */
+	static final expanding:Array<String> = [];
+
+	/**
+	 * Some contain themselves, like `typedef Tree = EitherType<String, Array<Tree>>`. Those keep their name inside.
+	 */
+	static function expand(td:DefType, params:Array<Type>, run:Void->String):String
+	{
+		var name = moduleAwarePath(td.pack, td.name, td.module);
+		if (expanding.contains(name))
+			return stripStd(params.length > 0 ? '$name<${params.map(p -> typeToString(p)).join(", ")}>' : name);
+
+		expanding.push(name);
+		var result = run();
+		expanding.pop();
+
+		return result;
+	}
+
+	/**
 	 * Converts a Type to its Haxe source string with special handling for typedef bodies.
 	 * Unlike typeToString, this preserves anonymous struct types (`TAnonymous`) by name
 	 * when they are referenced via a named typedef, and formats them across multiple
@@ -1046,8 +1073,11 @@ class CPPIAClassesMacro
 							name += '<${params.map(p -> typeToStringForTypedef(p, indent)).join(", ")}>';
 						return name;
 					case _:
-						return typeToStringForTypedef(followed, indent);
+						return expand(td, params, () -> typeToStringForTypedef(followed, indent));
 				}
+			// It can be the typedef that this is for
+			case TAbstract(_.get() => {name: "Null"}, [inside]):
+				return 'Null<${typeToStringForTypedef(inside, indent)}>';
 			case _:
 		}
 
@@ -1104,7 +1134,7 @@ class CPPIAClassesMacro
 							name += '<${params.map(p -> typeToStringWithLocals(p, localParams)).join(", ")}>';
 						return stripStd(name);
 					case _:
-						return typeToStringWithLocals(followed, localParams);
+						return expand(td, params, () -> typeToStringWithLocals(followed, localParams));
 				}
 
 			case TAbstract(_.get() => ab, params):
@@ -1160,7 +1190,8 @@ class CPPIAClassesMacro
 		{
 			var isOptional = field.meta.has(":optional");
 
-			var fieldType = if (isOptional) switch (Context.follow(field.type))
+			// Not further than that, it can be the typedef that this is for
+			var fieldType = if (isOptional) switch (field.type)
 			{
 				case TAbstract(_.get() => ab, [inner]) if (ab.name == "Null"): inner;
 				case t: t;
@@ -1799,7 +1830,7 @@ class CPPIAClassesMacro
 					case [":stubThisCall", ECall(_, args)]: ECall({expr: EField(castTo(args[0], values[0]), values[1]), pos: e.pos}, args.slice(1));
 					case [":stubStaticCall", ECall(_, args)]: ECall({expr: EField(Context.parse(values[0], e.pos), values[1]), pos: e.pos}, args);
 					case _:
-						Context.warning('CPPIAClassesMacro: could not print $name', e.pos);
+						Context.warning('ClassesMacro: could not print $name', e.pos);
 						result.expr;
 				}
 				return {expr: def, pos: e.pos};

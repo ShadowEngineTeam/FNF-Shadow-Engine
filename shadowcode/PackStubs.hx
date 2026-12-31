@@ -8,8 +8,8 @@ import sys.FileSystem;
 import sys.io.File;
 
 /**
- * Packs what CPPIA mods need to be compiled into one zip, for the engine to ship.
- * It runs after the engine is built, because Haxe writes export_classes.info at the end.
+ * Packs what Shadow Code needs to know about the engine into one zip.
+ * In a build of the engine it runs at its end, because that's when Haxe writes export_classes.info. Without that file mods can't be compiled for it.
  */
 class PackStubs
 {
@@ -17,18 +17,25 @@ class PackStubs
 
 	static function main():Void
 	{
-		final output:String = Sys.args()[0];
+		pack(Sys.args()[0], Sys.args()[1]);
+	}
+
+	public static function pack(output:String, ?exportedClasses:String):Void
+	{
 		final versionFile:String = 'shadowcode/stubs/version.txt';
 
 		// It's the first file a build writes, stubs older than it are from classes that were removed
 		addFolder('shadowcode/stubs/src', 'src', FileSystem.stat(versionFile).mtime.getTime());
-		addFolder('shadowcode/constant_stubs/src', 'src', 0);
-		addFolder('shadowcode/template', 'template', 0);
-		addFile(Sys.args()[1], 'export_classes.info');
 		addFile(versionFile, 'version.txt');
 		addFile('shadowcode/stubs/defines.hxml', 'defines.hxml');
-		File.saveContent('shadowcode/stubs/mod.hxml', getBuildFile(File.getContent(versionFile)));
-		addFile('shadowcode/stubs/mod.hxml', 'mod.hxml');
+		if (exportedClasses != null)
+		{
+			addFolder('shadowcode/constant_stubs/src', 'src', 0);
+			addFolder('shadowcode/template', 'template', 0);
+			addFile(exportedClasses, 'export_classes.info');
+			File.saveContent('shadowcode/stubs/mod.hxml', getBuildFile(File.getContent(versionFile)));
+			addFile('shadowcode/stubs/mod.hxml', 'mod.hxml');
+		}
 
 		File.saveContent('shadowcode/stubs/scripts.json', ScriptFunctions.toJson());
 		addFile('shadowcode/stubs/scripts.json', 'scripts.json');
@@ -38,7 +45,7 @@ class PackStubs
 		new Writer(file).write(entries);
 		file.close();
 
-		Sys.println('Packed ${entries.length} files for CPPIA mods in $output');
+		Sys.println('Packed ${entries.length} files for Shadow Code in $output');
 	}
 
 	/**

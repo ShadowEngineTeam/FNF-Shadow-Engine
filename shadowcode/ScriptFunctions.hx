@@ -26,12 +26,10 @@ typedef ScriptCallback =
  */
 class ScriptFunctions
 {
-	static final SOURCE:String = 'source/engine';
-
 	/**
-	 * The packages with states, `game` can be any of them.
+	 * The code of files that others use the functions of.
 	 */
-	static final STATES:Array<String> = ['states', 'substates', 'options', 'psychlua'];
+	static final helpers:Map<String, String> = [];
 
 	/**
 	 * The file of each class in HScript.
@@ -44,13 +42,28 @@ class ScriptFunctions
 		final hscript:Map<String, ScriptName> = [];
 		final callbacks:Map<String, ScriptCallback> = [];
 
-		for (file in findFiles(SOURCE))
+		final files:Array<String> = [for (folder in ScriptTypes.engine.sources) for (file in findFiles(folder)) file];
+		for (file in files)
+			if (file.endsWith('/LuaUtils.hx') || file.endsWith('/PlayState.hx'))
+				helpers.set(file.split('/').pop(), File.getContent(file));
+
+		for (file in files)
 		{
 			final code:String = File.getContent(file);
 			switch (file.split('/').pop())
 			{
+				case 'SScript.hx':
+					findClasses(code, hscript);
+				// Codename Engine
+				case 'Script.hx':
+					findMap(code, hscript);
+				// V-Slice
+				case 'PolymodHandler.hx':
+					findImports(code, hscript);
+				case 'IScriptedClass.hx':
+					findMethods(code, callbacks);
 				case 'FunkinLua.hx':
-					findNames(code, ~/\b(?:set|addLocalCallback)\(['"](\w+)['"]( \+ i)?,\s*/, lua, false);
+					findNames(code, ~/\b(?:set\(|addLocalCallback\(|Lua_helper\.add_callback\(lua, )['"](\w+)['"]( \+ i)?,\s*/, lua, false);
 				case 'HScript.hx':
 					findNames(code, ~/funk\.(?:set|addLocalCallback)\(['"](\w+)['"]( \+ i)?,\s*/, lua, false);
 					findNames(code, ~/(?<![.\w])(?:set|setGlobal)\(['"](\w+)['"]( \+ i)?,\s*/, hscript, false);
@@ -63,7 +76,6 @@ class ScriptFunctions
 			// Set while the game runs
 			findNames(code, ~/\bsetOn(?:Scripts|Luas)\(['"](\w+)['"]( \+ i)?,\s*/, lua, false);
 		}
-		findClasses(File.getContent('source/library_shadows/compatibility/hscript/SScript.hx'), hscript);
 
 		final names:Array<String> = ScriptTypes.getNames();
 		final short:Dynamic = {};
@@ -84,12 +96,19 @@ class ScriptFunctions
 				Reflect.setField(aliases, name, target);
 		}
 
+		final states:Array<String> = names.filter((name) -> ~/(State|Substate|SubState|Menu)$/.match(name) && ScriptTypes.isOwn(name));
+		// The one that most scripts are for
+		final game:Null<String> = Lambda.find(states, (name) -> ~/(^|\.)PlayState$/.match(name));
+
 		return Json.stringify({
+			engine: ScriptTypes.engine.name,
+			// The others have LuaJIT, with more in its libraries
+			isLuau: names.contains('hxluau.Lua'),
 			lua: sort(lua),
 			hscript: sort(hscript),
 			callbacks: sort(callbacks),
 			classes: short,
-			states: names.filter((name) -> STATES.contains(name.split('.')[0]) && ~/(State|Substate|SubState|Menu)$/.match(name)),
+			states: game == null ? states : [game].concat(states.filter((name) -> name != game)),
 			types: types,
 			aliases: aliases,
 			names: names
@@ -145,9 +164,54 @@ class ScriptFunctions
 		});
 	}
 
+	/**
+	 * Like `"FlxG" => flixel.FlxG` in what every script starts with.
+	 */
+	static function findMap(code:String, names:Map<String, ScriptName>):Void
+	{
+		final start:Int = code.indexOf('function buildDefaultVariables') >= 0 ? code.indexOf('function buildDefaultVariables') : code.indexOf('function getDefaultVariables');
+		if (start < 0)
+			return;
+
+		final entry:EReg = ~/["'](\w+)["'] *=> *(?:[\w.]+\(["'])?((?:\w+\.)*[A-Z]\w*)?/;
+		final list:String = ScriptTypes.getInside(code, code.indexOf('[', code.indexOf('return', start)));
+		each(list, entry, (_) ->
+		{
+			names.set(entry.matched(1), {name: entry.matched(1)});
+			if (entry.matched(2) != null)
+				classes.set(entry.matched(1), entry.matched(2));
+		});
+	}
+
+	/**
+	 * What V-Slice imports in every script.
+	 */
+	static function findImports(code:String, names:Map<String, ScriptName>):Void
+	{
+		final list:EReg = ~/DEFAULT_IMPORTS[^=]*= *\[([^\]]*)\]/;
+		if (!list.match(code))
+			return;
+
+		for (path in list.matched(1).split(','))
+		{
+			final name:String = path.trim().split('.').pop();
+			names.set(name, {name: name});
+			classes.set(name, path.trim());
+		}
+	}
+
+	/**
+	 * What V-Slice calls in the classes of scripts.
+	 */
+	static function findMethods(code:String, callbacks:Map<String, ScriptCallback>):Void
+	{
+		final method:EReg = ~/\bfunction (on[A-Z]\w*)\(([^)]*)\)/;
+		each(code, method, (_) -> callbacks.set(method.matched(1), {name: method.matched(1), hscript: method.matched(2)}));
+	}
+
 	static function findCallbacks(code:String, callbacks:Map<String, ScriptCallback>):Void
 	{
-		final call:EReg = ~/\b(callOnScripts|callOnLuas|callOnHScript|call)\(['"]([a-z]\w+)['"](, *(\[|\w+))?/;
+		final call:EReg = ~/\b(callOnScripts|callOnLuas|callOnHScript|call|callOne|gameAndChars(?:Call|Event)|event|callScriptOnNote)\(['"]([a-z]\w+)['"](, *(\[|\w+))?/;
 		each(code, call, (end) ->
 		{
 			final name:String = call.matched(2);
@@ -205,7 +269,7 @@ class ScriptFunctions
 		final reference:EReg = ~/^(?:LuaUtils|PlayState\.instance)\.(\w+)\)/;
 		if (reference.match(value))
 		{
-			final owner:String = File.getContent(value.startsWith('LuaUtils') ? '$SOURCE/psychlua/LuaUtils.hx' : '$SOURCE/states/PlayState.hx');
+			final owner:String = helpers[value.startsWith('LuaUtils') ? 'LuaUtils.hx' : 'PlayState.hx'] ?? '';
 			final method:Int = owner.indexOf('function ${reference.matched(1)}(');
 
 			return method < 0 ? null : clean(ScriptTypes.getInside(owner, owner.indexOf('(', method)));

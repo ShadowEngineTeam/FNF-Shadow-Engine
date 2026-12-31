@@ -425,7 +425,8 @@ class Project extends HXProject
 				// Xcode runs Haxe in export/release/ios/ShadowEngine/haxe
 				final root:String = isIOS() ? "../../../../../" : "";
 				final classes:String = isIOS() ? Path.join([app.path, "ios", app.file, "haxe/export_classes.info"]) : "export_classes.info";
-				addMacroFlag("macros.CPPIAClassesMacro.generate('" + root + "shadowcode/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "])");
+				sources.push("shadowcode");
+				addMacroFlag("ClassesMacro.generate('" + root + "shadowcode/stubs/src', [" + [for (file in CPPIA_SOURCES_COPY) "'" + file + "'"].join(", ") + "], 'Shadow Engine', '" + VERSION + "')");
 				// Haxe runs it at the end, before Gradle and Xcode pack the assets
 				addHaxeFlag('--cmd haxe ${isIOS() ? '--cwd $root ' : ""}--class-path shadowcode --run PackStubs ${Path.join([app.path, stubsFolder, "classes.zip"])} $classes');
 			}

@@ -40,9 +40,25 @@ class ScriptTypes
 	static final SKIPPED:EReg = ~/^(cpp|haxe|hl|js|lime|sys|hscript|macros)\./;
 
 	/**
-	 * Scripts can ask for any class in these by its name.
+	 * From `ClassesMacro`, the folders are the ones with the engine's own code.
 	 */
-	static final PACKAGES:Array<String> = ['backend', 'cutscenes', 'flixel', 'mobile', 'objects', 'options', 'psychlua', 'shaders', 'states', 'substates'];
+	public static var engine(get, null):{name:String, sources:Array<String>};
+
+	static function get_engine():{name:String, sources:Array<String>}
+	{
+		return engine ??= haxe.Json.parse(File.getContent('shadowcode/stubs/engine.json'));
+	}
+
+	/**
+	 * Whether the engine has it in its own code, and not in a library.
+	 */
+	public static function isOwn(name:String):Bool
+	{
+		// The part before the class is the file
+		final module:String = ~/^((?:[a-z_]\w*\.)*[A-Z]\w*).*$/.replace(name, '$1');
+
+		return Lambda.exists(engine.sources, (folder) -> FileSystem.exists('$folder/${module.replace('.', '/')}.hx'));
+	}
 
 	static final modules:Map<String, Map<String, Declaration>> = [];
 
@@ -76,7 +92,7 @@ class ScriptTypes
 	 */
 	public static function collectAll(names:Array<String>):Map<String, TypeInfo>
 	{
-		return collect(names.filter((name) -> PACKAGES.contains(name.split('.')[0])));
+		return collect(names.filter((name) -> name.startsWith('flixel.') || isOwn(name)));
 	}
 
 	/**
