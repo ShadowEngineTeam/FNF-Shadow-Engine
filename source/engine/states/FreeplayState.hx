@@ -144,7 +144,7 @@ class FreeplayState extends MusicBeatState
 		bottomText.scrollFactor.set();
 
 		add(player = new MusicPlayer(this));
-		touchTexts.add(_ -> updateBottomText());
+		inputTexts.add(_ -> updateBottomText());
 
 		changeSelection();
 		updateTexts();
@@ -160,19 +160,19 @@ class FreeplayState extends MusicBeatState
 	public function updateBottomText():Void
 	{
 		final controls:Controls = Funkin.controls;
-		final press:String = controls.getPressName();
-		final play:String = controls.getInputName(START, 'X', 'SPACE');
+		final press:String = InputFormatter.getPressName();
+		final play:String = InputFormatter.getInputName(START, 'X', 'SPACE');
 
 		if (player.playingMusic)
 		{
-			final exit:String = controls.getInputName(controls.gamepadBinds['back'][0], 'B', 'ESC');
-			final reset:String = controls.getInputName(controls.gamepadBinds['reset'][0], 'C', 'R');
+			final exit:String = InputFormatter.getInputName(controls.gamepadBinds['back'][0], 'B', 'ESC');
+			final reset:String = InputFormatter.getInputName(controls.gamepadBinds['reset'][0], 'C', 'R');
 			bottomText.text = '$press $play to Pause / $press $exit to Exit / $press $reset to Reset the Song';
 		}
 		else
 		{
-			final changers:String = controls.getInputName(LEFT_STICK_CLICK, 'C', 'CTRL');
-			final reset:String = controls.getInputName(controls.gamepadBinds['reset'][0], 'Y', 'R');
+			final changers:String = InputFormatter.getInputName(LEFT_STICK_CLICK, 'C', 'CTRL');
+			final reset:String = InputFormatter.getInputName(controls.gamepadBinds['reset'][0], 'Y', 'R');
 			bottomText.text = '$press $play to listen to the Song / $press $changers to open the Gameplay Changers Menu / $press $reset to Reset your Score and Accuracy.';
 		}
 	}

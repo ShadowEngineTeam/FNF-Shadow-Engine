@@ -1,5 +1,6 @@
 package substates;
 
+import backend.InputFormatter;
 import objects.OpenFLSprite;
 import flixel.FlxBasic;
 import openfl.display.BitmapData;
@@ -87,11 +88,11 @@ class ResultsScreen extends MusicBeatSubstate
 		contText.setBorderStyle(FlxTextBorderStyle.OUTLINE, FlxColor.BLACK, 4, 1);
 		contText.scrollFactor.set();
 		add(contText);
-		touchTexts.add(function(_)
+		inputTexts.add(function(_)
 		{
-			final accept:String = Funkin.controls.getInputName(Funkin.controls.gamepadBinds['accept'][0], 'A', 'ENTER');
-			final reset:String = Funkin.controls.getInputName(Funkin.controls.gamepadBinds['reset'][0], 'B', 'RESET');
-			contText.text = '${Funkin.controls.getPressName()} $accept to continue or $reset to Restart Song.';
+			final accept:String = InputFormatter.getInputName(Funkin.controls.gamepadBinds['accept'][0], 'A', 'ENTER');
+			final reset:String = InputFormatter.getInputName(Funkin.controls.gamepadBinds['reset'][0], 'B', 'RESET');
+			contText.text = '${InputFormatter.getPressName()} $accept to continue or $reset to Restart Song.';
 		});
 
 		anotherBackground = new FlxSprite(FlxG.width - 500, 45).makeGraphic(450, 240, FlxColor.BLACK);

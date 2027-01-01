@@ -87,7 +87,7 @@ class OptionsState extends MusicBeatState
 		tipText.antialiasing = ClientPrefs.data.antialiasing;
 		add(tipText);
 		#if FEATURE_MOBILE_CONTROLS
-		touchTexts.add(touch -> tipText.text = '${touch ? #if android 'Touch X' #else 'Touch C' #end : 'Press CTRL'} to Go Mobile Controls Menu');
+		inputTexts.add(touch -> tipText.text = '${touch ? #if android 'Touch X' #else 'Touch C' #end : 'Press CTRL'} to Go Mobile Controls Menu');
 		#end
 
 		grpOptions = new FlxTypedGroup<Alphabet>();

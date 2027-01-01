@@ -398,7 +398,7 @@ class ChartingState extends MusicBeatState
 		// RAAAHH ⚔💀🛡 -- mrchaoss
 		add(UI_infoPanel);
 		add(tipText);
-		touchTexts.add(touch -> tipText.text = '${touch ? 'Touch F' : 'Press F1'} for Help');
+		inputTexts.add(touch -> tipText.text = '${touch ? 'Touch F' : 'Press F1'} for Help');
 
 		if (lastSong != currentSongName)
 		{
@@ -1648,7 +1648,7 @@ class ChartingState extends MusicBeatState
 
 		var helpText:ShadowLabel = new ShadowLabel(pad, pad + 40, '', ShadowStyle.FONT_SIZE_LG, ShadowStyle.TEXT_PRIMARY, panelWidth - (pad * 2));
 		UI_help.add(helpText);
-		touchTexts.add(function(touch)
+		inputTexts.add(function(touch)
 		{
 			if (touch)
 			{
@@ -1671,7 +1671,7 @@ class ChartingState extends MusicBeatState
 
 		var closeText:ShadowLabel = new ShadowLabel(pad, panelHeight - pad - 24, '', ShadowStyle.FONT_SIZE_MD, ShadowStyle.TEXT_SECONDARY);
 		UI_help.add(closeText);
-		touchTexts.add(touch -> closeText.text = '${touch ? 'Touch F' : 'Press ESC or F1'} to close');
+		inputTexts.add(touch -> closeText.text = '${touch ? 'Touch F' : 'Press ESC or F1'} to close');
 	}
 
 	var playerVocals:Null<Sound> = null;

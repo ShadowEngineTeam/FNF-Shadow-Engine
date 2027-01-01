@@ -310,21 +310,6 @@ class Controls
 		return #if FEATURE_MOBILE_CONTROLS TouchUtil.detected #else false #end;
 	}
 
-	/**
-	 * For texts, what to do with a button: a touch button is touched, everything else is pressed.
-	 */
-	public function getPressName():String
-		return touchShown && !controllerMode ? 'Touch' : 'Press';
-
-	/**
-	 * For texts, the button or key of whatever was used last.
-	 * @param gamepad The gamepad's button, `gamepadBinds` has the ones that can be changed.
-	 * @param button The touch button's name.
-	 * @param key The key's name.
-	 */
-	public function getInputName(gamepad:FlxGamepadInputID, button:String, key:String):String
-		return controllerMode ? InputFormatter.getGamepadName(gamepad).toUpperCase() : touchShown ? button : key;
-
 	@:noCompletion
 	private function get_touchShown():Bool
 	{

@@ -132,7 +132,7 @@ class CharacterEditorState extends MusicBeatState
 		tipText.borderSize = 1;
 		tipText.active = false;
 		add(tipText);
-		touchTexts.add(touch -> tipText.text = '${touch ? 'Touch F' : 'Press F1'} for Help');
+		inputTexts.add(touch -> tipText.text = '${touch ? 'Touch F' : 'Press F1'} for Help');
 
 		cameraZoomText = new FlxText(0, 50, 200, 'Zoom: 1x');
 		cameraZoomText.setFormat(null, 16, FlxColor.WHITE, CENTER, OUTLINE_FAST, FlxColor.BLACK);
@@ -993,7 +993,7 @@ class CharacterEditorState extends MusicBeatState
 
 		var helpText:ShadowLabel = new ShadowLabel(pad, pad + 30, '', ShadowStyle.FONT_SIZE_MD, ShadowStyle.TEXT_PRIMARY, panelWidth - (pad * 2));
 		UI_help.add(helpText);
-		touchTexts.add(function(touch)
+		inputTexts.add(function(touch)
 		{
 			if (touch)
 			{
@@ -1007,7 +1007,7 @@ class CharacterEditorState extends MusicBeatState
 
 		var closeText:ShadowLabel = new ShadowLabel(pad, panelHeight - pad - 20, '', ShadowStyle.FONT_SIZE_SM, ShadowStyle.TEXT_SECONDARY);
 		UI_help.add(closeText);
-		touchTexts.add(touch -> closeText.text = '${touch ? 'Touch F' : 'Press ESC or F1'} to close');
+		inputTexts.add(touch -> closeText.text = '${touch ? 'Touch F' : 'Press ESC or F1'} to close');
 	}
 
 	function parseImageInput(text:String):Array<String>

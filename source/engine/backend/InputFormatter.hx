@@ -105,6 +105,32 @@ class InputFormatter
 		}
 	}
 
+	/**
+	 * The button or key of whatever was used last.
+	 * @param gamepad The gamepad's button, `gamepadBinds` has the ones that can be changed.
+	 * @param button The touch button's name.
+	 * @param key The key's name.
+	 */
+	public static function getInputName(gamepad:FlxGamepadInputID, button:String, key:String):String
+	{
+		if (Funkin.controls.controllerMode)
+			return getGamepadName(gamepad).toUpperCase();
+
+		return Funkin.controls.touchShown ? button : key;
+	}
+
+	/**
+	 * What to do with it: a touch button is touched, everything else is pressed.
+	 */
+	public static function getPressName():String
+		return Funkin.controls.touchShown && !Funkin.controls.controllerMode ? 'Touch' : 'Press';
+
+	/**
+	 * What the menus show while they wait for the new key or button of a bind.
+	 */
+	public static function getBindingText():String
+		return 'Hold ${getInputName(B, 'B', 'ESC')} to Cancel\nHold ${getInputName(BACK, 'C', 'Backspace')} to Delete';
+
 	public static function getGamepadName(key:FlxGamepadInputID)
 	{
 		var gamepad:FlxGamepad = FlxG.gamepads.firstActive;

@@ -83,7 +83,7 @@ class DialogueEditorState extends MusicBeatState
 		
 		addEditorBox();
 		changeText();
-		touchTexts.add(function(touch)
+		inputTexts.add(function(touch)
 		{
 			final keys:Array<String> = touch ? ['Touch A', 'Touch X'] : ['Press O', 'Press P'];
 			addLineText.text = '${keys[0]} to remove the current dialogue line, ${keys[1]} to add another line after the current one.';

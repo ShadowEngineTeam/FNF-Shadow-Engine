@@ -1,9 +1,9 @@
-package mobile.input;
+package backend.input;
 
 /**
- * For texts that name a key or a touch button. They change with what was used last, like the touch pad itself.
+ * For texts that name a key, a gamepad button or a touch button. They change with what was used last.
  */
-class TouchTexts
+class InputTexts
 {
 	final setters:Array<Bool->Void> = [];
 	var touch:Bool = false;

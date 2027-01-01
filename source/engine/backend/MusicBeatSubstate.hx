@@ -63,7 +63,7 @@ class MusicBeatSubstate extends FlxSubState implements IMusicState
 	public var luaTouchPadCam:ShadowCamera;
 	public var mobileControls:IMobileControls;
 	public var mobileControlsCam:ShadowCamera;
-	public final touchTexts:mobile.input.TouchTexts = new mobile.input.TouchTexts();
+	public final inputTexts:backend.input.InputTexts = new backend.input.InputTexts();
 
 	public function addTouchPad(DPad:String, Action:String)
 	{
@@ -336,7 +336,7 @@ class MusicBeatSubstate extends FlxSubState implements IMusicState
 			MusicBeatState.timePassedOnState += elapsed;
 		var oldStep:Int = curStep;
 
-		touchTexts.update();
+		inputTexts.update();
 		updateCurStep();
 		updateBeat();
 

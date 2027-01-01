@@ -1,5 +1,6 @@
 package options;
 
+import backend.InputFormatter;
 import flixel.addons.display.FlxBackdrop;
 import flixel.addons.display.FlxGridOverlay;
 import flixel.addons.display.shapes.FlxShapeCircle;
@@ -96,11 +97,11 @@ class NotesSubState extends MusicBeatSubstate
 		text.alignment = CENTERED;
 		text.setScale(0.4);
 		add(text);
-		touchTexts.add(function(touch)
+		inputTexts.add(function(touch)
 		{
 			final pointed:Bool = touch || Funkin.controls.controllerMode;
 			text.x = pointed ? 44 : 50;
-			text.text = pointed ? Funkin.controls.getPressName().toUpperCase() : 'CTRL';
+			text.text = pointed ? InputFormatter.getPressName().toUpperCase() : 'CTRL';
 		});
 
 		copyButton = new FlxSprite(760, 50).loadGraphic(Paths.image('noteColorMenu/copy'));
@@ -165,11 +166,11 @@ class NotesSubState extends MusicBeatSubstate
 		tipTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		tipTxt.borderSize = 2;
 		add(tipTxt);
-		touchTexts.add(function(touch)
+		inputTexts.add(function(touch)
 		{
 			// The button is where the text would be
 			tip.y = touch ? 0 : tipY;
-			tip.text = '${Funkin.controls.getPressName()} ${getResetName()} to Reset the selected Note Part.';
+			tip.text = '${InputFormatter.getPressName()} ${getResetName()} to Reset the selected Note Part.';
 			updateTip();
 		});
 
@@ -196,13 +197,13 @@ class NotesSubState extends MusicBeatSubstate
 	}
 
 	function getResetName():String
-		return Funkin.controls.getInputName(Funkin.controls.gamepadBinds['reset'][0], 'C', 'RESET');
+		return InputFormatter.getInputName(Funkin.controls.gamepadBinds['reset'][0], 'C', 'RESET');
 
 	function updateTip()
 	{
 		tipTxt.visible = !Funkin.controls.touchShown;
 		if (tipTxt.visible)
-			tipTxt.text = 'Hold ${Funkin.controls.getInputName(LEFT_SHOULDER, '', 'Shift')} + Press ${getResetName()} to fully reset the selected Note.';
+			tipTxt.text = 'Hold ${InputFormatter.getInputName(LEFT_SHOULDER, '', 'Shift')} + Press ${getResetName()} to fully reset the selected Note.';
 	}
 
 	var _storedColor:FlxColor;

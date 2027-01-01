@@ -99,7 +99,7 @@ class NoteSplashDebugState extends MusicBeatState
 		tipText.setFormat(null, ShadowStyle.FONT_SIZE_MD, FlxColor.WHITE, CENTER);
 		tipText.scrollFactor.set();
 		add(tipText);
-		touchTexts.add(touch -> tipText.text = '${touch ? 'Touch F' : 'Press F1'} for Help');
+		inputTexts.add(touch -> tipText.text = '${touch ? 'Touch F' : 'Press F1'} for Help');
 
 		var settingsPanelW:Int = 400;
 		var settingsPanelH:Int = 240;
@@ -250,7 +250,7 @@ class NoteSplashDebugState extends MusicBeatState
 		makeHelpUI();
 		loadFrames();
 		changeSelection();
-		touchTexts.add(_ -> updateAnimText());
+		inputTexts.add(_ -> updateAnimText());
 		super.create();
 		#if FEATURE_MOBILE_CONTROLS
 		addTouchPad("NOTE_SPLASH_DEBUG", "NOTE_SPLASH_DEBUG");
@@ -671,7 +671,7 @@ class NoteSplashDebugState extends MusicBeatState
 		contentText.setFormat(Paths.font(ShadowStyle.FONT_DEFAULT), ShadowStyle.FONT_SIZE_LG, ShadowStyle.TEXT_SECONDARY);
 		contentText.scrollFactor.set();
 		UI_help.add(contentText);
-		touchTexts.add(function(touch)
+		inputTexts.add(function(touch)
 		{
 			if (touch)
 			{
@@ -696,7 +696,7 @@ class NoteSplashDebugState extends MusicBeatState
 		closeText.setFormat(Paths.font(ShadowStyle.FONT_DEFAULT), ShadowStyle.FONT_SIZE_MD, ShadowStyle.TEXT_SECONDARY, CENTER);
 		closeText.scrollFactor.set();
 		UI_help.add(closeText);
-		touchTexts.add(touch -> closeText.text = '${touch ? 'Touch F' : 'Press ESC or F1'} to close');
+		inputTexts.add(touch -> closeText.text = '${touch ? 'Touch F' : 'Press ESC or F1'} to close');
 	}
 
 	override function destroy()

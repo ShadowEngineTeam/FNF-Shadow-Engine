@@ -87,7 +87,7 @@ class DialogueCharacterEditorState extends MusicBeatState
 		tipText.cameras = [camHUD];
 		tipText.scrollFactor.set();
 		add(tipText);
-		touchTexts.add(_ -> updateTipText());
+		inputTexts.add(_ -> updateTipText());
 
 		offsetLoopText = new FlxText(10, 10, 0, '', 32);
 		offsetLoopText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);

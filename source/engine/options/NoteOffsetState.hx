@@ -1,5 +1,6 @@
 package options;
 
+import backend.InputFormatter;
 import backend.StageData;
 import objects.Character;
 import objects.Bar;
@@ -174,7 +175,7 @@ class NoteOffsetState extends MusicBeatState
 		controllerPointer.cameras = [camHUD];
 		add(controllerPointer);
 
-		touchTexts.add(_ -> updateMode());
+		inputTexts.add(_ -> updateMode());
 		_lastControllerMode = true;
 
 		Conductor.bpm = 128.0;
@@ -582,7 +583,7 @@ class NoteOffsetState extends MusicBeatState
 		else
 			str = 'Note/Beat Delay';
 
-		final str2:String = '(${Funkin.controls.getPressName()} ${Funkin.controls.getInputName(START, 'A', 'Accept')} to Switch)';
+		final str2:String = '(${InputFormatter.getPressName()} ${InputFormatter.getInputName(START, 'A', 'Accept')} to Switch)';
 		changeModeText.text = '< ${str.toUpperCase()} ${str2.toUpperCase()} >';
 	}
 

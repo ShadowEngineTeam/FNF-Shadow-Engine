@@ -1,5 +1,6 @@
 package states;
 
+import backend.InputFormatter;
 import flixel.effects.FlxFlicker;
 import lime.app.Application;
 import flixel.addons.transition.FlxTransitionableState;
@@ -19,11 +20,11 @@ class FlashingState extends MusicBeatState
 
 		warnText = new FlxText(0, 0, FlxG.width, '', 32);
 		warnText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER);
-		touchTexts.add(function(_)
+		inputTexts.add(function(_)
 		{
-			final press:String = Funkin.controls.getPressName();
-			final accept:String = Funkin.controls.getInputName(Funkin.controls.gamepadBinds['accept'][0], 'A', 'ENTER');
-			final back:String = Funkin.controls.getInputName(Funkin.controls.gamepadBinds['back'][0], 'B', 'ESCAPE');
+			final press:String = InputFormatter.getPressName();
+			final accept:String = InputFormatter.getInputName(Funkin.controls.gamepadBinds['accept'][0], 'A', 'ENTER');
+			final back:String = InputFormatter.getInputName(Funkin.controls.gamepadBinds['back'][0], 'B', 'ESCAPE');
 			warnText.text = 'Hey, watch out!\n
 			This Engine contains some flashing lights!\n
 			$press $accept to disable them now or go to Options Menu.\n

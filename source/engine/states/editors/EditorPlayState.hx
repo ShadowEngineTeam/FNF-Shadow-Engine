@@ -156,7 +156,7 @@ class EditorPlayState extends MusicBeatSubstate
 		tipText.borderSize = 2;
 		tipText.scrollFactor.set();
 		add(tipText);
-		touchTexts.add(touch -> tipText.text = '${touch ? 'Touch P' : 'Press ESC'} to Go Back to Chart Editor');
+		inputTexts.add(touch -> tipText.text = '${touch ? 'Touch P' : 'Press ESC'} to Go Back to Chart Editor');
 		FlxG.mouse.visible = false;
 
 		generateSong(PlayState.SONG.song);
