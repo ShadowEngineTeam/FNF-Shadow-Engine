@@ -92,24 +92,15 @@ class NotesSubState extends MusicBeatSubstate
 		bg.alpha = 0.25;
 		add(bg);
 
-		var sigh:String;
-		var sighPosX:Int;
-
-		if (Funkin.controls.mobileC)
-		{
-			sigh = "PRESS";
-			sighPosX = 44;
-		}
-		else
-		{
-			sigh = "CTRL";
-			sighPosX = 50;
-		}
-
-		var text:Alphabet = new Alphabet(sighPosX, 86, sigh, false);
+		var text:Alphabet = new Alphabet(50, 86, '', false);
 		text.alignment = CENTERED;
 		text.setScale(0.4);
 		add(text);
+		touchTexts.add(function(touch)
+		{
+			text.x = touch ? 44 : 50;
+			text.text = touch ? 'TOUCH' : 'CTRL';
+		});
 
 		copyButton = new FlxSprite(760, 50).loadGraphic(Paths.image('noteColorMenu/copy'));
 		copyButton.alpha = 0.6;
@@ -163,19 +154,8 @@ class NotesSubState extends MusicBeatSubstate
 
 		var tipX = 20;
 		var tipY = 660;
-		var tipText:String;
 
-		if (Funkin.controls.mobileC)
-		{
-			tipText = "Press C to Reset the selected Note Part.";
-			tipY = 0;
-		}
-		else
-		{
-			tipText = "Press RELOAD to Reset the selected Note Part.";
-		}
-
-		var tip:FlxText = new FlxText(tipX, tipY, 0, tipText, 16);
+		var tip:FlxText = new FlxText(tipX, tipY, 0, '', 16);
 		tip.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		tip.borderSize = 2;
 		add(tip);
@@ -184,7 +164,13 @@ class NotesSubState extends MusicBeatSubstate
 		tipTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		tipTxt.borderSize = 2;
 		add(tipTxt);
-		updateTip();
+		touchTexts.add(function(touch)
+		{
+			// The button is where the text would be
+			tip.y = touch ? 0 : tipY;
+			tip.text = touch ? 'Touch C to Reset the selected Note Part.' : 'Press RELOAD to Reset the selected Note Part.';
+			updateTip();
+		});
 
 		controllerPointer = new FlxShapeCircle(0, 0, 20, {thickness: 0}, FlxColor.WHITE);
 		controllerPointer.offset.set(20, 20);
@@ -210,7 +196,8 @@ class NotesSubState extends MusicBeatSubstate
 
 	function updateTip()
 	{
-		if (!Funkin.controls.mobileC)
+		tipTxt.visible = !Funkin.controls.touchShown;
+		if (tipTxt.visible)
 			tipTxt.text = 'Hold ' + (!Funkin.controls.controllerMode ? 'Shift' : 'Left Shoulder Button') + ' + Press RESET key to fully reset the selected Note.';
 	}
 

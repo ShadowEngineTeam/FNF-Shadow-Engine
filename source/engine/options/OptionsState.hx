@@ -30,18 +30,6 @@ class OptionsState extends MusicBeatState
 
 	var tipText:FlxText;
 
-	// Which key goes to the mobile controls menu depends on whether touch is detected, which can change while
-	// this is open (the web build only knows after the first touch), so it is checked every frame
-	function getMobileText():String
-	{
-		#if FEATURE_MOBILE_CONTROLS
-		final mobileKey:String = Funkin.controls.mobileC ? #if android 'X' #else 'C' #end : 'CTRL';
-		return 'Press ${mobileKey} to Go Mobile Controls Menu';
-		#else
-		return '';
-		#end
-	}
-
 	function openSelectedSubstate(label:String)
 	{
 		persistentUpdate = false;
@@ -92,12 +80,15 @@ class OptionsState extends MusicBeatState
 
 		var tipY:Int = FlxG.height - 24;
 
-		tipText = new FlxText(150, tipY, 0, getMobileText(), 16);
+		tipText = new FlxText(150, tipY, 0, '', 16);
 		tipText.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		tipText.borderSize = 1.25;
 		tipText.scrollFactor.set();
 		tipText.antialiasing = ClientPrefs.data.antialiasing;
 		add(tipText);
+		#if FEATURE_MOBILE_CONTROLS
+		touchTexts.add(touch -> tipText.text = '${touch ? #if android 'Touch X' #else 'Touch C' #end : 'Press CTRL'} to Go Mobile Controls Menu');
+		#end
 
 		grpOptions = new FlxTypedGroup<Alphabet>();
 		add(grpOptions);
@@ -153,12 +144,6 @@ class OptionsState extends MusicBeatState
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
-
-		#if FEATURE_MOBILE_CONTROLS
-		final mobileText:String = getMobileText();
-		if (tipText.text != mobileText)
-			tipText.text = mobileText;
-		#end
 
 		if (!exiting)
 		{

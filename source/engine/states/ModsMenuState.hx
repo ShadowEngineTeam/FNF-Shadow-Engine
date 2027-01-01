@@ -60,10 +60,6 @@ class ModsMenuState extends MusicBeatState
 
 	override function create()
 	{
-		var daButton:String = "BACKSPACE";
-
-		if (Funkin.controls.mobileC)
-			daButton = 'B';
 		Paths.clearStoredMemory();
 		Paths.clearUnusedMemory();
 		persistentUpdate = false;
@@ -195,13 +191,16 @@ class ModsMenuState extends MusicBeatState
 			buttonEnableAll.visible = true;
 
 			var myX = bgList.x + bgList.width + 20;
-			noModsTxt = new FlxText(myX, 0, FlxG.width - myX - 20, "NO MODS INSTALLED\nPRESS " + daButton + " TO EXIT OR INSTALL A MOD", 48);
-			if (FlxG.random.bool(0.1))
-				noModsTxt.text += '\nBITCH.'; // meanie
+			noModsTxt = new FlxText(myX, 0, FlxG.width - myX - 20, '', 48);
+			final meanie:String = FlxG.random.bool(0.1) ? '\nBITCH.' : '';
 			noModsTxt.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 			noModsTxt.borderSize = 2;
 			add(noModsTxt);
-			noModsTxt.screenCenter(Y);
+			touchTexts.add(function(touch)
+			{
+				noModsTxt.text = 'NO MODS INSTALLED\n${touch ? 'TOUCH B' : 'PRESS BACKSPACE'} TO EXIT OR INSTALL A MOD$meanie';
+				noModsTxt.screenCenter(Y);
+			});
 
 			var txt = new FlxText(bgList.x + 15, bgList.y + 15, bgList.width - 30, "No Mods found.", 16);
 			txt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE);
@@ -359,10 +358,11 @@ class ModsMenuState extends MusicBeatState
 		bottomBG.alpha = 0.6;
 		add(bottomBG);
 
-		var bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, "Press " + daButton + " To Leave", 16);
+		var bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, '', 16);
 		bottomText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER);
 		bottomText.scrollFactor.set();
 		add(bottomText);
+		touchTexts.add(touch -> bottomText.text = '${touch ? 'Touch B' : 'Press BACKSPACE'} To Leave');
 
 		#if FEATURE_MOBILE_CONTROLS
 		addTouchPad("UP_DOWN", "B");

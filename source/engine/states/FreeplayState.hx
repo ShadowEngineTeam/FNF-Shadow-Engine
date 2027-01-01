@@ -49,7 +49,6 @@ class FreeplayState extends MusicBeatState
 	var lerpSelected:Float = 0;
 	var holdTime:Float = 0;
 	var curPlaying:Bool = false;
-	var bottomString:String;
 
 	override function create():Void
 	{
@@ -140,13 +139,12 @@ class FreeplayState extends MusicBeatState
 		add(bottomBG = new FlxSprite(0, FlxG.height - 26).makeGraphic(FlxG.width, 26, 0xFF000000));
 		bottomBG.alpha = 0.6;
 
-		bottomString = Funkin.controls.mobileC ? 'Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(START).toUpperCase() : 'X'} to listen to the Song / Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(LEFT_STICK_CLICK).toUpperCase() : 'C'} to open the Gameplay Changers Menu / Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(BACK).toUpperCase() : 'Y'} to Reset your Score and Accuracy.' : 'Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(START).toUpperCase() : 'SPACE'} to listen to the Song / Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(LEFT_STICK_CLICK).toUpperCase() : 'CTRL'} to open the Gameplay Changers Menu / Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(BACK).toUpperCase() : 'R'} to Reset your Score and Accuracy.';
-
-		add(bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, bottomString, 16));
+		add(bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, '', 16));
 		bottomText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER);
 		bottomText.scrollFactor.set();
 
 		add(player = new MusicPlayer(this));
+		touchTexts.add(_ -> updateBottomText());
 
 		changeSelection();
 		updateTexts();
@@ -157,6 +155,19 @@ class FreeplayState extends MusicBeatState
 
 		super.create();
 		Paths.clearUnusedMemory();
+	}
+
+	public function updateBottomText():Void
+	{
+		final touch:Bool = Funkin.controls.touchShown;
+		final press:String = touch && !Funkin.controls.controllerMode ? 'Touch' : 'Press';
+		function getName(gamepad:flixel.input.gamepad.FlxGamepadInputID, button:String, key:String):String
+			return Funkin.controls.controllerMode ? InputFormatter.getGamepadName(gamepad).toUpperCase() : touch ? button : key;
+
+		if (player.playingMusic)
+			bottomText.text = '$press ${getName(START, 'X', 'SPACE')} to Pause / $press ${getName(A, 'B', 'ESC')} to Exit / $press ${getName(BACK, 'Y', 'R')} to Reset the Song';
+		else
+			bottomText.text = '$press ${getName(START, 'X', 'SPACE')} to listen to the Song / $press ${getName(LEFT_STICK_CLICK, 'C', 'CTRL')} to open the Gameplay Changers Menu / $press ${getName(BACK, 'Y', 'R')} to Reset your Score and Accuracy.';
 	}
 
 	override function closeSubState():Void

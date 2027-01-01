@@ -247,13 +247,10 @@ class MusicPlayer extends FlxGroup
 		instance.holdTime = 0;
 		playbackRate = 1;
 		updatePlaybackTxt();
+		instance.updateBottomText();
 
 		if (playingMusic)
 		{
-			if (Funkin.controls.mobileC)
-				instance.bottomText.text = 'Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(START).toUpperCase() : 'X'} to Pause / Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(A).toUpperCase() : 'B'} to Exit / Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(BACK).toUpperCase() : 'Y'} to Reset the Song';
-			else
-				instance.bottomText.text = 'Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(START).toUpperCase() : 'SPACE'} to Pause / Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(A).toUpperCase() : 'ESC'} to Exit / Press ${Funkin.controls.controllerMode ? InputFormatter.getGamepadName(BACK).toUpperCase() : 'R'} to Reset the Song';
 			positionSong();
 
 			progressBar.setRange(0, FlxG.sound.music.length);
@@ -268,7 +265,6 @@ class MusicPlayer extends FlxGroup
 			progressBar.setParent(null, "");
 			progressBar.numDivisions = 0;
 
-			instance.bottomText.text = instance.bottomString;
 			instance.positionHighscore();
 		}
 		progressBar.updateBar();

@@ -62,18 +62,7 @@ class DialogueEditorState extends MusicBeatState
 
 		FlxG.mouse.visible = true;
 
-		var lineTxt:String;
-
-		if (Funkin.controls.mobileC)
-		{
-			lineTxt = "Press A to remove the current dialogue line, Press X to add another line after the current one.";
-		}
-		else
-		{
-			lineTxt = "Press O to remove the current dialogue line, Press P to add another line after the current one.";
-		}
-
-		var addLineText:FlxText = new FlxText(10, 10, FlxG.width - 20, lineTxt, 8);
+		var addLineText:FlxText = new FlxText(10, 10, FlxG.width - 20, '', 8);
 		addLineText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		addLineText.scrollFactor.set();
 		add(addLineText);
@@ -94,6 +83,13 @@ class DialogueEditorState extends MusicBeatState
 		
 		addEditorBox();
 		changeText();
+		touchTexts.add(function(touch)
+		{
+			final keys:Array<String> = touch ? ['Touch A', 'Touch X'] : ['Press O', 'Press P'];
+			addLineText.text = '${keys[0]} to remove the current dialogue line, ${keys[1]} to add another line after the current one.';
+			updateAnimText();
+			updateLineText();
+		});
 		#if FEATURE_MOBILE_CONTROLS
 		addTouchPad("LEFT_FULL", "A_B_X_Y");
 		#end
@@ -285,33 +281,7 @@ class DialogueEditorState extends MusicBeatState
 		character.playAnim(); // Plays random animation
 		characterAnimSpeed();
 
-		if (character.animation.curAnim != null && character.jsonFile.animations != null)
-		{
-			if (Funkin.controls.mobileC)
-			{
-				animText.text = 'Animation: '
-					+ character.jsonFile.animations[curAnim].anim
-						+ ' ('
-						+ (curAnim + 1)
-						+ ' / '
-						+ character.jsonFile.animations.length
-						+ ') - Press UP or DOWN to scroll';
-			}
-			else
-			{
-				animText.text = 'Animation: '
-					+ character.jsonFile.animations[curAnim].anim
-						+ ' ('
-						+ (curAnim + 1)
-						+ ' / '
-						+ character.jsonFile.animations.length
-						+ ') - Press W or S to scroll';
-			}
-		}
-		else
-		{
-			animText.text = 'ERROR! NO ANIMATIONS FOUND';
-		}
+		updateAnimText();
 	}
 
 	private static var DEFAULT_TEXT:String = "coolswag";
@@ -443,16 +413,7 @@ class DialogueEditorState extends MusicBeatState
 						character.playAnim(animToPlay, daText.finishedText);
 						dialogueFile.dialogue[curSelected].expression = animToPlay;
 					}
-					if (Funkin.controls.mobileC)
-					{
-						animText.text = 'Animation: ' + animToPlay + ' (' + (curAnim + 1) + ' / ' + character.jsonFile.animations.length
-							+ ') - Press UP or DOWN to scroll';
-					}
-					else
-					{
-						animText.text = 'Animation: ' + animToPlay + ' (' + (curAnim + 1) + ' / ' + character.jsonFile.animations.length
-							+ ') - Press W or S to scroll';
-					}
+					updateAnimText();
 				}
 				if (controlText[i])
 				{
@@ -520,41 +481,25 @@ class DialogueEditorState extends MusicBeatState
 				}
 			}
 			character.playAnim(character.jsonFile.animations[curAnim].anim, daText.finishedText);
-			if (Funkin.controls.mobileC)
-			{
-				animText.text = 'Animation: '
-					+ character.jsonFile.animations[curAnim].anim
-						+ ' ('
-						+ (curAnim + 1)
-						+ ' / '
-						+ leLength
-						+ ') - Press UP or DOWN to scroll';
-			}
-			else
-			{
-				animText.text = 'Animation: '
-					+ character.jsonFile.animations[curAnim].anim
-						+ ' ('
-						+ (curAnim + 1)
-						+ ' / '
-						+ leLength
-						+ ') - Press W or S to scroll';
-			}
 		}
-		else
-		{
-			animText.text = 'ERROR! NO ANIMATIONS FOUND';
-		}
+		updateAnimText();
 		characterAnimSpeed();
 
-		if (Funkin.controls.mobileC)
-		{
-			selectedText.text = 'Line: (' + (curSelected + 1) + ' / ' + dialogueFile.dialogue.length + ') - Press LEFT or RIGHT to scroll';
-		}
-		else
-		{
-			selectedText.text = 'Line: (' + (curSelected + 1) + ' / ' + dialogueFile.dialogue.length + ') - Press A or D to scroll';
-		}
+		updateLineText();
+	}
+
+	function updateAnimText():Void
+	{
+		final anims:Array<DialogueAnimArray> = character.jsonFile.animations;
+		final keys:String = Funkin.controls.touchShown ? 'Touch UP or DOWN' : 'Press W or S';
+		animText.text = anims != null
+			&& anims.length > 0 ? 'Animation: ${anims[curAnim].anim} (${curAnim + 1} / ${anims.length}) - $keys to scroll' : 'ERROR! NO ANIMATIONS FOUND';
+	}
+
+	function updateLineText():Void
+	{
+		final keys:String = Funkin.controls.touchShown ? 'Touch LEFT or RIGHT' : 'Press A or D';
+		selectedText.text = 'Line: (${curSelected + 1} / ${dialogueFile.dialogue.length}) - $keys to scroll';
 	}
 
 	function characterAnimSpeed()

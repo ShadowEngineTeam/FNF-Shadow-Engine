@@ -368,7 +368,7 @@ class ChartingState extends MusicBeatState
 
 		UI_infoPanel.x = (FlxG.width - UI_infoPanel.width - UI_box.width) - (ShadowStyle.SPACING_LG * 2);
 
-		var tipText:FlxText = new FlxText(FlxG.width - 300, FlxG.height - 24, 300, 'Press ${(Funkin.controls.mobileC) ? "F" : "F1"} for Help', 16);
+		var tipText:FlxText = new FlxText(FlxG.width - 300, FlxG.height - 24, 300, '', 16);
 		tipText.setFormat(null, 16, FlxColor.WHITE, RIGHT, OUTLINE_FAST, FlxColor.BLACK);
 		tipText.borderColor = FlxColor.BLACK;
 		tipText.scrollFactor.set();
@@ -398,6 +398,7 @@ class ChartingState extends MusicBeatState
 		// RAAAHH ⚔💀🛡 -- mrchaoss
 		add(UI_infoPanel);
 		add(tipText);
+		touchTexts.add(touch -> tipText.text = '${touch ? 'Touch F' : 'Press F1'} for Help');
 
 		if (lastSong != currentSongName)
 		{
@@ -1645,30 +1646,32 @@ class ChartingState extends MusicBeatState
 		var titleLabel:ShadowLabel = new ShadowLabel(pad, pad, "Controls Help", 24, ShadowStyle.TEXT_PRIMARY);
 		UI_help.add(titleLabel);
 
-		var helpStr:String;
-		if (Funkin.controls.mobileC)
-		{
-			helpStr = "Up/Down - Change Conductor's strum time\nLeft/Right - Go to the previous/next section\n"
-				+ "G - Reset Song Playback Rate\n"
-				+ "Hold Y to move 4x faster\nHold H and touch on an arrow to select it\nV/D - Zoom in/out\n\n" +
-				"C - Test your chart inside Chart Editor\nA - Play your chart\n" +
-				"Up/Down (On The Right) - Decrease/Increase Note Sustain Length\nX - Stop/Resume Song";
-		}
-		else
-		{
-			helpStr = "W/S or Mouse Wheel - Change Conductor's strum time\nA/D - Go to the previous/next section\n"
-				+ "Left/Right - Change Snap\nUp/Down - Change Conductor's Strum Time with Snapping\n"
-				+ "Left Bracket / Right Bracket - Change Song Playback Rate (SHIFT to go Faster)\n"
-				+ "ALT + Left Bracket / Right Bracket - Reset Song Playback Rate\n"
-				+ "Hold Shift to move 4x faster\nHold Control and click on an arrow to select it\nZ/X - Zoom in/out\n\n" +
-				"Esc - Test your chart inside Chart Editor\nEnter - Play your chart\n" + "Q/E - Decrease/Increase Note Sustain Length\nSpace - Stop/Resume song";
-		}
-
-		var helpText:ShadowLabel = new ShadowLabel(pad, pad + 40, helpStr, ShadowStyle.FONT_SIZE_LG, ShadowStyle.TEXT_PRIMARY, panelWidth - (pad * 2));
+		var helpText:ShadowLabel = new ShadowLabel(pad, pad + 40, '', ShadowStyle.FONT_SIZE_LG, ShadowStyle.TEXT_PRIMARY, panelWidth - (pad * 2));
 		UI_help.add(helpText);
+		touchTexts.add(function(touch)
+		{
+			if (touch)
+			{
+				helpText.text = "Up/Down - Change Conductor's strum time\nLeft/Right - Go to the previous/next section\n"
+					+ "G - Reset Song Playback Rate\n"
+					+ "Hold Y to move 4x faster\nHold H and touch on an arrow to select it\nV/D - Zoom in/out\n\n" +
+					"C - Test your chart inside Chart Editor\nA - Play your chart\n" +
+					"Up/Down (On The Right) - Decrease/Increase Note Sustain Length\nX - Stop/Resume Song";
+			}
+			else
+			{
+				helpText.text = "W/S or Mouse Wheel - Change Conductor's strum time\nA/D - Go to the previous/next section\n"
+					+ "Left/Right - Change Snap\nUp/Down - Change Conductor's Strum Time with Snapping\n"
+					+ "Left Bracket / Right Bracket - Change Song Playback Rate (SHIFT to go Faster)\n"
+					+ "ALT + Left Bracket / Right Bracket - Reset Song Playback Rate\n"
+					+ "Hold Shift to move 4x faster\nHold Control and click on an arrow to select it\nZ/X - Zoom in/out\n\n" +
+					"Esc - Test your chart inside Chart Editor\nEnter - Play your chart\n" + "Q/E - Decrease/Increase Note Sustain Length\nSpace - Stop/Resume song";
+			}
+		});
 
-		var closeText:ShadowLabel = new ShadowLabel(pad, panelHeight - pad - 24, 'Press ${Funkin.controls.mobileC ? "F" : "ESC or F1"} to close', ShadowStyle.FONT_SIZE_MD, ShadowStyle.TEXT_SECONDARY);
+		var closeText:ShadowLabel = new ShadowLabel(pad, panelHeight - pad - 24, '', ShadowStyle.FONT_SIZE_MD, ShadowStyle.TEXT_SECONDARY);
 		UI_help.add(closeText);
+		touchTexts.add(touch -> closeText.text = '${touch ? 'Touch F' : 'Press ESC or F1'} to close');
 	}
 
 	var playerVocals:Null<Sound> = null;

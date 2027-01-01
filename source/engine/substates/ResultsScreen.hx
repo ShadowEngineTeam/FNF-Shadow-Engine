@@ -82,12 +82,12 @@ class ResultsScreen extends MusicBeatSubstate
 		comboText.scrollFactor.set();
 		add(comboText);
 
-		contText = new FlxText(FlxG.width - 800, FlxG.height + 50, 0,
-			'Press ${Funkin.controls.mobileC ? 'A' : 'ENTER'} to continue or ${Funkin.controls.mobileC ? 'B' : 'RESET'} to Restart Song.');
+		contText = new FlxText(FlxG.width - 800, FlxG.height + 50, 0, '');
 		contText.setFormat(Paths.font("Comfortaa-Bold.ttf"), 28, FlxColor.WHITE);
 		contText.setBorderStyle(FlxTextBorderStyle.OUTLINE, FlxColor.BLACK, 4, 1);
 		contText.scrollFactor.set();
 		add(contText);
+		touchTexts.add(touch -> contText.text = touch ? 'Touch A to continue or B to Restart Song.' : 'Press ENTER to continue or RESET to Restart Song.');
 
 		anotherBackground = new FlxSprite(FlxG.width - 500, 45).makeGraphic(450, 240, FlxColor.BLACK);
 		anotherBackground.scrollFactor.set();

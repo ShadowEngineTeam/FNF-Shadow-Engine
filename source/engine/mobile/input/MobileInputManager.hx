@@ -38,9 +38,15 @@ class MobileInputManager extends FlxTypedSpriteGroup<TouchButton>
 	{
 		super();
 		kind = Type.getClassName(Type.getClass(this));
-		shown = shownBy.exists(kind) ? shownBy.get(kind) : startsShown();
+		shown = shownBy.get(kind) ?? startsShown();
 		updateTrackedButtons();
 	}
+
+	/**
+	 * @param kind Of control, each is drawn or not on its own.
+	 */
+	public static function isShown(kind:Class<MobileInputManager>):Bool
+		return shownBy.get(Type.getClassName(kind)) ?? startsShown();
 
 	// The web build has the touch controls too, but starts with them drawn only on a touch device
 	static function startsShown():Bool

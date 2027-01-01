@@ -95,10 +95,11 @@ class NoteSplashDebugState extends MusicBeatState
 		}
 		reloadStrums();
 
-		var tipText:FlxText = new FlxText(0, FlxG.height - 30, FlxG.width, 'Press ${Funkin.controls.mobileC ? "F" : "F1"} for Help', 16);
+		var tipText:FlxText = new FlxText(0, FlxG.height - 30, FlxG.width, '', 16);
 		tipText.setFormat(null, ShadowStyle.FONT_SIZE_MD, FlxColor.WHITE, CENTER);
 		tipText.scrollFactor.set();
 		add(tipText);
+		touchTexts.add(touch -> tipText.text = '${touch ? 'Touch F' : 'Press F1'} for Help');
 
 		var settingsPanelW:Int = 400;
 		var settingsPanelH:Int = 240;
@@ -249,6 +250,7 @@ class NoteSplashDebugState extends MusicBeatState
 		makeHelpUI();
 		loadFrames();
 		changeSelection();
+		touchTexts.add(_ -> updateAnimText());
 		super.create();
 		#if FEATURE_MOBILE_CONTROLS
 		addTouchPad("NOTE_SPLASH_DEBUG", "NOTE_SPLASH_DEBUG");
@@ -279,7 +281,7 @@ class NoteSplashDebugState extends MusicBeatState
 			return;
 		}
 
-		if (FlxG.keys.justPressed.F1)
+		if (FlxG.keys.justPressed.F1 #if FEATURE_MOBILE_CONTROLS || touchPad.buttonF.justPressed #end)
 		{
 			UI_help.visible = true;
 			UI_helpOverlay.visible = true;
@@ -371,14 +373,7 @@ class NoteSplashDebugState extends MusicBeatState
 
 		if (FlxG.keys.justPressed.ENTER #if FEATURE_MOBILE_CONTROLS || touchPad.buttonA.justPressed #end)
 		{
-			if (Funkin.controls.mobileC)
-			{
-				savedText.text = 'Press A again to save.';
-			}
-			else
-			{
-				savedText.text = 'Press ENTER again to save.';
-			}
+			savedText.text = '${Funkin.controls.touchShown ? 'Touch A' : 'Press ENTER'} again to save.';
 			if (pressEnterToSave > 0) // save
 			{
 				saveFile();
@@ -417,7 +412,7 @@ class NoteSplashDebugState extends MusicBeatState
 				forceFrame = maxFrame - 1;
 			// trace('curFrame: $forceFrame');
 
-			curFrameText.text = 'Force Frame: ${forceFrame + 1} / $maxFrame\n(Press Q/E to change)';
+			updateAnimText();
 			splashes.forEachAlive(function(spr:FlxSprite)
 			{
 				spr.animation.curAnim.paused = true;
@@ -584,16 +579,6 @@ class NoteSplashDebugState extends MusicBeatState
 				curAnim = 1;
 			else if (curAnim < 1)
 				curAnim = maxAnims;
-			if (Funkin.controls.mobileC)
-			{
-				curAnimText.text = 'Current Animation: $curAnim / $maxAnims\n(Press Top UP/DOWN to change)';
-				curFrameText.text = 'Force Frame Disabled\n(Press X/E to change)';
-			}
-			else
-			{
-				curAnimText.text = 'Current Animation: $curAnim / $maxAnims\n(Press W/S to change)';
-				curFrameText.text = 'Force Frame Disabled\n(Press Q/E to change)';
-			}
 
 			for (i in 0...maxNotes)
 			{
@@ -608,12 +593,23 @@ class NoteSplashDebugState extends MusicBeatState
 				spr.offset.set(10 + offs[0], 10 + offs[1]);
 			}
 		}
-		else
+		updateAnimText();
+		updateOffsetText();
+	}
+
+	function updateAnimText():Void
+	{
+		if (maxAnims <= 0)
 		{
 			curAnimText.text = 'INVALID ANIMATION NAME';
 			curFrameText.text = '';
+			return;
 		}
-		updateOffsetText();
+
+		final touch:Bool = Funkin.controls.touchShown;
+		final frame:String = forceFrame < 0 ? 'Force Frame Disabled' : 'Force Frame: ${forceFrame + 1} / $maxFrame';
+		curAnimText.text = 'Current Animation: $curAnim / $maxAnims\n(${touch ? 'Touch Top UP/DOWN' : 'Press W/S'} to change)';
+		curFrameText.text = '$frame\n(${touch ? 'Touch X/E' : 'Press Q/E'} to change)';
 	}
 
 	function changeSelection(change:Int = 0)
@@ -671,34 +667,36 @@ class NoteSplashDebugState extends MusicBeatState
 		titleText.scrollFactor.set();
 		UI_help.add(titleText);
 
-		var helpContent:String;
-		if (Funkin.controls.mobileC)
-		{
-			helpContent = "Y - Reset/Play animation\n" + "A (twice) - Save to loaded Note Splash PNG's folder\n" + "Top LEFT/RIGHT - Change selected note\n"
-				+ "Arrow Keys - Change offset\n" + "W/S - Change animation\n" + "X/E - Change frame\n" + "C/V - Copy & Paste offsets\n"
-				+ "BACK - Return to Editor Menu";
-		}
-		else
-		{
-			helpContent = "SPACE - Reset/Play animation\n"
-				+ "ENTER (twice) - Save to loaded Note Splash PNG's folder\n"
-				+ "A/D - Change selected note\n"
-				+ "Arrow Keys - Change offset (Hold SHIFT for 10x)\n"
-				+ "W/S - Change animation\n"
-				+ "Q/E - Change frame\n"
-				+ "Ctrl + C/V - Copy & Paste offsets\n"
-				+ "ESCAPE - Return to Editor Menu";
-		}
-
-		var contentText:FlxText = new FlxText(ShadowStyle.SPACING_LG, ShadowStyle.SPACING_LG + 50, panelWidth - ShadowStyle.SPACING_LG * 2, helpContent);
+		var contentText:FlxText = new FlxText(ShadowStyle.SPACING_LG, ShadowStyle.SPACING_LG + 50, panelWidth - ShadowStyle.SPACING_LG * 2, '');
 		contentText.setFormat(Paths.font(ShadowStyle.FONT_DEFAULT), ShadowStyle.FONT_SIZE_LG, ShadowStyle.TEXT_SECONDARY);
 		contentText.scrollFactor.set();
 		UI_help.add(contentText);
+		touchTexts.add(function(touch)
+		{
+			if (touch)
+			{
+				contentText.text = "Y - Reset/Play animation\n" + "A (twice) - Save to loaded Note Splash PNG's folder\n" + "Top LEFT/RIGHT - Change selected note\n"
+					+ "Arrow Keys - Change offset\n" + "W/S - Change animation\n" + "X/E - Change frame\n" + "C/V - Copy & Paste offsets\n"
+					+ "BACK - Return to Editor Menu";
+			}
+			else
+			{
+				contentText.text = "SPACE - Reset/Play animation\n"
+					+ "ENTER (twice) - Save to loaded Note Splash PNG's folder\n"
+					+ "A/D - Change selected note\n"
+					+ "Arrow Keys - Change offset (Hold SHIFT for 10x)\n"
+					+ "W/S - Change animation\n"
+					+ "Q/E - Change frame\n"
+					+ "Ctrl + C/V - Copy & Paste offsets\n"
+					+ "ESCAPE - Return to Editor Menu";
+			}
+		});
 
-		var closeText:FlxText = new FlxText(0, panelHeight - 40, panelWidth, 'Press ${Funkin.controls.mobileC ? "F" : "ESC or F1"} to close');
+		var closeText:FlxText = new FlxText(0, panelHeight - 40, panelWidth, '');
 		closeText.setFormat(Paths.font(ShadowStyle.FONT_DEFAULT), ShadowStyle.FONT_SIZE_MD, ShadowStyle.TEXT_SECONDARY, CENTER);
 		closeText.scrollFactor.set();
 		UI_help.add(closeText);
+		touchTexts.add(touch -> closeText.text = '${touch ? 'Touch F' : 'Press ESC or F1'} to close');
 	}
 
 	override function destroy()

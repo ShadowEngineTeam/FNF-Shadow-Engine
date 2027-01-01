@@ -174,7 +174,7 @@ class NoteOffsetState extends MusicBeatState
 		controllerPointer.cameras = [camHUD];
 		add(controllerPointer);
 
-		updateMode();
+		touchTexts.add(_ -> updateMode());
 		_lastControllerMode = true;
 
 		Conductor.bpm = 128.0;
@@ -583,9 +583,9 @@ class NoteOffsetState extends MusicBeatState
 		else
 			str = 'Note/Beat Delay';
 
-		if (Funkin.controls.mobileC)
+		if (Funkin.controls.touchShown)
 		{
-			str2 = '(Press A to Switch)';
+			str2 = '(Touch A to Switch)';
 		}
 		else
 		{

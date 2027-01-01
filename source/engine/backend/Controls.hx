@@ -230,6 +230,11 @@ class Controls
 	public var requestedMobileC(get, default):IMobileControls; // for PlayState and EditorPlayState (hitbox and touchPad)
 	public var mobileC(get, never):Bool;
 
+	/**
+	 * Whether the touch pad is on the screen. Unlike `mobileC` it follows what was used last, so it's for texts that name a button.
+	 */
+	public var touchShown(get, never):Bool;
+
 	private function touchPadPressed(keys:Array<MobileInputID>):Bool
 	{
 		if (keys != null && requestedInstance.touchPad != null)
@@ -303,6 +308,12 @@ class Controls
 	private function get_mobileC():Bool
 	{
 		return #if FEATURE_MOBILE_CONTROLS TouchUtil.detected #else false #end;
+	}
+
+	@:noCompletion
+	private function get_touchShown():Bool
+	{
+		return #if FEATURE_MOBILE_CONTROLS MobileInputManager.isShown(TouchPad) #else false #end;
 	}
 
 	// IGNORE THESE

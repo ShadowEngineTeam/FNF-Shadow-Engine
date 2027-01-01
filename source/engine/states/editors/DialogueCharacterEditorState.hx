@@ -14,8 +14,6 @@ class DialogueCharacterEditorState extends MusicBeatState
 	var box:FlxSprite;
 	var daText:TypedAlphabet = null;
 
-	private static var TIP_TEXT_MAIN:String;
-	private static var TIP_TEXT_OFFSET:String;
 
 	var tipText:FlxText;
 	var offsetLoopText:FlxText;
@@ -84,40 +82,12 @@ class DialogueCharacterEditorState extends MusicBeatState
 		box.updateHitbox();
 		hudGroup.add(box);
 
-		if (Funkin.controls.mobileC)
-		{
-			TIP_TEXT_MAIN = '\nX - Reset Camera
-				\nY - Toggle Speech Bubble
-				\nA - Reset text';
-
-			TIP_TEXT_OFFSET = '\nX - Reset Camera
-				\nY - Toggle Ghosts
-				\nTop Arrow Keys - Move Looping animation offset (Red)
-				\nBottom Arrow Keys - Move Idle/Finished animation offset (Blue)
-				\nHold Z to move offsets 10x faster';
-		}
-		else
-		{
-			TIP_TEXT_MAIN = 'JKLI - Move camera (Hold Shift to move 4x faster)
-				\nQ/E - Zoom out/in
-				\nR - Reset Camera
-				\nH - Toggle Speech Bubble
-				\nSpace - Reset text';
-
-			TIP_TEXT_OFFSET = 'JKLI - Move camera (Hold Shift to move 4x faster)
-				\nQ/E - Zoom out/in
-				\nR - Reset Camera
-				\nH - Toggle Ghosts
-				\nWASD - Move Looping animation offset (Red)
-				\nArrow Keys - Move Idle/Finished animation offset (Blue)
-				\nHold Shift to move offsets 10x faster';
-		}
-
-		tipText = new FlxText(10, 10, FlxG.width - 20, TIP_TEXT_MAIN, 8);
+		tipText = new FlxText(10, 10, FlxG.width - 20, '', 8);
 		tipText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		tipText.cameras = [camHUD];
 		tipText.scrollFactor.set();
 		add(tipText);
+		touchTexts.add(_ -> updateTipText());
 
 		offsetLoopText = new FlxText(10, 10, 0, '', 32);
 		offsetLoopText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
@@ -573,6 +543,32 @@ class DialogueCharacterEditorState extends MusicBeatState
 	var lastTab:Int = TAB_CHARACTER;
 	var transitioning:Bool = false;
 
+	function updateTipText():Void
+	{
+		// Nothing is selected while it's made
+		final offsets:Bool = UI_mainbox != null && UI_mainbox.selectedTab == TAB_ANIMATIONS;
+		if (Funkin.controls.touchShown)
+			tipText.text = offsets ? '\nX - Reset Camera
+				\nY - Toggle Ghosts
+				\nTop Arrow Keys - Move Looping animation offset (Red)
+				\nBottom Arrow Keys - Move Idle/Finished animation offset (Blue)
+				\nHold Z to move offsets 10x faster' : '\nX - Reset Camera
+				\nY - Toggle Speech Bubble
+				\nA - Reset text';
+		else
+			tipText.text = offsets ? 'JKLI - Move camera (Hold Shift to move 4x faster)
+				\nQ/E - Zoom out/in
+				\nR - Reset Camera
+				\nH - Toggle Ghosts
+				\nWASD - Move Looping animation offset (Red)
+				\nArrow Keys - Move Idle/Finished animation offset (Blue)
+				\nHold Shift to move offsets 10x faster' : 'JKLI - Move camera (Hold Shift to move 4x faster)
+				\nQ/E - Zoom out/in
+				\nR - Reset Camera
+				\nH - Toggle Speech Bubble
+				\nSpace - Reset text';
+	}
+
 	override function update(elapsed:Float)
 	{
 		if (transitioning)
@@ -760,7 +756,7 @@ class DialogueCharacterEditorState extends MusicBeatState
 					mainGroup.alpha = 0;
 					ghostLoop.alpha = 0.6;
 					ghostIdle.alpha = 0.6;
-					tipText.text = TIP_TEXT_OFFSET;
+					updateTipText();
 					offsetLoopText.visible = true;
 					offsetIdleText.visible = true;
 					animText.visible = false;
@@ -772,7 +768,7 @@ class DialogueCharacterEditorState extends MusicBeatState
 					mainGroup.alpha = 1;
 					ghostLoop.alpha = 0;
 					ghostIdle.alpha = 0;
-					tipText.text = TIP_TEXT_MAIN;
+					updateTipText();
 					offsetLoopText.visible = false;
 					offsetIdleText.visible = false;
 					animText.visible = true;

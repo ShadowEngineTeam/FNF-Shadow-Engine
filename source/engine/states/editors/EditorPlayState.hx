@@ -151,17 +151,12 @@ class EditorPlayState extends MusicBeatSubstate
 		dataTxt.borderSize = 1.25;
 		add(dataTxt);
 
-		var daButton:String;
-		if (Funkin.controls.mobileC)
-			daButton = "P";
-		else
-			daButton = "ESC";
-
-		var tipText:FlxText = new FlxText(10, FlxG.height - 24, 0, 'Press ' + daButton + ' to Go Back to Chart Editor', 16);
+		var tipText:FlxText = new FlxText(10, FlxG.height - 24, 0, '', 16);
 		tipText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		tipText.borderSize = 2;
 		tipText.scrollFactor.set();
 		add(tipText);
+		touchTexts.add(touch -> tipText.text = '${touch ? 'Touch P' : 'Press ESC'} to Go Back to Chart Editor');
 		FlxG.mouse.visible = false;
 
 		generateSong(PlayState.SONG.song);

@@ -124,7 +124,7 @@ class CharacterEditorState extends MusicBeatState
 		animsTxtGroup.cameras = [camHUD];
 		add(animsTxtGroup);
 
-		var tipText:FlxText = new FlxText(FlxG.width - 300, FlxG.height - 24, 300, 'Press ${(Funkin.controls.mobileC) ? 'F' : 'F1'} for Help', 16);
+		var tipText:FlxText = new FlxText(FlxG.width - 300, FlxG.height - 24, 300, '', 16);
 		tipText.cameras = [camHUD];
 		tipText.setFormat(null, 16, FlxColor.WHITE, RIGHT, OUTLINE_FAST, FlxColor.BLACK);
 		tipText.borderColor = FlxColor.BLACK;
@@ -132,6 +132,7 @@ class CharacterEditorState extends MusicBeatState
 		tipText.borderSize = 1;
 		tipText.active = false;
 		add(tipText);
+		touchTexts.add(touch -> tipText.text = '${touch ? 'Touch F' : 'Press F1'} for Help');
 
 		cameraZoomText = new FlxText(0, 50, 200, 'Zoom: 1x');
 		cameraZoomText.setFormat(null, 16, FlxColor.WHITE, CENTER, OUTLINE_FAST, FlxColor.BLACK);
@@ -990,21 +991,23 @@ class CharacterEditorState extends MusicBeatState
 		var titleLabel:ShadowLabel = new ShadowLabel(pad, pad, "Controls Help", ShadowStyle.FONT_SIZE_LG, ShadowStyle.TEXT_PRIMARY);
 		UI_help.add(titleLabel);
 
-		var str:String;
-		if (Funkin.controls.mobileC)
-		{
-			str = "CAMERA\nX/Y - Camera Zoom In/Out\nZ - Reset Camera Zoom\n\nCHARACTER\nA - Reset Current Offset\nV/D - Previous/Next Animation\nArrow Buttons - Move Offset\n\nOTHER\nS - Toggle Silhouettes\nHold C - Move Offsets 10x faster and Camera 4x faster";
-		}
-		else
-		{
-			str = "CAMERA\nE/Q - Camera Zoom In/Out\nJ/K/L/I - Move Camera\nR - Reset Camera Zoom\n\nCHARACTER\nCtrl + R - Reset Current Offset\nCtrl + C - Copy Current Offset\nCtrl + V - Paste Copied Offset on Current Animation\nCtrl + Z - Undo Last Paste or Reset\nW/S - Previous/Next Animation\nSpace - Replay Animation\nArrow Keys/Mouse & Right Click - Move Offset\nA/D - Frame Advance (Back/Forward)\n\nOTHER\nF12 - Toggle Silhouettes\nHold Shift - Move Offsets 10x faster and Camera 4x faster\nHold Control - Move camera 4x slower";
-		}
-
-		var helpText:ShadowLabel = new ShadowLabel(pad, pad + 30, str, ShadowStyle.FONT_SIZE_MD, ShadowStyle.TEXT_PRIMARY, panelWidth - (pad * 2));
+		var helpText:ShadowLabel = new ShadowLabel(pad, pad + 30, '', ShadowStyle.FONT_SIZE_MD, ShadowStyle.TEXT_PRIMARY, panelWidth - (pad * 2));
 		UI_help.add(helpText);
+		touchTexts.add(function(touch)
+		{
+			if (touch)
+			{
+				helpText.text = "CAMERA\nX/Y - Camera Zoom In/Out\nZ - Reset Camera Zoom\n\nCHARACTER\nA - Reset Current Offset\nV/D - Previous/Next Animation\nArrow Buttons - Move Offset\n\nOTHER\nS - Toggle Silhouettes\nHold C - Move Offsets 10x faster and Camera 4x faster";
+			}
+			else
+			{
+				helpText.text = "CAMERA\nE/Q - Camera Zoom In/Out\nJ/K/L/I - Move Camera\nR - Reset Camera Zoom\n\nCHARACTER\nCtrl + R - Reset Current Offset\nCtrl + C - Copy Current Offset\nCtrl + V - Paste Copied Offset on Current Animation\nCtrl + Z - Undo Last Paste or Reset\nW/S - Previous/Next Animation\nSpace - Replay Animation\nArrow Keys/Mouse & Right Click - Move Offset\nA/D - Frame Advance (Back/Forward)\n\nOTHER\nF12 - Toggle Silhouettes\nHold Shift - Move Offsets 10x faster and Camera 4x faster\nHold Control - Move camera 4x slower";
+			}
+		});
 
-		var closeText:ShadowLabel = new ShadowLabel(pad, panelHeight - pad - 20, 'Press ${Funkin.controls.mobileC ? "F" : "ESC or F1"} to close', ShadowStyle.FONT_SIZE_SM, ShadowStyle.TEXT_SECONDARY);
+		var closeText:ShadowLabel = new ShadowLabel(pad, panelHeight - pad - 20, '', ShadowStyle.FONT_SIZE_SM, ShadowStyle.TEXT_SECONDARY);
 		UI_help.add(closeText);
+		touchTexts.add(touch -> closeText.text = '${touch ? 'Touch F' : 'Press ESC or F1'} to close');
 	}
 
 	function parseImageInput(text:String):Array<String>

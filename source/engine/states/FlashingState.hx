@@ -17,16 +17,17 @@ class FlashingState extends MusicBeatState
 		var bg:FlxSprite = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
 		add(bg);
 
-		final buttonBack:String = Funkin.controls.mobileC ? 'B' : 'ESCAPE';
-		final buttonAccept:String = Funkin.controls.mobileC ? 'A' : 'ENTER';
-
-		warnText = new FlxText(0, 0, FlxG.width, 'Hey, watch out!\n
-			This Engine contains some flashing lights!\n
-			Press $buttonAccept to disable them now or go to Options Menu.\n
-			Press $buttonBack to ignore this message.\n
-			You\'ve been warned!', 32);
+		warnText = new FlxText(0, 0, FlxG.width, '', 32);
 		warnText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER);
-		warnText.screenCenter(Y);
+		touchTexts.add(function(touch)
+		{
+			warnText.text = 'Hey, watch out!\n
+			This Engine contains some flashing lights!\n
+			${touch ? 'Touch A' : 'Press ENTER'} to disable them now or go to Options Menu.\n
+			${touch ? 'Touch B' : 'Press ESCAPE'} to ignore this message.\n
+			You\'ve been warned!';
+			warnText.screenCenter(Y);
+		});
 		add(warnText);
 
 		#if FEATURE_MOBILE_CONTROLS

@@ -61,6 +61,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 	public var luaTouchPadCam:ShadowCamera;
 	public var mobileControls:IMobileControls;
 	public var mobileControlsCam:ShadowCamera;
+	public final touchTexts:mobile.input.TouchTexts = new mobile.input.TouchTexts();
 
 	/** Scripts set this in onCreate when the song has a mechanic, so the extra button shows even if the player turned it off. **/
 	public var needsExtraButton:Bool = false;
@@ -362,6 +363,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 		var oldStep:Int = curStep;
 		timePassedOnState += elapsed;
 
+		touchTexts.update();
 		updateCurStep();
 		updateBeat();
 

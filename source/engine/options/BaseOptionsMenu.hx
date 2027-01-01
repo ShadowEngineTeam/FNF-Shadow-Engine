@@ -108,7 +108,15 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		#if FEATURE_MOBILE_CONTROLS
 		addTouchPad("LEFT_FULL", "A_B_C");
 		#end
+		touchTexts.add(function(touch)
+		{
+			if (bindingKey)
+				bindingText2.text = getBindingText(touch);
+		});
 	}
+
+	public static function getBindingText(touch:Bool):String
+		return touch ? "Hold B to Cancel\nHold C to Delete" : "Hold ESC to Cancel\nHold Backspace to Delete";
 
 	public function addOption(option:Option)
 	{
@@ -183,18 +191,7 @@ class BaseOptionsMenu extends MusicBeatSubstate
 						bindingText.alignment = CENTERED;
 						add(bindingText);
 
-						var funnyText:String;
-
-						if (Funkin.controls.mobileC)
-						{
-							funnyText = "Hold B to Cancel\nHold C to Delete";
-						}
-						else
-						{
-							funnyText = "Hold ESC to Cancel\nHold Backspace to Delete";
-						}
-
-						bindingText2 = new Alphabet(FlxG.width / 2, 340, funnyText, true);
+						bindingText2 = new Alphabet(FlxG.width / 2, 340, getBindingText(Funkin.controls.touchShown), true);
 						bindingText2.alignment = CENTERED;
 						add(bindingText2);
 

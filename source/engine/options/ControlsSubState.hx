@@ -112,10 +112,16 @@ class ControlsSubState extends MusicBeatSubstate
 		controllerSpr.animation.play(onKeyboardMode ? 'keyboard' : 'gamepad');
 		add(controllerSpr);
 
-		switchHint = new Alphabet(60, 90, getSwitchText(), false);
+		switchHint = new Alphabet(60, 90, '', false);
 		switchHint.alignment = CENTERED;
 		switchHint.setScale(0.4);
 		add(switchHint);
+		touchTexts.add(function(touch)
+		{
+			switchHint.text = getSwitchText(touch);
+			if (binding)
+				bindingText2.text = BaseOptionsMenu.getBindingText(touch);
+		});
 
 		#if FEATURE_MOBILE_CONTROLS
 		addTouchPad("LEFT_FULL", "A_B_C");
@@ -126,14 +132,13 @@ class ControlsSubState extends MusicBeatSubstate
 
 	var switchHint:Alphabet;
 
-	// The key that switches between keyboard and gamepad. It changes with whether touch is detected (the web
-	// build only knows after the first touch) and with the controller, so it is checked every frame
-	function getSwitchText():String
+	// The key that switches between keyboard and gamepad
+	function getSwitchText(touch:Bool):String
 	{
 		if (Funkin.controls.controllerMode)
 			return '${InputFormatter.getGamepadName(LEFT_SHOULDER).toUpperCase()}/${InputFormatter.getGamepadName(RIGHT_SHOULDER).toUpperCase()}';
 
-		return Funkin.controls.mobileC ? 'C' : 'CTRL';
+		return touch ? 'C' : 'CTRL';
 	}
 
 	var lastID:Int = 0;
@@ -296,10 +301,6 @@ class ControlsSubState extends MusicBeatSubstate
 
 	override function update(elapsed:Float)
 	{
-		final switchText:String = getSwitchText();
-		if (switchHint.text != switchText)
-			switchHint.text = switchText;
-
 		if (timeForMoving > 0) // Fix controller bug
 		{
 			timeForMoving = Math.max(0, timeForMoving - elapsed);
@@ -350,7 +351,7 @@ class ControlsSubState extends MusicBeatSubstate
 					bindingText.alignment = CENTERED;
 					add(bindingText);
 
-					bindingText2 = new Alphabet(FlxG.width / 2, 340, (Funkin.controls.mobileC) ? "Hold B to Cancel\nHold C to Delete" : "Hold ESC to Cancel\nHold Backspace to Delete", true);
+					bindingText2 = new Alphabet(FlxG.width / 2, 340, BaseOptionsMenu.getBindingText(Funkin.controls.touchShown), true);
 					bindingText2.alignment = CENTERED;
 					add(bindingText2);
 
