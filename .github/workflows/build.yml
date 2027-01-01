@@ -240,7 +240,12 @@ jobs:
           NAME="${{ inputs.name }}"
           case "$NAME" in macOS*) NAME="macOS" ;; esac
           if curl -fsSL --retry 3 -o shadowcode.zip "https://github.com/ShadowEngineTeam/ShadowCode/releases/latest/download/ShadowCode-${NAME// /-}.zip"; then
-            unzip -o shadowcode.zip -d "$FOLDER"
+            mkdir -p "$FOLDER"
+            # Git Bash has no unzip, but the tar of Windows opens zips
+            case "$NAME" in
+              Windows*) "$SYSTEMROOT/System32/tar.exe" -xf shadowcode.zip -C "$FOLDER" ;;
+              *) unzip -o shadowcode.zip -d "$FOLDER" ;;
+            esac
           else
             # The game offers to download it then, or says that the website has none
             echo "::warning::This build has no Shadow Code, there is no release of it for $NAME"
