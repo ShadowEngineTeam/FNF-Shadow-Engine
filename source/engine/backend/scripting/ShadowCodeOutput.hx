@@ -12,6 +12,7 @@ import sys.thread.Thread;
  */
 #if emscripten
 @:cppInclude('emscripten.h')
+@:cppInclude('string')
 #end
 class ShadowCodeOutput
 {
