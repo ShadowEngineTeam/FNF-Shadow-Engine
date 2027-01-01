@@ -363,6 +363,7 @@ class MusicBeatState extends FlxTransitionableState implements IMusicState
 		var oldStep:Int = curStep;
 		timePassedOnState += elapsed;
 
+		Funkin.controls.updateControllerMode();
 		inputTexts.update();
 		updateCurStep();
 		updateBeat();

@@ -177,6 +177,17 @@ class Controls
 
 	public var controllerMode:Bool = false;
 
+	/**
+	 * Makes `controllerMode` follow any button, key or touch, also those the screen doesn't use.
+	 */
+	public function updateControllerMode():Void
+	{
+		if (FlxG.gamepads.anyJustPressed(ANY))
+			controllerMode = true;
+		else if (FlxG.keys.justPressed.ANY #if FEATURE_MOBILE_CONTROLS || TouchUtil.justPressed #end)
+			controllerMode = false;
+	}
+
 	private function _myGamepadJustPressed(keys:Array<FlxGamepadInputID>):Bool
 	{
 		if (keys != null)

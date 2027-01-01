@@ -336,6 +336,7 @@ class MusicBeatSubstate extends FlxSubState implements IMusicState
 			MusicBeatState.timePassedOnState += elapsed;
 		var oldStep:Int = curStep;
 
+		Funkin.controls.updateControllerMode();
 		inputTexts.update();
 		updateCurStep();
 		updateBeat();

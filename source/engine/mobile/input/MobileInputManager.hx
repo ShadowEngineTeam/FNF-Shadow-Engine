@@ -74,8 +74,6 @@ class MobileInputManager extends FlxTypedSpriteGroup<TouchButton>
 	{
 		final key:Bool = FlxG.keys.justPressed.ANY || FlxG.gamepads.anyJustPressed(ANY);
 		final touch:Bool = TouchUtil.justPressed;
-		if (touch)
-			Funkin.controls.controllerMode = false;
 
 		if (key == touch || shown == touch)
 			return;
