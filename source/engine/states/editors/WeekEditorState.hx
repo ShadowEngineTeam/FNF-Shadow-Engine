@@ -382,22 +382,11 @@ class WeekEditorState extends MusicBeatState
 
 		if (assetName != null && assetName.length > 0)
 		{
-			#if FEATURE_MODS
-			var modPath = Paths.modsImages('menubackgrounds/menu_' + assetName);
-			if (FileSystem.exists(modPath))
+			var image:String = 'menubackgrounds/menu_' + assetName;
+			if (Paths.findImageFile(image) != null)
 			{
-				bgSprite.loadGraphic(modPath);
+				bgSprite.loadGraphic(Paths.image(image));
 				isMissing = false;
-			}
-			else
-			#end
-			{
-				var basePath = Paths.getPath('images/menubackgrounds/menu_' + assetName + '.png', IMAGE);
-				if (FileSystem.exists(basePath))
-				{
-					bgSprite.loadGraphic(basePath);
-					isMissing = false;
-				}
 			}
 		}
 
@@ -415,22 +404,11 @@ class WeekEditorState extends MusicBeatState
 
 		if (assetName != null && assetName.length > 0)
 		{
-			#if FEATURE_MODS
-			var modPath:String = Paths.modsImages('storymenu/' + assetName);
-			if (FileSystem.exists(modPath))
+			var image:String = 'storymenu/' + assetName;
+			if (Paths.findImageFile(image) != null)
 			{
-				weekThing.loadGraphic(modPath);
+				weekThing.loadGraphic(Paths.image(image));
 				isMissing = false;
-			}
-			else
-			#end
-			{
-				var basePath:String = Paths.getPath('images/storymenu/' + assetName + '.png', IMAGE);
-				if (FileSystem.exists(basePath))
-				{
-					weekThing.loadGraphic(basePath);
-					isMissing = false;
-				}
 			}
 		}
 

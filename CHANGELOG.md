@@ -149,6 +149,9 @@
 - Added CPPIA mods: compiled Haxe, turned into machine code where the device allows it (JIT). Shadow Code, an editor for them, comes with the desktop and web builds and is an app of its own on Android and iOS ([ShadowCode](https://github.com/ShadowEngineTeam/ShadowCode)), and `stubs/mod.hxml` builds them without it. Errors have the files and lines of the mod
 - The classes of the touch controls and `DiscordClient` exist on every platform for mods, and do nothing where they aren't used. CPPIA mods can check the engine's features, like `#if FEATURE_DISCORD_RPC`
 - Android: older versions have to be uninstalled before this one can be installed, which deletes their mods and saves, so make a copy of the game's folder first. The game shares its user with Shadow Code now, and Android doesn't allow changing that in an update
+- Text fields type what the keyboard layout really types, like `;`, `ş`, `İ` and everything with AltGr, instead of the US layout's characters. Clicking anywhere in a field puts the cursor at the closest gap between two characters
+- Keys that only some keyboard layouts have, like `Ş`, `Ü` and `ß`, can be used as keybinds
+- Fixed the volume bar being empty and the Week Editor not finding the base game's images in builds with BC or ASTC images
 
 ## 0.10.0 - Unreleased
 

@@ -38,6 +38,7 @@ class ShadowTextInput extends FlxSpriteGroup
 		input.antialiasing = ShadowStyle.antialiasing;
 		input.background = false;
 		input.fieldBorderThickness = 0;
+		input.clickArea = bg;
 		input.caretColor = ShadowStyle.TEXT_PRIMARY;
 		input.selectionColor = FlxColor.fromRGB(196, 30, 58, 96);
 		input.y = Std.int((_height - ShadowStyle.FONT_SIZE_MD) / 2) - 2;

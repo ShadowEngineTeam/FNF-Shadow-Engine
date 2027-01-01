@@ -141,23 +141,6 @@ class Paths
 
 	public static function getPath(file:String, ?type:AssetType = TEXT, ?library:Null<String> = null, ?modsAllowed:Bool = false):String
 	{
-		#if USING_GPU_TEXTURES
-		// Only image paths need GPU-format lookup.
-		if (file.endsWith(IMAGE_EXT))
-		{
-			final base:String = haxe.io.Path.withoutExtension(file);
-			for (ext in GPU_IMAGE_EXTS)
-			{
-				var gpuPath:String = '$base.$ext';
-				if (FileSystem.exists(gpuPath))
-				{
-					file = gpuPath;
-					break;
-				}
-			}
-		}
-		#end
-
 		#if FEATURE_MODS
 		if (modsAllowed)
 		{

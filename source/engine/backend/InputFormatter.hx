@@ -98,6 +98,10 @@ class InputFormatter
 				if (label.toLowerCase() == 'null')
 					return '---';
 
+				// The menu's letters don't have every keyboard's letters, like the Turkish ones
+				if (label.length == 1 && !AlphaCharacter.allLetters.exists(label.toLowerCase()))
+					return 'Key ${(key : Int)}';
+
 				var arr:Array<String> = label.split('_');
 				for (i in 0...arr.length)
 					arr[i] = CoolUtil.capitalize(arr[i]);

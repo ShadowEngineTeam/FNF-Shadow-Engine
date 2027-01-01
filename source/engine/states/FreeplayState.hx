@@ -163,7 +163,8 @@ class FreeplayState extends MusicBeatState
 		final press:String = InputFormatter.getPressName();
 		final play:String = InputFormatter.getInputName(START, 'X', 'SPACE');
 
-		if (player.playingMusic)
+		// The player calls this while it is being created
+		if (player != null && player.playingMusic)
 		{
 			final exit:String = InputFormatter.getInputName(controls.gamepadBinds['back'][0], 'B', 'ESC');
 			final reset:String = InputFormatter.getInputName(controls.gamepadBinds['reset'][0], 'C', 'R');

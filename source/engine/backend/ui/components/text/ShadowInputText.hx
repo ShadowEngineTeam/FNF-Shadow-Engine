@@ -12,6 +12,7 @@ import lime.system.Clipboard;
 import openfl.display.BitmapData;
 import openfl.errors.Error;
 import openfl.events.KeyboardEvent;
+import openfl.events.TextEvent;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 import backend.ui.components.controls.ShadowDropdown;
@@ -76,6 +77,14 @@ class ShadowInputText extends FlxText
 	public var fieldBorderColor(default, set):Int = FlxColor.BLACK;
 	public var fieldBorderThickness(default, set):Int = 1;
 	public var backgroundColor(default, set):Int = FlxColor.WHITE;
+
+	/**
+	 * What can be clicked to get into the field, the field itself if `null`.
+	 */
+	public var clickArea:Null<FlxSprite> = null;
+
+	static var focused:Null<ShadowInputText> = null;
+
 	private var backgroundSprite:FlxSprite;
 	private var _caretTimer:FlxTimer;
 	private var caret:FlxSprite;
@@ -119,6 +128,7 @@ class ShadowInputText extends FlxText
 
 		lines = 1;
 		FlxG.stage.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, false, 1);
+		FlxG.stage.addEventListener(TextEvent.TEXT_INPUT, onTextInput);
 
 		if (Text == null)
 			Text = "";
@@ -131,6 +141,8 @@ class ShadowInputText extends FlxText
 	override public function destroy():Void
 	{
 		FlxG.stage.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyDown);
+		FlxG.stage.removeEventListener(TextEvent.TEXT_INPUT, onTextInput);
+		setTyping(false);
 
 		if (_caretTimer != null)
 		{
@@ -224,22 +236,12 @@ class ShadowInputText extends FlxText
 		if (FlxG.mouse.justPressed)
 		{
 			var hadFocus:Bool = hasFocus;
-			if (FlxG.mouse.overlaps(this, cam))
+			if (isMouseOver(cam))
 			{
 				var textLen:Int = (text != null) ? text.length : 0;
 				var oldCaret:Int = caretIndex;
 
-				var mouseWorldPos:FlxPoint = FlxPoint.get();
-				FlxG.mouse.getWorldPosition(cam, mouseWorldPos);
-				var localX:Float = mouseWorldPos.x - x;
-				var localY:Float = mouseWorldPos.y - y;
-				mouseWorldPos.put();
-
-				var newIndex:Int = getCharIndexAtPoint(localX, localY);
-				if (newIndex < 0)
-					newIndex = 0;
-				if (newIndex > textLen)
-					newIndex = textLen;
+				var newIndex:Int = getCaretIndex();
 
 				if (FlxG.keys.pressed.SHIFT && hadFocus)
 					_selectionAnchor = oldCaret;
@@ -290,7 +292,7 @@ class ShadowInputText extends FlxText
 	{
 		final key:FlxKey = e.keyCode;
 		var shiftPressed = e.shiftKey;
-		var commandPressed = #if mac e.commandKey #else e.ctrlKey #end;
+		var commandPressed = #if mac e.commandKey #else (e.ctrlKey && !e.altKey) #end; // AltGr is Ctrl and Alt on Windows
 
 		// Don't process input if not focused or if component is hidden/inactive
 		if (!hasFocus || !visible || !active)
@@ -300,9 +302,6 @@ class ShadowInputText extends FlxText
 
 		switch (key)
 		{
-			case SHIFT | CONTROL | BACKSLASH | ESCAPE:
-				return;
-
 			case LEFT:
 				var movedCaret:Bool = false;
 				if (!shiftPressed && collapseSelection(true))
@@ -454,34 +453,18 @@ class ShadowInputText extends FlxText
 				Clipboard.readText(clipboardText ->
 				{
 					if (clipboardText != null && hasFocus && active && visible)
-						pasteClipboardText(clipboardText);
+						insertText(clipboardText);
 				}, true);
 
 			default:
-				if (e.charCode == 0)
-					return;
-
-				final newText = filter(String.fromCharCode(e.charCode));
-
-				if (newText.length > 0)
-				{
-					var selectionLength:Int = hasSelection() ? (getSelectionEnd() - getSelectionBegin()) : 0;
-					if (maxLength == 0 || (text.length - selectionLength + newText.length) <= maxLength)
-					{
-						if (hasSelection())
-						{
-							replaceSelection(newText);
-						}
-						else
-						{
-							text = insertSubstring(text, newText, caretIndex);
-							caretIndex++;
-							_selectionAnchor = caretIndex;
-						}
-						onChange(INPUT_ACTION);
-					}
-				}
 		}
+	}
+
+	// The key events only know the US layout, this is what the keyboard or the IME really typed
+	private function onTextInput(e:TextEvent):Void
+	{
+		if (hasFocus && visible && active)
+			insertText(e.text);
 	}
 
 	private function onChange(action:String):Void
@@ -490,14 +473,14 @@ class ShadowInputText extends FlxText
 			callback(text, action);
 	}
 
-	function pasteClipboardText(clipboardText:String)
+	function insertText(newText:String):Void
 	{
 		var selectionLength:Int = hasSelection() ? (getSelectionEnd() - getSelectionBegin()) : 0;
-		var maxPaste:Int = maxLength > 0 ? (maxLength - (text.length - selectionLength)) : clipboardText.length;
+		var maxPaste:Int = maxLength > 0 ? (maxLength - (text.length - selectionLength)) : newText.length;
 		if (maxPaste < 0)
 			maxPaste = 0;
 
-		final newText = filter(clipboardText).substring(0, maxPaste);
+		newText = filter(newText).substring(0, maxPaste);
 
 		if (newText.length == 0)
 			return;
@@ -642,16 +625,19 @@ class ShadowInputText extends FlxText
 		updateSelectionSprite();
 	}
 
+	#if FLX_MOUSE
+	private function isMouseOver(cam:FlxCamera):Bool
+		return FlxG.mouse.overlaps(clickArea ?? this, cam);
+	#end
+
 	private function getCaretIndex():Int
 	{
 		#if FLX_MOUSE
 		var mousePos:FlxPoint = FlxPoint.get();
 		var cam:FlxCamera = (_cameras != null && _cameras.length > 0) ? _cameras[0] : FlxG.camera;
 		FlxG.mouse.getWorldPosition(cam, mousePos);
-		var hit:FlxPoint = FlxPoint.get(mousePos.x - x, mousePos.y - y);
+		var result:Int = getCharIndexAt(mousePos.x - x);
 		mousePos.put();
-		var result:Int = getCharIndexAtPoint(hit.x, hit.y);
-		hit.put();
 		return result;
 		#else
 		return 0;
@@ -874,47 +860,19 @@ class ShadowInputText extends FlxText
 		return return_text;
 	}
 
-	private function getCharIndexAtPoint(X:Float, Y:Float):Int
+	// The gap between two characters that is closest to X
+	private function getCharIndexAt(X:Float):Int
 	{
-		if (text == null || text.length == 0)
+		if (text == null || _charBoundaries == null)
 			return 0;
 
-		var i:Int = 0;
+		X += lastScroll - getSelectionOffsetX();
 
-		X += lastScroll + 2;
+		for (i => boundary in _charBoundaries)
+			if (X < boundary.x + boundary.width / 2)
+				return i;
 
-		if (_charBoundaries != null && _charBoundaries.length > 0)
-		{
-			if (textField.textWidth <= textField.width)
-			{
-				switch (getAlignStr())
-				{
-					case RIGHT:
-						X = X - textField.width + textField.textWidth;
-					case CENTER:
-						X = X - textField.width / 2 + textField.textWidth / 2;
-					default:
-				}
-			}
-		}
-
-		if (_charBoundaries != null)
-		{
-			for (r in _charBoundaries)
-			{
-				if (X >= r.left && X <= r.right)
-					return i;
-				i++;
-			}
-		}
-
-		if (_charBoundaries != null && _charBoundaries.length > 0)
-		{
-			if (X > textField.textWidth)
-				return text.length;
-		}
-
-		return 0;
+		return text.length;
 	}
 
 	private function prepareCharBoundaries(numChars:Int):Void
@@ -1332,7 +1290,7 @@ class ShadowInputText extends FlxText
 
 				#if FLX_MOUSE
 				var cam:FlxCamera = (_cameras != null && _cameras.length > 0) ? _cameras[0] : FlxG.camera;
-				if (FlxG.mouse.justPressed && FlxG.mouse.overlaps(this, cam))
+				if (FlxG.mouse.justPressed && isMouseOver(cam))
 					moveCaretToEnd = false;
 				#end
 
@@ -1364,10 +1322,19 @@ class ShadowInputText extends FlxText
 			}
 		}
 
-		var window:lime.ui.Window = FlxG.stage.window;
-		@:privateAccess window.__backend.setTextInputEnabled(newFocus);
+		setTyping(newFocus);
 
 		return hasFocus;
+	}
+
+	// Fields without focus must not stop the text of the one that has it
+	private function setTyping(typing:Bool):Void
+	{
+		if (!typing && focused != this)
+			return;
+
+		focused = typing ? this : null;
+		FlxG.stage.window.textInputEnabled = typing;
 	}
 
 	private function getAlignStr():FlxTextAlign

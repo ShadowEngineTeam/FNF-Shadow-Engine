@@ -47,8 +47,8 @@ class CustomSoundTray extends FlxSoundTray
 
 		removeChildren();
 
-		var bgPath:String = getImagePath('soundtray/volumebox');
-		if (FileSystem.exists(bgPath))
+		var bgPath:Null<String> = Paths.findImageFile('soundtray/volumebox');
+		if (bgPath != null)
 		{
 			bg.bitmapData = BitmapData.fromBytes(File.getBytes(bgPath));
 			bg.scaleX = graphicScale;
@@ -57,8 +57,8 @@ class CustomSoundTray extends FlxSoundTray
 			addChild(bg);
 		}
 
-		var backingPath:String = getImagePath('soundtray/bars_10');
-		if (FileSystem.exists(backingPath))
+		var backingPath:Null<String> = Paths.findImageFile('soundtray/bars_10');
+		if (backingPath != null)
 		{
 			backingBar.bitmapData = BitmapData.fromBytes(File.getBytes(backingPath));
 			backingBar.x = 9;
@@ -74,9 +74,9 @@ class CustomSoundTray extends FlxSoundTray
 
 		for (i in 1...11)
 		{
-			var barPath:String = getImagePath('soundtray/bars_' + i);
+			var barPath:Null<String> = Paths.findImageFile('soundtray/bars_' + i);
 
-			if (FileSystem.exists(barPath))
+			if (barPath != null)
 			{
 				var bar:Bitmap = new Bitmap(BitmapData.fromBytes(File.getBytes(barPath)));
 				bar.x = 9;
@@ -95,17 +95,6 @@ class CustomSoundTray extends FlxSoundTray
 		}
 
 		imagesLoaded = true;
-	}
-
-	function getImagePath(key:String):String
-	{
-		#if FEATURE_MODS
-		var modPath:String = Paths.modsImages(key);
-		if (FileSystem.exists(modPath))
-			return modPath;
-		#end
-
-		return Paths.getPath('images/$key.${Paths.IMAGE_EXT}', Paths.getImageAssetType(Paths.IMAGE_EXT));
 	}
 
 	override public function update(ms:Float):Void
