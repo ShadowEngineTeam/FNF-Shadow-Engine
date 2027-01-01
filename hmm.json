@@ -3,7 +3,7 @@
     {
       "name": "lime",
       "type": "git",
-      "ref": "2a6d81ea15a28878af876a52be50409debd5aac5",
+      "ref": "6ed67552f312eada116a63bbb73d68a300ecaf94",
       "url": "https://github.com/ShadowEngineTeam/lime"
     },
     {
@@ -15,7 +15,7 @@
     {
       "name": "flixel",
       "type": "git",
-      "ref": "686f3982ec1ff0f69013c67beeb00cc987b146fe",
+      "ref": "85d1678debe096a68c5684b96fe127454643ea31",
       "url": "https://github.com/ShadowEngineTeam/flixel"
     },
     {
