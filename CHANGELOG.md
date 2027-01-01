@@ -150,7 +150,7 @@
 - The classes of the touch controls and `DiscordClient` exist on every platform for mods, and do nothing where they aren't used. CPPIA mods can check the engine's features, like `#if FEATURE_DISCORD_RPC`
 - Android: older versions have to be uninstalled before this one can be installed, which deletes their mods and saves, so make a copy of the game's folder first. The game shares its user with Shadow Code now, and Android doesn't allow changing that in an update
 - Text fields type what the keyboard layout really types, like `;`, `ş`, `İ` and everything with AltGr, instead of the US layout's characters. Clicking anywhere in a field puts the cursor at the closest gap between two characters
-- Keys that only some keyboard layouts have, like `Ş`, `Ü` and `ß`, can be used as keybinds
+- Every key of every keyboard layout can be a keybind of its own, like `Ş`, `Ü`, `ß`, `#`, `*` and AltGr. Symbol keys no longer count as number keys, and on the web a key is the same with and without Shift
 - Fixed the volume bar being empty and the Week Editor not finding the base game's images in builds with BC or ASTC images
 
 ## 0.10.0 - Unreleased

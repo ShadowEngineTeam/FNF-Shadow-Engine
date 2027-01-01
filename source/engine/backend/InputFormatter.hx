@@ -100,7 +100,7 @@ class InputFormatter
 
 				// The menu's letters don't have every keyboard's letters
 				if (label.length == 1 && !AlphaCharacter.allLetters.exists(label.toLowerCase()))
-					return 'Key ${(key : Int)}';
+					return 'Key ${label.charCodeAt(0)}';
 
 				var arr:Array<String> = label.split('_');
 				for (i in 0...arr.length)
