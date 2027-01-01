@@ -517,7 +517,10 @@ class AlphaCharacter extends FlxAnimate
 		'¿' => {anim: 'inverted question', offsets: [0, -20], offsetsBold: [0, -20]},
 		'{' => null,
 		'}' => null,
-		'•' => {anim: 'bullet', offsets: [0, 18], offsetsBold: [0, 20]}
+		'•' => {anim: 'bullet', offsets: [0, 18], offsetsBold: [0, 20]},
+		// controller buttons
+		'□' => {anim: 'square', offsets: [0, -5]},
+		'△' => {anim: 'triangle', offsets: [0, -5]}
 	];
 
 	var parent:Alphabet;

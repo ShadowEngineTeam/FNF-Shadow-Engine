@@ -153,6 +153,7 @@
 - The menu letters, `vcr.ttf` and `pixel.otf` have the Latin and Cyrillic letters of Europe's languages, like `Ğ`, `ł`, `ő` and `Ж`. Accented and other letters that `pixel.otf` had wrong are redrawn, and letters that a mod's font doesn't have come from `vcr.ttf`
 - The menu letters are a texture atlas in `images/alphabet`. An `alphabet.png` or `alphabet.xml` of a mod still works
 - Every key of every keyboard layout can be a keybind of its own, like `Ş`, `Ü`, `ß`, `#`, `*` and AltGr. Symbol keys no longer count as number keys, and on the web a key is the same with and without Shift
+- PS5, Switch and MFi controllers show the names of their own buttons, like PS4 and Xbox ones. `□` and `△` are menu letters and in `vcr.ttf`, instead of the `alphabet_playstation` image
 - Fixed the volume bar being empty and the Week Editor not finding the base game's images in builds with BC or ASTC images
 
 ## 0.10.0 - Unreleased

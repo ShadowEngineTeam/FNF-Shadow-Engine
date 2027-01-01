@@ -154,8 +154,8 @@ class InputFormatter
 			case LEFT_STICK_CLICK:
 				switch (model)
 				{
-					case PS4: return "L3";
-					case XINPUT: return "LS";
+					case PS4 | PS5 | MFI: return "L3";
+					case XINPUT | SWITCH_PRO: return "LS";
 					default: return "Analog Click";
 				}
 
@@ -170,8 +170,8 @@ class InputFormatter
 			case RIGHT_STICK_CLICK:
 				switch (model)
 				{
-					case PS4: return "R3";
-					case XINPUT: return "RS";
+					case PS4 | PS5 | MFI: return "R3";
+					case XINPUT | SWITCH_PRO: return "RS";
 					default: return "C. Click";
 				}
 
@@ -189,29 +189,35 @@ class InputFormatter
 			case LEFT_SHOULDER:
 				switch (model)
 				{
-					case PS4: return "L1";
+					case PS4 | PS5 | MFI: return "L1";
 					case XINPUT: return "LB";
+					case SWITCH_PRO: return "L";
+					case SWITCH_JOYCON_LEFT | SWITCH_JOYCON_RIGHT: return "SL";
 					default: return "L. Bumper";
 				}
 			case RIGHT_SHOULDER:
 				switch (model)
 				{
-					case PS4: return "R1";
+					case PS4 | PS5 | MFI: return "R1";
 					case XINPUT: return "RB";
+					case SWITCH_PRO: return "R";
+					case SWITCH_JOYCON_LEFT | SWITCH_JOYCON_RIGHT: return "SR";
 					default: return "R. Bumper";
 				}
 			case LEFT_TRIGGER, LEFT_TRIGGER_BUTTON:
 				switch (model)
 				{
-					case PS4: return "L2";
+					case PS4 | PS5 | MFI: return "L2";
 					case XINPUT: return "LT";
+					case SWITCH_PRO | SWITCH_JOYCON_LEFT: return "ZL";
 					default: return "L. Trigger";
 				}
 			case RIGHT_TRIGGER, RIGHT_TRIGGER_BUTTON:
 				switch (model)
 				{
-					case PS4: return "R2";
+					case PS4 | PS5 | MFI: return "R2";
 					case XINPUT: return "RT";
+					case SWITCH_PRO | SWITCH_JOYCON_RIGHT: return "ZR";
 					default: return "R. Trigger";
 				}
 
@@ -219,29 +225,35 @@ class InputFormatter
 			case A:
 				switch (model)
 				{
-					case PS4: return "X";
-					case XINPUT: return "A";
+					case PS4 | PS5: return "X";
+					case XINPUT | MFI | SWITCH_JOYCON_RIGHT: return "A";
+					case SWITCH_PRO: return "B";
 					default: return "Action Down";
 				}
 			case B:
 				switch (model)
 				{
-					case PS4: return "O";
-					case XINPUT: return "B";
+					case PS4 | PS5: return "O";
+					case XINPUT | MFI: return "B";
+					case SWITCH_PRO: return "A";
+					case SWITCH_JOYCON_RIGHT: return "X";
 					default: return "Action Right";
 				}
 			case X:
 				switch (model)
 				{
-					case PS4: return "["; // This gets its image changed through code
-					case XINPUT: return "X";
+					case PS4 | PS5: return "□";
+					case XINPUT | MFI: return "X";
+					case SWITCH_PRO: return "Y";
+					case SWITCH_JOYCON_RIGHT: return "B";
 					default: return "Action Left";
 				}
 			case Y:
 				switch (model)
 				{
-					case PS4: return "]"; // This gets its image changed through code
-					case XINPUT: return "Y";
+					case PS4 | PS5: return "△";
+					case XINPUT | MFI | SWITCH_JOYCON_RIGHT: return "Y";
+					case SWITCH_PRO: return "X";
 					default: return "Action Up";
 				}
 
@@ -249,13 +261,17 @@ class InputFormatter
 				switch (model)
 				{
 					case PS4: return "Share";
+					case PS5: return "Create";
 					case XINPUT: return "Back";
+					case SWITCH_PRO: return "-";
 					default: return "Select";
 				}
 			case START:
 				switch (model)
 				{
-					case PS4: return "Options";
+					case PS4 | PS5: return "Options";
+					case SWITCH_PRO | SWITCH_JOYCON_RIGHT: return "+";
+					case SWITCH_JOYCON_LEFT: return "-";
 					default: return "Start";
 				}
 
