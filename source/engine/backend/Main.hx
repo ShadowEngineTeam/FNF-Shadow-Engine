@@ -50,6 +50,9 @@ class Main extends Sprite
 
 	function setupGame():Void
 	{
+		// Fonts of mods may not have the letters of every language
+		openfl.text.Font.fallbackFonts.push(openfl.utils.Assets.getFont('assets/fonts/vcr.ttf'));
+
 		final gaym:FlxGame = new FlxGame(1280, 720, states.InitState, 60, 60, true, false);
 		untyped FlxG.cameras = new backend.rendering.ShadowCameraFrontEnd();
 

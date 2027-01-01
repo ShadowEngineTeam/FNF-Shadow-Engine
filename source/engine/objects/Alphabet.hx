@@ -1,5 +1,7 @@
 package objects;
 
+import flixel.graphics.frames.FlxAtlasFrames;
+
 enum Alignment
 {
 	LEFT;
@@ -272,7 +274,7 @@ typedef Letter =
 	?offsetsBold:Array<Float>
 }
 
-class AlphaCharacter extends FlxSprite
+class AlphaCharacter extends FlxAnimate
 {
 	public var image(default, set):String;
 
@@ -339,6 +341,131 @@ class AlphaCharacter extends FlxSprite
 		'ý' => null,
 		'ÿ' => null,
 		'ß' => null,
+		'ā' => null,
+		'ă' => null,
+		'ą' => {offsets: [0, -11], offsetsBold: [0, -14]},
+		'ć' => null,
+		'ĉ' => null,
+		'ċ' => null,
+		'č' => null,
+		'ď' => null,
+		'đ' => null,
+		'ē' => null,
+		'ĕ' => null,
+		'ė' => null,
+		'ę' => {offsets: [0, -11], offsetsBold: [0, -14]},
+		'ě' => null,
+		'ĝ' => null,
+		'ğ' => null,
+		'ġ' => null,
+		'ģ' => {offsetsBold: [0, -26]},
+		'ĥ' => null,
+		'ħ' => null,
+		'ĩ' => null,
+		'ī' => null,
+		'ĭ' => null,
+		'į' => {offsets: [0, -11], offsetsBold: [0, -14]},
+		'ı' => null,
+		'ĵ' => null,
+		'ķ' => {offsets: [0, -18], offsetsBold: [0, -26]},
+		'ĺ' => null,
+		'ļ' => {offsets: [0, -18], offsetsBold: [0, -26]},
+		'ľ' => null,
+		'ł' => null,
+		'ń' => null,
+		'ņ' => {offsets: [0, -18], offsetsBold: [0, -26]},
+		'ň' => null,
+		'ŋ' => {offsets: [0, -3], offsetsBold: [0, -18]},
+		'ō' => null,
+		'ŏ' => null,
+		'ő' => null,
+		'œ' => null,
+		'ŕ' => null,
+		'ŗ' => {offsets: [0, -18], offsetsBold: [0, -26]},
+		'ř' => null,
+		'ś' => null,
+		'ŝ' => null,
+		'ş' => {offsets: [0, -11], offsetsBold: [0, -14]},
+		'ţ' => {offsets: [0, -11], offsetsBold: [0, -14]},
+		'ť' => null,
+		'ŧ' => null,
+		'ũ' => null,
+		'ū' => null,
+		'ŭ' => null,
+		'ů' => null,
+		'ű' => null,
+		'ų' => {offsets: [0, -11], offsetsBold: [0, -14]},
+		'ŵ' => null,
+		'ŷ' => null,
+		'ź' => null,
+		'ż' => null,
+		'ș' => {offsets: [0, -18], offsetsBold: [0, -26]},
+		'ț' => {offsets: [0, -18], offsetsBold: [0, -26]},
+		'ẁ' => null,
+		'ẃ' => null,
+		'ẅ' => null,
+		'ỳ' => null,
+		'ẽ' => null,
+		'ð' => null,
+		'þ' => {offsets: [0, -12]},
+		'ə' => null,
+		'б' => null,
+		'в' => null,
+		'г' => null,
+		'ґ' => null,
+		'д' => {offsetsBold: [0, -3]},
+		'ђ' => {offsets: [0, -3], offsetsBold: [0, -5]},
+		'ж' => null,
+		'з' => null,
+		'и' => null,
+		'й' => null,
+		'к' => null,
+		'л' => null,
+		'љ' => null,
+		'м' => null,
+		'н' => null,
+		'њ' => null,
+		'п' => null,
+		'т' => null,
+		'ћ' => null,
+		'ў' => null,
+		'ф' => {offsets: [0, -11]},
+		'ц' => {offsets: [0, -3], offsetsBold: [0, -4]},
+		'ч' => null,
+		'џ' => {offsets: [0, -3], offsetsBold: [0, -6]},
+		'ш' => null,
+		'щ' => {offsetsBold: [0, -5]},
+		'ъ' => null,
+		'ы' => null,
+		'ь' => null,
+		'э' => null,
+		'ю' => null,
+		'я' => null,
+		'є' => null,
+		'ѓ' => null,
+		'ќ' => null,
+		'у' => null,
+		'а' => {anim: 'a'},
+		'е' => {anim: 'e'},
+		'о' => {anim: 'o'},
+		'р' => {anim: 'p'},
+		'с' => {anim: 'c'},
+		'х' => {anim: 'x'},
+		'і' => {anim: 'i'},
+		'ј' => {anim: 'j'},
+		'ѕ' => {anim: 's'},
+		'ё' => {anim: 'ë'},
+		'ї' => {anim: 'ï'},
+		// capitals that sit on the line in another way, or have another lowercase letter
+		'Ģ' => {offsets: [0, -18], offsetsBold: [0, -26]},
+		'İ' => {anim: 'İ'},
+		'Ŋ' => {offsets: [0, -9], offsetsBold: [0, -18]},
+		'Þ' => null,
+		'Д' => {offsets: [0, -5], offsetsBold: [0, -3]},
+		'Ђ' => {offsets: [0, -5], offsetsBold: [0, -5]},
+		'Ф' => null,
+		'Џ' => {offsets: [0, -6], offsetsBold: [0, -6]},
+		'Щ' => {offsets: [0, -4], offsetsBold: [0, -5]},
 		// numbers
 		'0' => null,
 		'1' => null,
@@ -380,6 +507,8 @@ class AlphaCharacter extends FlxSprite
 		'\\' => {anim: 'back slash', offsets: [0, 0]},
 		'/' => {anim: 'forward slash', offsets: [0, 0]},
 		'|' => null,
+		'=' => {offsets: [0, 10], offsetsBold: [0, 10]},
+		'`' => {offsets: [0, 32], offsetsBold: [0, 40]},
 		'~' => {offsets: [0, 16], offsetsBold: [0, 20]},
 		// additional symbols
 		'¡' => {anim: 'inverted exclamation', offsets: [0, -20], offsetsBold: [0, -20]},
@@ -428,7 +557,9 @@ class AlphaCharacter extends FlxSprite
 			this.character = character;
 			curLetter = null;
 			var lowercase:String = this.character.toLowerCase();
-			if (allLetters.exists(lowercase))
+			if (allLetters.exists(this.character))
+				curLetter = allLetters.get(this.character);
+			else if (allLetters.exists(lowercase))
 				curLetter = allLetters.get(lowercase);
 			else
 				curLetter = allLetters.get('?');
@@ -454,14 +585,14 @@ class AlphaCharacter extends FlxSprite
 				alphaAnim = curLetter.anim;
 
 			var anim:String = alphaAnim + suffix;
-			animation.addByPrefix(anim, anim, 24);
+			addAnim(anim);
 			animation.play(anim, true);
 			if (animation.curAnim == null)
 			{
 				if (suffix != ' bold')
 					suffix = ' normal';
 				anim = 'question' + suffix;
-				animation.addByPrefix(anim, anim, 24);
+				addAnim(anim);
 				animation.play(anim, true);
 			}
 		}
@@ -472,7 +603,26 @@ class AlphaCharacter extends FlxSprite
 	{
 		var ascii = StringTools.fastCodeAt(c, 0);
 		return (ascii >= 65 && ascii <= 90) || (ascii >= 97 && ascii <= 122) || (ascii >= 192 && ascii <= 214) || (ascii >= 216 && ascii <= 246)
-			|| (ascii >= 248 && ascii <= 255);
+			|| (ascii >= 248 && ascii <= 591) || (ascii >= 1024 && ascii <= 1279);
+	}
+
+	/** The letters of `name`, from the image of a mod if one has it. */
+	public static function getFrames(name:String):FlxAtlasFrames
+	{
+		#if FEATURE_MODS
+		if (FileSystem.exists(Paths.modsImages(name)) || FileSystem.exists(Paths.modsXml(name)))
+			return Paths.getSparrowAtlas(name);
+		#end
+
+		return Paths.isTextureAtlas(name) ? Paths.getTextureAtlas(name) : Paths.getSparrowAtlas(name);
+	}
+
+	function addAnim(name:String):Void
+	{
+		if (library != null)
+			anim.addBySymbol(name, name, 24);
+		else
+			animation.addByPrefix(name, name, 24);
 	}
 
 	private function set_image(name:String)
@@ -480,7 +630,7 @@ class AlphaCharacter extends FlxSprite
 		if (frames == null) // first setup
 		{
 			image = name;
-			frames = Paths.getSparrowAtlas(name);
+			frames = getFrames(name);
 			return name;
 		}
 
@@ -490,14 +640,14 @@ class AlphaCharacter extends FlxSprite
 			lastAnim = animation.name;
 		}
 		image = name;
-		frames = Paths.getSparrowAtlas(name);
+		frames = getFrames(name);
 		this.scale.x = parent.scaleX;
 		this.scale.y = parent.scaleY;
 		alignOffset = 0;
 
 		if (lastAnim != null)
 		{
-			animation.addByPrefix(lastAnim, lastAnim, 24);
+			addAnim(lastAnim);
 			animation.play(lastAnim, true);
 
 			updateHitbox();

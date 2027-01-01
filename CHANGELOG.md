@@ -150,6 +150,9 @@
 - The classes of the touch controls and `DiscordClient` exist on every platform for mods, and do nothing where they aren't used. CPPIA mods can check the engine's features, like `#if FEATURE_DISCORD_RPC`
 - Android: older versions have to be uninstalled before this one can be installed, which deletes their mods and saves, so make a copy of the game's folder first. The game shares its user with Shadow Code now, and Android doesn't allow changing that in an update
 - Text fields type what the keyboard layout really types, like `;`, `ş`, `İ` and everything with AltGr, instead of the US layout's characters. Clicking anywhere in a field puts the cursor at the closest gap between two characters
+- The menu letters, `vcr.ttf` and `pixel.otf` have the Latin and Cyrillic letters of Europe's languages, like `Ğ`, `ł`, `ő` and `Ж`. Accented and other letters that `pixel.otf` had wrong are redrawn, and letters that a mod's font doesn't have come from `vcr.ttf`
+- The menu letters are a texture atlas in `images/alphabet`. An `alphabet.png` or `alphabet.xml` of a mod still works
+- Added the font `FridayNightFunkin-Regular.ttf`
 - Every key of every keyboard layout can be a keybind of its own, like `Ş`, `Ü`, `ß`, `#`, `*` and AltGr. Symbol keys no longer count as number keys, and on the web a key is the same with and without Shift
 - Fixed the volume bar being empty and the Week Editor not finding the base game's images in builds with BC or ASTC images
 

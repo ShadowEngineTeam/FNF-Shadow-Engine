@@ -808,7 +808,7 @@ class PlayState extends MusicBeatState
 		for (i in 1...4)
 			Paths.sound('missnote$i');
 
-		Paths.image('alphabet');
+		AlphaCharacter.getFrames('alphabet');
 
 		PauseSubState.preloadMusic();
 
