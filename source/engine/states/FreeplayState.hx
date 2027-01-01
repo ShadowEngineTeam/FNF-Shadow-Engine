@@ -159,15 +159,22 @@ class FreeplayState extends MusicBeatState
 
 	public function updateBottomText():Void
 	{
-		final touch:Bool = Funkin.controls.touchShown;
-		final press:String = touch && !Funkin.controls.controllerMode ? 'Touch' : 'Press';
-		function getName(gamepad:flixel.input.gamepad.FlxGamepadInputID, button:String, key:String):String
-			return Funkin.controls.controllerMode ? InputFormatter.getGamepadName(gamepad).toUpperCase() : touch ? button : key;
+		final controls:Controls = Funkin.controls;
+		final press:String = controls.getPressName();
+		final play:String = controls.getInputName(START, 'X', 'SPACE');
 
 		if (player.playingMusic)
-			bottomText.text = '$press ${getName(START, 'X', 'SPACE')} to Pause / $press ${getName(A, 'B', 'ESC')} to Exit / $press ${getName(BACK, 'Y', 'R')} to Reset the Song';
+		{
+			final exit:String = controls.getInputName(controls.gamepadBinds['back'][0], 'B', 'ESC');
+			final reset:String = controls.getInputName(controls.gamepadBinds['reset'][0], 'C', 'R');
+			bottomText.text = '$press $play to Pause / $press $exit to Exit / $press $reset to Reset the Song';
+		}
 		else
-			bottomText.text = '$press ${getName(START, 'X', 'SPACE')} to listen to the Song / $press ${getName(LEFT_STICK_CLICK, 'C', 'CTRL')} to open the Gameplay Changers Menu / $press ${getName(BACK, 'Y', 'R')} to Reset your Score and Accuracy.';
+		{
+			final changers:String = controls.getInputName(LEFT_STICK_CLICK, 'C', 'CTRL');
+			final reset:String = controls.getInputName(controls.gamepadBinds['reset'][0], 'Y', 'R');
+			bottomText.text = '$press $play to listen to the Song / $press $changers to open the Gameplay Changers Menu / $press $reset to Reset your Score and Accuracy.';
+		}
 	}
 
 	override function closeSubState():Void

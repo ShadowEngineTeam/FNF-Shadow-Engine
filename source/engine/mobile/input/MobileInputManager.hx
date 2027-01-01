@@ -21,7 +21,7 @@ class MobileInputManager extends FlxTypedSpriteGroup<TouchButton>
 	static var shownBy:Map<String, Bool> = new Map<String, Bool>();
 
 	/**
-	 * Whether the controls are drawn. It follows the last thing the player used, a key or a touch, so a
+	 * Whether the controls are drawn. It follows the last thing the player used, a key, a gamepad or a touch, so a
 	 * device with both can use touch in the menus and the keyboard in a song.
 	 *
 	 * Only the drawing changes, the buttons always take touches, so a touch is a hit even while they are
@@ -72,8 +72,10 @@ class MobileInputManager extends FlxTypedSpriteGroup<TouchButton>
 
 	function followInput():Void
 	{
-		final key:Bool = FlxG.keys.justPressed.ANY;
+		final key:Bool = FlxG.keys.justPressed.ANY || FlxG.gamepads.anyJustPressed(ANY);
 		final touch:Bool = TouchUtil.justPressed;
+		if (touch)
+			Funkin.controls.controllerMode = false;
 
 		if (key == touch || shown == touch)
 			return;

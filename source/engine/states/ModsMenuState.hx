@@ -196,9 +196,9 @@ class ModsMenuState extends MusicBeatState
 			noModsTxt.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 			noModsTxt.borderSize = 2;
 			add(noModsTxt);
-			touchTexts.add(function(touch)
+			touchTexts.add(function(_)
 			{
-				noModsTxt.text = 'NO MODS INSTALLED\n${touch ? 'TOUCH B' : 'PRESS BACKSPACE'} TO EXIT OR INSTALL A MOD$meanie';
+				noModsTxt.text = 'NO MODS INSTALLED\n${getBackText().toUpperCase()} TO EXIT OR INSTALL A MOD$meanie';
 				noModsTxt.screenCenter(Y);
 			});
 
@@ -362,7 +362,7 @@ class ModsMenuState extends MusicBeatState
 		bottomText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER);
 		bottomText.scrollFactor.set();
 		add(bottomText);
-		touchTexts.add(touch -> bottomText.text = '${touch ? 'Touch B' : 'Press BACKSPACE'} To Leave');
+		touchTexts.add(_ -> bottomText.text = '${getBackText()} To Leave');
 
 		#if FEATURE_MOBILE_CONTROLS
 		addTouchPad("UP_DOWN", "B");
@@ -372,6 +372,9 @@ class ModsMenuState extends MusicBeatState
 		#end
 		super.create();
 	}
+
+	function getBackText():String
+		return '${Funkin.controls.getPressName()} ${Funkin.controls.getInputName(Funkin.controls.gamepadBinds['back'][0], 'B', 'BACKSPACE')}';
 
 	var nextAttempt:Float = 1;
 	var holdingMod:Bool = false;

@@ -98,8 +98,9 @@ class NotesSubState extends MusicBeatSubstate
 		add(text);
 		touchTexts.add(function(touch)
 		{
-			text.x = touch ? 44 : 50;
-			text.text = touch ? 'TOUCH' : 'CTRL';
+			final pointed:Bool = touch || Funkin.controls.controllerMode;
+			text.x = pointed ? 44 : 50;
+			text.text = pointed ? Funkin.controls.getPressName().toUpperCase() : 'CTRL';
 		});
 
 		copyButton = new FlxSprite(760, 50).loadGraphic(Paths.image('noteColorMenu/copy'));
@@ -168,7 +169,7 @@ class NotesSubState extends MusicBeatSubstate
 		{
 			// The button is where the text would be
 			tip.y = touch ? 0 : tipY;
-			tip.text = touch ? 'Touch C to Reset the selected Note Part.' : 'Press RELOAD to Reset the selected Note Part.';
+			tip.text = '${Funkin.controls.getPressName()} ${getResetName()} to Reset the selected Note Part.';
 			updateTip();
 		});
 
@@ -194,11 +195,14 @@ class NotesSubState extends MusicBeatSubstate
 		#end
 	}
 
+	function getResetName():String
+		return Funkin.controls.getInputName(Funkin.controls.gamepadBinds['reset'][0], 'C', 'RESET');
+
 	function updateTip()
 	{
 		tipTxt.visible = !Funkin.controls.touchShown;
 		if (tipTxt.visible)
-			tipTxt.text = 'Hold ' + (!Funkin.controls.controllerMode ? 'Shift' : 'Left Shoulder Button') + ' + Press RESET key to fully reset the selected Note.';
+			tipTxt.text = 'Hold ${Funkin.controls.getInputName(LEFT_SHOULDER, '', 'Shift')} + Press ${getResetName()} to fully reset the selected Note.';
 	}
 
 	var _storedColor:FlxColor;
@@ -541,7 +545,7 @@ class NotesSubState extends MusicBeatSubstate
 		}
 		else if (#if FEATURE_MOBILE_CONTROLS touchPad.buttonC.justPressed || #end Funkin.controls.RESET && hexTypeNum < 0)
 		{
-			if (FlxG.keys.pressed.SHIFT || FlxG.gamepads.anyJustPressed(LEFT_SHOULDER))
+			if (FlxG.keys.pressed.SHIFT || FlxG.gamepads.anyPressed(LEFT_SHOULDER))
 			{
 				for (i in 0...3)
 				{

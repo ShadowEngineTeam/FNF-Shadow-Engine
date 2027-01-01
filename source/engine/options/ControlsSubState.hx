@@ -120,7 +120,7 @@ class ControlsSubState extends MusicBeatSubstate
 		{
 			switchHint.text = getSwitchText(touch);
 			if (binding)
-				bindingText2.text = BaseOptionsMenu.getBindingText(touch);
+				bindingText2.text = BaseOptionsMenu.getBindingText();
 		});
 
 		#if FEATURE_MOBILE_CONTROLS
@@ -351,7 +351,7 @@ class ControlsSubState extends MusicBeatSubstate
 					bindingText.alignment = CENTERED;
 					add(bindingText);
 
-					bindingText2 = new Alphabet(FlxG.width / 2, 340, BaseOptionsMenu.getBindingText(Funkin.controls.touchShown), true);
+					bindingText2 = new Alphabet(FlxG.width / 2, 340, BaseOptionsMenu.getBindingText(), true);
 					bindingText2.alignment = CENTERED;
 					add(bindingText2);
 

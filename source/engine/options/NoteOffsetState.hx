@@ -577,24 +577,12 @@ class NoteOffsetState extends MusicBeatState
 		}
 
 		var str:String;
-		var str2:String;
 		if (onComboMenu)
 			str = 'Combo Offset';
 		else
 			str = 'Note/Beat Delay';
 
-		if (Funkin.controls.touchShown)
-		{
-			str2 = '(Touch A to Switch)';
-		}
-		else
-		{
-			if (!Funkin.controls.controllerMode)
-				str2 = '(Press Accept to Switch)';
-			else
-				str2 = '(Press Start to Switch)';
-		}
-
+		final str2:String = '(${Funkin.controls.getPressName()} ${Funkin.controls.getInputName(START, 'A', 'Accept')} to Switch)';
 		changeModeText.text = '< ${str.toUpperCase()} ${str2.toUpperCase()} >';
 	}
 

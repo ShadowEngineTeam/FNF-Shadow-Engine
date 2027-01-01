@@ -19,12 +19,15 @@ class FlashingState extends MusicBeatState
 
 		warnText = new FlxText(0, 0, FlxG.width, '', 32);
 		warnText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER);
-		touchTexts.add(function(touch)
+		touchTexts.add(function(_)
 		{
+			final press:String = Funkin.controls.getPressName();
+			final accept:String = Funkin.controls.getInputName(Funkin.controls.gamepadBinds['accept'][0], 'A', 'ENTER');
+			final back:String = Funkin.controls.getInputName(Funkin.controls.gamepadBinds['back'][0], 'B', 'ESCAPE');
 			warnText.text = 'Hey, watch out!\n
 			This Engine contains some flashing lights!\n
-			${touch ? 'Touch A' : 'Press ENTER'} to disable them now or go to Options Menu.\n
-			${touch ? 'Touch B' : 'Press ESCAPE'} to ignore this message.\n
+			$press $accept to disable them now or go to Options Menu.\n
+			$press $back to ignore this message.\n
 			You\'ve been warned!';
 			warnText.screenCenter(Y);
 		});

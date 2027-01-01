@@ -87,7 +87,12 @@ class ResultsScreen extends MusicBeatSubstate
 		contText.setBorderStyle(FlxTextBorderStyle.OUTLINE, FlxColor.BLACK, 4, 1);
 		contText.scrollFactor.set();
 		add(contText);
-		touchTexts.add(touch -> contText.text = touch ? 'Touch A to continue or B to Restart Song.' : 'Press ENTER to continue or RESET to Restart Song.');
+		touchTexts.add(function(_)
+		{
+			final accept:String = Funkin.controls.getInputName(Funkin.controls.gamepadBinds['accept'][0], 'A', 'ENTER');
+			final reset:String = Funkin.controls.getInputName(Funkin.controls.gamepadBinds['reset'][0], 'B', 'RESET');
+			contText.text = '${Funkin.controls.getPressName()} $accept to continue or $reset to Restart Song.';
+		});
 
 		anotherBackground = new FlxSprite(FlxG.width - 500, 45).makeGraphic(450, 240, FlxColor.BLACK);
 		anotherBackground.scrollFactor.set();
