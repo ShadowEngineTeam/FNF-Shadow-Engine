@@ -422,7 +422,7 @@ class Project extends HXProject
 			addMacroFlag("macros.ScriptableMacro.init()");
 			
 			// What mods are compiled with, for Shadow Code
-			final stubsFolder:Null<String> = isMac() ? 'macos/bin/${app.file}.app/Contents/Resources/shadowcode' : isWindows() ? "windows/bin/shadowcode" : isLinux() ? "linux/bin/shadowcode" : isAndroid() ? "android/bin/app/src/main/assets" : isIOS() ? 'ios/${app.file}/assets' : null;
+			final stubsFolder:Null<String> = isMac() ? 'macos/bin/${app.file}.app/Contents/Resources/shadowcode' : isWindows() ? "windows/bin/shadowcode" : isLinux() ? "linux/bin/shadowcode" : isAndroid() ? "android/bin/app/src/main/assets" : isIOS() ? 'ios/${app.file}/assets' : isWeb() ? "webassembly/bin/shadowcode" : null;
 			if (FEATURE_SHADOWCODE.isEnabled() && stubsFolder != null && !isDisplay())
 			{
 				// Xcode runs Haxe in export/release/ios/ShadowEngine/haxe

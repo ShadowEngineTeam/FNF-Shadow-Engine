@@ -11,6 +11,9 @@ import sys.thread.Thread;
  *
  * The code of `mods/mymod` is in `projects/mymod`, and gets built into the mod's folder.
  */
+#if emscripten
+@:cppInclude('emscripten.h')
+#end
 #if ios
 @:cppFileCode('extern "C" bool SDL_OpenURL(const char *url);')
 #end
@@ -93,7 +96,18 @@ class ShadowCode
 		// It's its own app there, which takes what mods are compiled with from ours
 		return openURL('shadowcode://open?project=${project.urlEncode()}&mod=${modFolder.urlEncode()}&game=${FlxG.stage.application.meta.get('packageName')}');
 		#else
-		return false;
+		// It's a page of the same website with the same files, and makes the project itself
+		untyped __cpp__('MAIN_THREAD_EM_ASM({
+			const page = "shadowcode/?mod=" + encodeURIComponent(UTF8ToString($0));
+			fetch("shadowcode/ShadowCode.js", {method: "HEAD"}).then((found) => {
+				if (!found.ok)
+					alert("This website has no Shadow Code to edit the code of mods with.");
+				else if (!window.open(page, "_blank"))
+					alert("The browser blocked Shadow Code, allow pop-ups for this website.");
+			});
+		}, {0}.utf8_str())', haxe.io.Path.withoutDirectory(modFolder));
+
+		return true;
 		#end
 	}
 

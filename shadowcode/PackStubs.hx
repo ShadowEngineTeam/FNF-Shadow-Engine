@@ -30,6 +30,7 @@ class PackStubs
 		addFile('shadowcode/stubs/defines.hxml', 'defines.hxml');
 		if (exportedClasses != null)
 		{
+			// Only for the classes that the build has no stubs of
 			addFolder('shadowcode/constant_stubs/src', 'src', 0);
 			addFolder('shadowcode/template', 'template', 0);
 			addFile(exportedClasses, 'export_classes.info');
@@ -81,6 +82,10 @@ class PackStubs
 
 	static function addFile(path:String, name:String):Void
 	{
+		// Shadow Code would write a file that's there twice again for every build of a mod, and Haxe then puts classes of the engine into the mod
+		if (Lambda.exists(entries, entry -> entry.fileName == name))
+			return;
+
 		final bytes:Bytes = File.getBytes(path);
 		// Zips want the data without the 2 bytes before it and the 4 after it that zlib adds
 		final compressed:Bytes = Compress.run(bytes, 9);
