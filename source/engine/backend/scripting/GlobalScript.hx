@@ -139,7 +139,7 @@ class GlobalScript
 			{
 				final result:hscript.SScript.FunctionCall = script.call(func, args);
 				if (!result.succeeded && result.exceptions.length > 0)
-					reportError('ERROR (${script.origin}: $func) - ${result.exceptions[0]}');
+					reportError('ERROR ($func) - ${result.exceptions[0]}');
 			}
 		}
 		#end

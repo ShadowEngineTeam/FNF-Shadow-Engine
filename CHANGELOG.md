@@ -143,6 +143,8 @@
 - Fixed mods whose folders or files don't match the case the game looks for on iOS, like `data/Null-and-Void`
 - Fixed HScript classes not overriding functions that the class they extend only inherits (`update` in a `FlxBackdrop`, `beatHit` in a state...), and `super.update()` crashing there. They can extend `FlxVideoSprite` too
 - HScript can read and change lime's typed arrays with `[]`
+- HScript errors say what is wrong in plain words, show the line with a `^` under it and suggest the name or import that was probably meant
+- HScript supports interfaces, abstract classes, `static var` in functions, own iterators, patterns inside of patterns, enum functions like `getName()`, and `Std` and `Type` with its own classes and enums
 - Lua finds constants like `FlxSort.ASCENDING` and `Event.CHANGE`, and the fields and functions of a `FlxPoint` like `velocity.length`
 - Added CPPIA mods: compiled Haxe, turned into machine code where the device allows it (JIT). Shadow Code, an editor for them, comes with the desktop and web builds and is an app of its own on Android and iOS ([ShadowCode](https://github.com/ShadowEngineTeam/ShadowCode)), and `stubs/mod.hxml` builds them without it. Errors have the files and lines of the mod
 - The classes of the touch controls and `DiscordClient` exist on every platform for mods, and do nothing where they aren't used. CPPIA mods can check the engine's features, like `#if FEATURE_DISCORD_RPC`

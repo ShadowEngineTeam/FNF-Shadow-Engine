@@ -47,7 +47,7 @@ class HScript extends SScript
 			@:privateAccess
 			if (hs.parsingException != null)
 			{
-				FunkinLua.getCurrentMusicState().addTextToDebug('ERROR ON LOADING (${hs.origin}): ${hs.parsingException.message}', FlxColor.RED);
+				FunkinLua.getCurrentMusicState().addTextToDebug('ERROR ON LOADING: ${hs.parsingException.message}', FlxColor.RED);
 			}
 		}
 	}
@@ -463,11 +463,11 @@ class HScript extends SScript
 				#if FEATURE_LUA
 				if (parentLua != null)
 				{
-					FunkinLua.luaTrace('$origin: ${parentLua.lastCalledFunction} - $msg', false, false, FlxColor.RED);
+					FunkinLua.luaTrace('ERROR (${parentLua.lastCalledFunction}) - $msg', false, false, FlxColor.RED);
 					return null;
 				}
 				#end
-				FunkinLua.getCurrentMusicState().addTextToDebug('$origin - $msg', FlxColor.RED);
+				FunkinLua.getCurrentMusicState().addTextToDebug('ERROR ($funcToRun) - $msg', FlxColor.RED);
 			}
 			return null;
 		}
@@ -499,7 +499,7 @@ class HScript extends SScript
 					final e = retVal.exceptions[0];
 					final calledFunc:String = if (funk.hscript.origin == funk.lastCalledFunction) funcToRun else funk.lastCalledFunction;
 					if (e != null)
-						FunkinLua.luaTrace(funk.hscript.origin + ":" + calledFunc + " - " + e, false, false, FlxColor.RED);
+						FunkinLua.luaTrace('ERROR ($calledFunc) - $e', false, false, FlxColor.RED);
 					return null;
 				}
 				else if (funk.hscript.returnValue != null)
@@ -525,8 +525,7 @@ class HScript extends SScript
 			{
 				var e = callValue.exceptions[0];
 				if (e != null)
-					FunkinLua.luaTrace('ERROR (${funk.hscript.origin}: ${callValue.calledFunction}) - ' + e.details().substr(0, e.details().indexOf('\n')), false,
-						false, FlxColor.RED);
+					FunkinLua.luaTrace('ERROR (${callValue.calledFunction}) - $e', false, false, FlxColor.RED);
 				return null;
 			}
 			else

@@ -156,6 +156,7 @@ class SScript
 			try
 			{
 				var expr:Expr = parser.parseString(script, origin);
+				interp.addSource(script);
 				var r = interp.execute(expr);
 				returnValue = r;
 				if (traces)
@@ -163,7 +164,7 @@ class SScript
 			}
 			catch (e:Exception)
 			{
-				parsingException = SScriptException.fromDynamic(locate(e));
+				parsingException = new SScriptException(locate(e));
 				returnValue = null;
 				if (traces)
 					trace('SScript execute error: $e');
@@ -340,14 +341,10 @@ class SScript
 		return interp.variables.get(key);
 	}
 
-	/** Says where in the script an error of the engine happened, as those of the script do. **/
-	function locate(e:Exception):Dynamic
+	/** Says where in the script an error happened, with the line and what could have been meant. **/
+	function locate(e:Exception):Exception
 	{
-		final value:Dynamic = @:privateAccess e.unwrap();
-		if (value is Error || interp == null)
-			return value;
-		final pos = interp.posInfos();
-		return new Exception('${pos.fileName}:${pos.lineNumber}: ${e.message}', e);
+		return interp == null ? e : new Exception(interp.describe(@:privateAccess e.unwrap()), e);
 	}
 
 	public function call(func:String, ?args:Array<Dynamic>):FunctionCall
@@ -443,7 +440,7 @@ class SScript
 			if (scriptFile != null && scriptFile.length > 1)
 				pushException('Function $func does not exist in $scriptFile.');
 			else
-				pushException('Function $func does not exist in SScript instance.');
+				pushException('Function $func does not exist in ${customOrigin ?? 'SScript instance'}.');
 			return result(false, null);
 		}
 
@@ -469,7 +466,7 @@ class SScript
 				exceptions = new Array();
 				pushedExceptions = new Array();
 			}
-			exceptions.insert(0, SScriptException.fromDynamic(locate(e)));
+			exceptions.insert(0, new SScriptException(locate(e)));
 		}
 
 		return result(succeeded, returnValue);
@@ -639,6 +636,7 @@ class SScript
 				}
 
 				var expr:Expr = parser.parseString(script, og);
+				interp.addSource(script);
 				var r = interp.execute(expr);
 				returnValue = r;
 
@@ -654,7 +652,7 @@ class SScript
 			catch (e:Exception)
 			{
 				script = "";
-				parsingException = SScriptException.fromDynamic(locate(e));
+				parsingException = new SScriptException(locate(e));
 				returnValue = null;
 				if (traces)
 				{

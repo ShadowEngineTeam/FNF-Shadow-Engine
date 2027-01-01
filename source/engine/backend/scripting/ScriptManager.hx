@@ -155,7 +155,7 @@ class ScriptManager
 				{
 					var e = callValue.exceptions[0];
 					if (e != null)
-						state.addTextToDebug('ERROR (${callValue.calledFunction}) - ' + e.details(), FlxColor.RED);
+						state.addTextToDebug('ERROR (${callValue.calledFunction}) - $e', FlxColor.RED);
 				}
 				else
 				{
@@ -372,7 +372,7 @@ class ScriptManager
 					for (e in callValue.exceptions)
 					{
 						if (e != null)
-							state.addTextToDebug('ERROR ($file: onCreate) - ${e.details()}', FlxColor.RED);
+							state.addTextToDebug('ERROR (onCreate) - $e', FlxColor.RED);
 					}
 					newScript.destroy();
 					hscriptArray.remove(newScript);
