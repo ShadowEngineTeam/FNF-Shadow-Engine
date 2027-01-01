@@ -68,6 +68,7 @@ class SScript
 		parser.allowTypes = true;
 		parser.allowMetadata = true;
 		parser.allowRegex = true;
+		parser.allowJSON = true;
 
 		if (preset)
 		{

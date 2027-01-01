@@ -422,7 +422,7 @@ class HScript extends SScript
 				set('addBehindDad', PlayState.instance.addBehindDad);
 				set('addBehindBF', PlayState.instance.addBehindBF);
 			}
-			setSpecialObject(curState, false, curState.scripts.instancesExclude);
+			setSpecialObject(curState, true, curState.scripts.instancesExclude);
 		}
 
 		if (varsToBring != null)
