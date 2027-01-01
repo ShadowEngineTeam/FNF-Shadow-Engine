@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository.
 
 ## What this is
 
-Friday Night Funkin': Shadow Engine — a heavily modified Psych Engine 0.7.3 fork, written in Haxe on Lime/OpenFL/HaxeFlixel and compiled to native C++ via hxcpp. Targets Windows, macOS, Linux (including ARM), Android, and iOS. Nearly every framework library (lime, openfl, flixel, hxcpp, SScript/ShadowScript, hxluau, hxffmpeg, flixel-animate) is a ShadowEngineTeam fork pinned by commit in `hmm.json`.
+Friday Night Funkin': Shadow Engine — a heavily modified Psych Engine 0.7.3 fork, written in Haxe on Lime/OpenFL/HaxeFlixel and compiled to native C++ via hxcpp. Targets Windows, macOS, Linux (including ARM), Android, iOS, and the web (`webassembly`). Nearly every framework library (lime, openfl, flixel, hxcpp, SScript/ShadowScript, hxluau, hxffmpeg, flixel-animate) is a ShadowEngineTeam fork pinned by commit in `hmm.json`.
 
 ## Setup
 
@@ -29,16 +29,16 @@ lime test windows -D ASTC            # build + run
 lime test windows -D ASTC -debug     # debug build
 ```
 
-- **Every `lime` command needs a texture-format define: `-D ASTC` or `-D BC`.** In this repo, use `-D ASTC`. The define selects which compressed-texture asset set (`assets/images-astc`, `images-bc`, or `images-png` fallback) gets bundled; CI uses BC for x86 desktop and ASTC for ARM/mobile targets. The web build bundles all three without a define, and `backend.WebAssets.pickImageFormat()` leaves only the one the device supports (ASTC, then BC, then PNG) before anything downloads.
+- **Every `lime` command needs a texture-format define: `-D ASTC` or `-D BC`.** In this repo, use `-D ASTC`. The define selects which texture set in each asset library (e.g. `assets/shared/images-astc`, `images-bc`, or the `images-png` fallback) gets bundled; CI uses BC for x86 desktop and all macOS builds, and ASTC for Windows/Linux ARM and mobile. The web build bundles all three without a define, and `backend.WebAssets.pickImageFormat()` leaves only the one the device supports (ASTC, then BC, then PNG) before anything downloads.
 - **There is no test suite and no separate lint step.** Verification is a full `lime build windows -D ASTC`: Haxe type/null-safety errors abort in the early compiler phase (fast); only a clean pass reaches the long C++ codegen. Run it in the background and keep working. Do not use `lime display`-based typecheck shortcuts.
 - Output lands in `export/release/<target>/bin/` (or `export/debug/` for `-debug` builds).
-- Other targets: `linux`, `mac`, `android`, `ios` (see `.github/workflows/main.yml` for the exact per-platform flags).
+- Other targets: `linux`, `mac`, `android`, `ios`, `webassembly` (see `.github/workflows/main.yml` for the exact per-platform flags).
 
 ## Project configuration: project.hxp
 
 The build is defined by `project.hxp` (an hxp `HXProject` subclass), **not** a project.xml. It holds the version/build number, window setup, asset wiring, and the compile-flag system:
 
-- Features are `CompileFlag`s: `FEATURE_MODS`, `FEATURE_HSCRIPT`, `FEATURE_LUA`, `FEATURE_VIDEOS`, `FEATURE_DISCORD_RPC`, `FEATURE_MOBILE_CONTROLS`, `FEATURE_TRACY`, `FEATURE_FUNKIN_CONTENT`, `EMBED_ASSETS`, `FEATURE_DCE`, `FEATURE_CPPIA`, `FEATURE_SHADOWCODE`. Each has a `NO_` inversion — pass `-D NO_FEATURE_LUA` to force-disable, `-D FEATURE_TRACY` to force-enable. Guard optional code with `#if FEATURE_X`.
+- Features are `CompileFlag`s: `FEATURE_MODS`, `FEATURE_HSCRIPT`, `FEATURE_LUA`, `FEATURE_VIDEOS`, `FEATURE_DISCORD_RPC`, `FEATURE_MOBILE_CONTROLS`, `FEATURE_TRACY`, `FEATURE_FUNKIN_CONTENT`, `EMBED_ASSETS`, `FEATURE_DCE`, `FEATURE_CPPIA`, `FEATURE_SHADOWCODE`, `FEATURE_HAPTICS`, `FEATURE_GAMEPAD_LED`, `FEATURE_NATIVE_CRASH_HANDLER`, `FEATURE_MULTITHREADING`. Each has a `NO_` inversion — pass `-D NO_FEATURE_LUA` to force-disable, `-D FEATURE_TRACY` to force-enable. Guard optional code with `#if FEATURE_X`.
 - Classes mods can use exist on every platform, so one `.cppia` loads everywhere. What a platform doesn't have does nothing there (`DiscordClient`, `addTouchPad()`), instead of the class or field being behind `#if`. Mods get the `FEATURE_` defines of the build they are compiled with.
 - DCE is off and `macros.KeepMacro.keepClasses()` keeps every class, so Lua/HScript mods can reflect into anything. Don't assume unused code gets stripped.
 - `project.hxp` verifies installed lib versions against `hmm.json` at build start and warns on mismatch (`hmm reinstall <lib>` fixes it).
@@ -59,7 +59,7 @@ Source roots are `source/engine`, `source/haxe_std_shadows`, and `source/library
 
 **Boot:** `backend.Main` (installs `ShadowCameraFrontEnd` over FlxG.cameras, crash handler, Codename-style framerate counter) → `states.InitState` (mods, prefs, controls, `GlobalScript`/`ScriptSignalCalls`, Discord) → menus → `states.PlayState`.
 
-**States & scripting:** `backend.MusicBeatState` / `MusicBeatSubstate` (implementing `backend.IMusicState`) are the base for every state. Each owns a `backend.scripting.ScriptManager` holding a `luaArray` (`psychlua.FunkinLua`, via hxluau, `.lua`/`.luau`) and an `hscriptArray` (`psychlua.HScript`, via ShadowScript/SScript API, `.hx`/`.hscript`/`.hxs`/`.hxc`). Script calls return `backend.scripting.ScriptResult` values (`Continue` / `StopLua` / `StopAll`) that control event propagation. States themselves are scriptable/replaceable: `psychlua.ScriptedState`/`ScriptedSubState` and `backend.scripting.ModsStateRedirect` let mods redirect or define whole states; `GlobalScript` runs engine-wide scripts.
+**States & scripting:** `backend.MusicBeatState` / `MusicBeatSubstate` (implementing `backend.IMusicState`) are the base for every state. Each owns a `backend.scripting.ScriptManager` holding a `luaArray` (`psychlua.FunkinLua`, via hxluau, `.lua`/`.luau`), an `hscriptArray` (`psychlua.HScript`, via ShadowScript/SScript API, `.hx`/`.hscript`/`.hxs`/`.hxc`), and a nullable `cppiaArray` (`backend.scripting.CppiaScript`, from CPPIA mods). Script calls return `backend.scripting.ScriptResult` values (`Continue` / `Stop` / `StopLua` / `StopHScript` / `StopAll`) that control event propagation. States themselves are scriptable/replaceable: `psychlua.ScriptedState`/`ScriptedSubState` and `backend.scripting.ModsStateRedirect` let mods redirect or define whole states; `GlobalScript` runs engine-wide scripts.
 
 **Lua API:** `psychlua/` splits the mod-facing Lua API into function modules (`LuaSpriteFunctions`, `ShaderFunctions`, `TweenFunctions`, `ReflectionFunctions`, etc.) registered onto each `FunkinLua` instance. New Lua callbacks go in the matching module, not inline in PlayState.
 
@@ -67,7 +67,7 @@ Source roots are `source/engine`, `source/haxe_std_shadows`, and `source/library
 
 **Rendering & UI:** `backend.rendering.ShadowCamera`/`PsychCamera` replace stock flixel cameras (blend-mode fixes). `backend/ui/` is ShadowUI (PsychUI-alike: `ShadowButton`, `ShadowTabMenu`, ...) used by the editors in `states/editors/` (ChartingState, CharacterEditorState, ...).
 
-**Mobile:** `mobile/` contains touch controls (`TouchPad`, `Hitbox`, `MobileControls`), storage handling, and mobile options — all behind `FEATURE_MOBILE_CONTROLS` / `#if mobile`.
+**Mobile:** `mobile/` contains touch controls (`TouchPad`, `Hitbox`, `MobileControls`), storage handling, and mobile options. The control classes exist on every platform; code that uses them is guarded with `FEATURE_MOBILE_CONTROLS` / `#if mobile`.
 
 ## Code style
 
